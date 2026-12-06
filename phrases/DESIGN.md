@@ -6,7 +6,7 @@
 
 **Feeling:** a laminated pocket card. Plain, dense and fast in the list; very large and calm in the view the patient sees.
 
-**Relationship to seanleels.com:** a tool with its own identity, in one family with Before You Page Ophtho. It reuses that tool's colors, fonts (Archivo and Atkinson Hyperlegible) and tokens, because both are used at the bedside and should feel like the same hand made them. It differs from the home site because a working tool needs a blue action color and large, blunt type. It shares with the home site the footer link back to seanleels.com, the favicon, the 4px spacing scale, the 2px radius, the no-shadow rule, and the contrast and accessibility rules.
+**Relationship to seanleels.com:** a tool with its own identity, in one family with Before You Page Ophtho. It reuses that tool's colors, fonts (Archivo and Atkinson Hyperlegible) and tokens, because both are used at the bedside and should feel like the same hand made them. It shares the seanleels.com color palette (warm neutrals, gold action color). It differs from the home site in its fonts, because a working tool needs large, blunt type. It also shares the footer link back to seanleels.com, the favicon, the 4px spacing scale, the 2px radius, the no-shadow rule, and the contrast and accessibility rules.
 
 **Address:** `seanleels.com/phrases/` on GitHub Pages. The folder name describes the content, so it survives a name change.
 
@@ -75,7 +75,8 @@ Pages use token names (`tokens.css`), never raw hex values. Values match Before 
 
 - **Phrase rows.** A hairline-ruled list, not cards: English small and muted, the translation large, the reading aid under it. The whole row opens the large view; a star at the end keeps it for "Starred only".
 - **Controls.** Language (three toggle buttons, each named in its own language), Simplified/Traditional (Mandarin only), search in English, "Starred only", and the one primary button, "Patient reply card". All at least 44px.
-- **Large view.** Translation, reading aid, English. Previous / Next (also the arrow keys), Close, and Play once that language has recordings.
+- **Section bar.** One row of plain links to each section (Start, Vision, Pupils, Side vision, Slit lamp, Drops, Glasses, Finishing, Reply card), sticky at the top of the screen on the page color with a hairline below. 44px tall; on a phone it scrolls sideways rather than wrapping, so it never takes more than one row. The section in view gets an ink underline and `aria-current="true"` (never color alone). Links work with JavaScript off; with it on, "Reply card" opens the reply card. Section headings carry `scroll-margin-top` so the bar never covers them.
+- **Large view.** A position line above the translation in `--fs-sm` muted ("Slit lamp · 3 of 16", counting the phrases still shown in that section), then translation, reading aid, English. Previous / Next (also the arrow keys), Replies (quiet button named "Patient reply card" for screen readers: ask a question, then hand over the answers in one tap; short so the bar stays one row at 375px), Close, and Play once that language has recordings.
 - **Patient reply card.** Tiles at least 88px tall with the answer in the patient's language and English beneath, four arrows for the tumbling E, and 0–10 for pain. The tapped tile inverts, and the answer is written in English at the top for the examiner.
 - **Notes.** The limit note has an ink rule; the status note has an amber rule while draft and a green one once reviewed.
 - **Focus** shows a 2px accent outline offset 3px.

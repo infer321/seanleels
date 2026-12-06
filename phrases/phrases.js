@@ -51,6 +51,26 @@ const STATUS = {
   reviewed: n => n + ": checked and reviewed."
 };
 
+/* ---------- section bar ---------- */
+const jump = $("jump"), jumpLinks = Array.from(jump.querySelectorAll("a"));
+const secOf = a => { const h = document.getElementById(a.hash.slice(1)); return h && h.closest(".sec"); };
+function markJump(){
+  const y = jump.getBoundingClientRect().bottom + 8;
+  let on = null;
+  const shown = jumpLinks.filter(a => { const sec = secOf(a); return sec && !a.hidden && sec.getClientRects().length; }); /* the reply section is hidden while the script runs */
+  shown.forEach(a => { if (secOf(a).getBoundingClientRect().top <= y) on = a; });
+  if (!on) on = shown[0] || null;
+  jumpLinks.forEach(a => { if (a === on) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
+  if (on){ /* keep the current link in view without moving the page */
+    const l = on.offsetLeft - jump.offsetLeft, r = l + on.offsetWidth;
+    if (l < jump.scrollLeft) jump.scrollLeft = l - 16;
+    else if (r > jump.scrollLeft + jump.clientWidth) jump.scrollLeft = r - jump.clientWidth + 16;
+  }
+}
+let ticking = false;
+addEventListener("scroll", () => { if (ticking) return; ticking = true; requestAnimationFrame(() => { ticking = false; markJump(); }); }, {passive: true});
+$("jumpReply").addEventListener("click", e => { e.preventDefault(); openReply(); });
+
 function filter(){
   const q = $("q").value.trim().toLowerCase();
   let shown = 0;
@@ -60,6 +80,8 @@ function filter(){
   });
   document.querySelectorAll(".sec:not(.replies)").forEach(s => { s.hidden = !s.querySelector(".ph:not([hidden])"); });
   $("none").hidden = shown > 0;
+  jumpLinks.forEach(a => { const sec = secOf(a); if (sec && !sec.classList.contains("replies")) a.hidden = sec.hidden; });
+  markJump();
 }
 
 function apply(){
@@ -76,11 +98,14 @@ function apply(){
 /* ---------- show-the-patient view ---------- */
 const show = $("show"), player = new Audio();
 const visible = () => rows.filter(r => !r.hidden);
+const jumpLabel = sec => { const a = jumpLinks.find(x => secOf(x) === sec); return a ? a.textContent : sec.querySelector("h2").textContent; };
 function fill(){
   const list = visible(), p = read(list[cur]);
   const tr = $("showTr"); tr.textContent = p.tr; tr.lang = p.code; tr.classList.toggle("cjk", p.cjk);
   $("showRd").textContent = p.rd; $("showRd").hidden = !p.rd;
   $("showEn").textContent = p.en;
+  const sec = list[cur].closest(".sec"), inSec = list.filter(r => r.closest(".sec") === sec);
+  $("showPos").textContent = jumpLabel(sec) + " · " + (inSec.indexOf(list[cur]) + 1) + " of " + inSec.length;
   $("showPrev").disabled = cur <= 0; $("showNext").disabled = cur >= list.length - 1;
   const play = $("showPlay"); play.hidden = !audioLangs.includes(lang);
   if (!play.hidden) player.src = "audio/" + lang + "/" + p.id + ".m4a";
@@ -125,7 +150,9 @@ tiles.addEventListener("click", e => {
   const h = $("heard"); h.textContent = "Patient pointed to: ";
   const b = document.createElement("b"); b.textContent = t.dataset.en; h.appendChild(b);
 });
-$("replyBtn").addEventListener("click", () => { buildReply(); reply.showModal(); $("replyClose").focus(); });
+function openReply(){ if (show.open) show.close(); buildReply(); reply.showModal(); $("replyClose").focus(); }
+$("replyBtn").addEventListener("click", openReply);
+$("showReply").addEventListener("click", openReply);
 $("replyClose").addEventListener("click", () => reply.close());
 
 /* ---------- controls ---------- */
