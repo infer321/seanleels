@@ -21,13 +21,14 @@ const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5
 
 /* What a row says in the chosen language */
 function read(row){
-  const tr = row.querySelector('.tr[data-l="' + lang + '"]');
-  const s = tr.querySelector('[data-s="' + script + '"]');
+  const en = row.querySelector(".en").textContent;
+  const tr = row.querySelector('.tr[data-l="' + lang + '"]'); /* a phrase without this language falls back to English instead of breaking */
+  const s = tr && tr.querySelector('[data-s="' + script + '"]');
   const rd = row.querySelector('.rd[data-l="' + lang + '"]');
   return {
     id: row.id.slice(2),
-    en: row.querySelector(".en").textContent,
-    tr: (s || tr).textContent,
+    en: en,
+    tr: tr ? (s || tr).textContent : en,
     rd: rd ? rd.textContent : "",
     code: lang === "es" ? "es" : lang === "yue" ? "yue" : script === "hant" ? "zh-Hant" : "zh-Hans",
     cjk: lang !== "es"
@@ -71,11 +72,15 @@ let ticking = false;
 addEventListener("scroll", () => { if (ticking) return; ticking = true; requestAnimationFrame(() => { ticking = false; markJump(); }); }, {passive: true});
 $("jumpReply").addEventListener("click", e => { e.preventDefault(); openReply(); });
 
+/* Search text for each row: English, every translation and reading, plus its section's exam keywords.
+   Accents and tone marks are ignored, so "gota", "yanjing" and "iop" all work. */
+const fold = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const hay = new Map(rows.map(r => [r, fold(r.textContent + " " + (r.closest(".sec")?.dataset.k || ""))]));
 function filter(){
-  const q = $("q").value.trim().toLowerCase();
+  const q = fold($("q").value.trim());
   let shown = 0;
   rows.forEach(row => {
-    const hide = (q && !row.querySelector(".en").textContent.toLowerCase().includes(q)) || (starOnly && !stars.has(row.id));
+    const hide = (q && !q.split(/\s+/).every(w => hay.get(row).includes(w))) || (starOnly && !stars.has(row.id));
     row.hidden = hide; if (!hide) shown++;
   });
   document.querySelectorAll(".sec:not(.replies)").forEach(s => { s.hidden = !s.querySelector(".ph:not([hidden])"); });
@@ -135,7 +140,11 @@ function tile(big, en, o){
 function head(text){ const h = document.createElement("h3"); h.textContent = text; return h; }
 function buildReply(){
   tiles.textContent = "";
-  document.querySelectorAll(".rp").forEach(r => { const p = read(r); tiles.appendChild(tile(p.tr, p.en, p)); });
+  let group = "";
+  document.querySelectorAll(".rp").forEach(r => {
+    if (r.dataset.g && r.dataset.g !== group){ group = r.dataset.g; tiles.appendChild(head(group)); }
+    const p = read(r); tiles.appendChild(tile(p.tr, p.en, p));
+  });
   tiles.appendChild(head("Which way the E points"));
   [["↑","Up"],["→","Right"],["↓","Down"],["←","Left"]].forEach(a => tiles.appendChild(tile(a[0], a[1])));
   tiles.appendChild(head("Pain, 0 to 10"));
