@@ -6,17 +6,17 @@
   "steps": [
     {
       "id": "mag",
-      "text": "Turn the magnification down to a low step (6× or 10×).",
-      "hint": "Start low so the whole cornea fits in the field. You can zoom in once the section looks right.",
-      "done": "Good. Low power keeps the whole cornea in view.",
+      "text": "Turn the magnification up to a medium step (10× or 16×).",
+      "hint": "6× shows the whole eye, which is how you find your way. Medium power makes the section big enough to read.",
+      "done": "Good. Medium power makes the section big enough to read.",
       "check": {
         "magIndex": {
-          "min": 0,
-          "max": 1
+          "min": 1,
+          "max": 2
         }
       },
       "target": {
-        "magIndex": 1
+        "magIndex": 2
       },
       "setup": true
     },

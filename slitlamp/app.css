@@ -28,7 +28,7 @@ b { font-weight: 600; color: var(--heading); }
 .top { display: flex; flex-direction: column; gap: var(--space-3); padding-bottom: var(--space-7); max-width: var(--measure); }
 .quiet { display: inline-flex; align-items: center; align-self: flex-start; min-height: var(--tap); font-size: var(--fs-meta); text-decoration: none; }
 .quiet:hover { text-decoration: underline; }
-h1 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); font-family: var(--serif); font-weight: 400; font-size: var(--fs-title); line-height: 1.15; color: var(--heading); }
+h1 { font-family: var(--serif); font-weight: 400; font-size: var(--fs-title); line-height: 1.15; color: var(--heading); }
 h2 { font-family: var(--serif); font-weight: 500; font-size: var(--fs-h3); line-height: 1.25; color: var(--heading); }
 .badge {
   display: inline-block;
@@ -43,6 +43,7 @@ h2 { font-family: var(--serif); font-weight: 500; font-size: var(--fs-h3); line-
   text-transform: uppercase;
   color: var(--muted);
 }
+.title-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
 .tag { color: var(--text); }
 .limit { font-size: var(--fs-meta); color: var(--muted); }
 .noscript { max-width: var(--measure); margin-bottom: var(--space-6); padding-top: var(--space-4); border-top: 1px solid var(--border); color: var(--muted); }
@@ -215,3 +216,19 @@ select[aria-invalid="true"] { border-color: var(--risk); }
 .js .progress, .js .steps { display: block; }
 .js .lesson-actions { display: flex; }
 .step[data-state="current"] .step-state { color: var(--heading); }
+
+/* "Now" line: the current lesson step, kept next to the controls it asks you to move */
+.now { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3) var(--space-4); border-left: 2px solid var(--accent); background: var(--bg); }
+.now-step { color: var(--heading); font-weight: 500; }
+.now-count { color: var(--subtle); font-weight: 400; font-size: var(--fs-meta); font-variant-numeric: tabular-nums; }
+.now-link { align-self: flex-start; display: inline-flex; align-items: center; min-height: var(--tap); font-size: var(--fs-meta); text-decoration: none; }
+.now-link:hover { text-decoration: underline; }
+
+.next { display: flex; flex-direction: column; gap: var(--space-2); }
+.next h3 { font-family: var(--serif); font-weight: 500; font-size: var(--fs-ui); color: var(--heading); }
+.next .rules li { padding: var(--space-3) 0; font-size: var(--fs-meta); }
+
+/* Phone: keep focused controls and jump targets clear of the pinned view */
+@media (max-width: 959.98px) {
+  html { scroll-padding-top: calc(36vh + 152px); }
+}

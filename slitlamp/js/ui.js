@@ -96,6 +96,10 @@ async function bindLesson() {
     showMe: $('showMe'),
     restart: $('restart'),
     progress: $('progress'),
+    now: $('now'),
+    nowCount: $('nowCount'),
+    nowText: $('nowText'),
+    tryNext: $('tryNext'),
   };
   try {
     const res = await fetch('lessons/optic-section.json');

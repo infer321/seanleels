@@ -188,6 +188,10 @@ export function createLesson(lesson, els) {
     els.restart.hidden = !finished;
     if (hadFocus) (finished ? els.restart : els.showMe).focus();
     els.progress.textContent = finished ? `All ${steps.length} steps done` : `Step ${cur + 1} of ${steps.length}`;
+    els.now.hidden = false;
+    els.nowCount.textContent = finished ? 'Lesson complete.' : `Step ${cur + 1} of ${steps.length}:`;
+    els.nowText.textContent = finished ? 'Try the ideas at the end of the lesson.' : steps[cur].type === 'quiz' ? 'Name the parts in the lesson below.' : steps[cur].text;
+    els.tryNext.hidden = !finished;
     const wantMarkers = steps[cur]?.type === 'quiz';
     if (getFlags().markers !== wantMarkers) setFlags({ markers: wantMarkers });
   }

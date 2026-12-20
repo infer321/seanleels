@@ -3,6 +3,8 @@ import { EYE, viewModel, sag, magOf, focusPlace } from './optics.js';
 
 const COL = {
   field: '#000000',
+  skin: '#2c211a',
+  lidMargin: '#0d0907',
   sclera: '#3a3530',
   iris: '#3a2417',
   irisFiber: '#4a3020',
@@ -19,6 +21,16 @@ const FIBRES = Array.from({ length: 140 }, (_, i) => {
   const r1 = EYE.irisRadius - 0.2 - Math.abs(Math.sin(i * 37.719)) * 1.2;
   return { a, r0, r1 };
 });
+
+/** The opening between the lids (palpebral fissure), almond-shaped. The upper lid covers the top of the iris. */
+function fissure(c, X, Y) {
+  const half = EYE.fissureHalfWidth;
+  c.beginPath();
+  c.moveTo(X(-half), Y(0));
+  c.quadraticCurveTo(X(0), Y(EYE.upperLid * 2), X(half), Y(0));
+  c.quadraticCurveTo(X(0), Y(EYE.lowerLid * 2), X(-half), Y(0));
+  c.closePath();
+}
 
 let filterOK = null;
 function supportsFilter(ctx) {
@@ -115,8 +127,17 @@ export function createView(canvas, { onDescribe } = {}) {
     eye.x.globalCompositeOperation = 'lighter';
     cornea.x.globalCompositeOperation = 'lighter';
     lens.x.globalCompositeOperation = 'lighter';
+    // Light only reaches what the lids leave open
+    for (const l of layers) {
+      l.x.save();
+      fissure(l.x, X, Y);
+      l.x.clip();
+    }
     drawBeam({ eye: eye.x, cornea: cornea.x, lens: lens.x }, X, Y, state, vm);
-    for (const l of layers) l.x.globalCompositeOperation = 'source-over';
+    for (const l of layers) {
+      l.x.restore();
+      l.x.globalCompositeOperation = 'source-over';
+    }
 
     // Composite into the eyepiece field: the eye and iris, then the light on the cornea and the lens
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -149,10 +170,13 @@ function drawEye(c, X, Y, s, state) {
   // Faint ambient light: a wider beam lights the room a little more
   const amb = 0.35 + Math.min(state.slitWidth, 4) * 0.08;
   c.globalAlpha = amb;
+  c.fillStyle = COL.skin;
+  c.fillRect(-1e4, -1e4, 2e4, 2e4);
+  c.save();
+  fissure(c, X, Y);
+  c.clip();
   c.fillStyle = COL.sclera;
-  c.beginPath();
-  c.arc(X(0), Y(0), 13 * s, 0, Math.PI * 2);
-  c.fill();
+  c.fillRect(-1e4, -1e4, 2e4, 2e4);
   c.fillStyle = COL.iris;
   c.beginPath();
   c.arc(X(0), Y(0), EYE.irisRadius * s, 0, Math.PI * 2);
@@ -170,6 +194,14 @@ function drawEye(c, X, Y, s, state) {
   c.beginPath();
   c.arc(X(0), Y(0), EYE.pupilRadius * s, 0, Math.PI * 2);
   c.fill();
+  c.restore();
+  // Lid margins
+  c.globalAlpha = amb;
+  c.strokeStyle = COL.lidMargin;
+  c.lineWidth = Math.max(1, s * 0.25);
+  fissure(c, X, Y);
+  c.stroke();
+  c.globalAlpha = 1;
 }
 
 // One lit strip of the beam: the slit's footprint at a given depth, over a range of heights.
@@ -244,32 +276,47 @@ function drawBeam(L, X, Y, state, vm) {
   }
 }
 
-// Positions (in px) of the three parts of the section, at mid-height
-function sectionPoints(X, Y, state, vm) {
-  const w = state.slitWidth / 2;
+// Anchor points (px) for labels. They sit at different heights along the section, so leader lines
+// don't all land on the same spot when the section is thin.
+function anchors(X, Y, state, vm) {
   const t = EYE.corneaThickness;
+  const w = state.slitWidth / 2;
+  const reach = Math.min(vm.halfHeight, vm.fieldMm * 0.32);
+  const up = reach * 0.45;
+  const at = (depth, y) => [X(depth * vm.sin + w), Y(y)];
+  const front = (y) => sag(y, EYE.corneaRadiusFront);
+  const back = (y) => t + sag(y, EYE.corneaRadiusBack);
+  const ly = Math.min(up, EYE.pupilRadius * 0.6);
   return {
-    front: [X(0 * vm.sin + w), Y(0)],
-    stroma: [X((t / 2) * vm.sin + w), Y(0)],
-    back: [X(t * vm.sin + w), Y(0)],
-    lens: [X(EYE.chamberDepth * vm.sin + w), Y(0)],
-    aqueous: [X(((t + EYE.chamberDepth) / 2) * vm.sin + w), Y(0)],
+    front: at(front(up), up),
+    stroma: at((front(0) + back(0)) / 2, 0),
+    back: at(back(-up), -up),
+    aqueous: at((t + EYE.chamberDepth) / 2, -ly * 0.5),
+    lens: at(EYE.chamberDepth + sag(ly, EYE.lensRadiusFront), ly),
   };
 }
 
-function label(ctx, text, from, to, align) {
+function label(ctx, text, from, to, align, size) {
+  ctx.textBaseline = 'middle';
+  const tw = ctx.measureText(text).width;
+  let tx = to[0] + (align === 'left' ? 4 : align === 'right' ? -4 : 0);
+  const ty = to[1] + (align === 'center' ? -10 : 0);
+  // Keep labels inside the eyepiece
+  if (align === 'right' && tx - tw < 10) tx = tw + 10;
+  if (align === 'left' && tx + tw > size - 10) tx = size - 10 - tw;
   ctx.strokeStyle = COL.labelLine;
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(from[0], from[1]);
-  ctx.lineTo(to[0], to[1]);
+  ctx.lineTo(align === 'right' ? tx + 2 : align === 'left' ? tx - 2 : tx, to[1]);
   ctx.stroke();
-  ctx.textAlign = align;
-  ctx.textBaseline = 'middle';
-  const tx = to[0] + (align === 'left' ? 4 : align === 'right' ? -4 : 0);
-  const ty = to[1] + (align === 'center' ? -10 : 0);
+  // A dot marks exactly what the label points at
+  ctx.fillStyle = COL.label;
+  ctx.beginPath();
+  ctx.arc(from[0], from[1], 2.5, 0, Math.PI * 2);
+  ctx.fill();
   // Dark backing so a label stays readable where it crosses the beam
-  const tw = ctx.measureText(text).width;
+  ctx.textAlign = align;
   const left = align === 'left' ? tx : align === 'right' ? tx - tw : tx - tw / 2;
   ctx.fillStyle = COL.labelBack;
   ctx.fillRect(left - 3, ty - 9, tw + 6, 18);
@@ -278,28 +325,27 @@ function label(ctx, text, from, to, align) {
 }
 
 function drawKey(ctx, X, Y, state, vm, size) {
-  const p = sectionPoints(X, Y, state, vm);
+  const p = anchors(X, Y, state, vm);
   ctx.font = '500 13px "IBM Plex Sans", system-ui, sans-serif';
-  const top = size * 0.2;
-  const bottom = size * 0.8;
-  label(ctx, 'Front surface', p.front, [p.front[0] - 24, top], 'right');
-  label(ctx, 'Stroma', p.stroma, [p.stroma[0] - 8, bottom], 'right');
-  label(ctx, 'Back surface', p.back, [Math.max(p.back[0] + 24, p.lens[0] + 28), top + 4], 'left');
+  const left = Math.min(p.front[0], p.back[0]) - 40;
+  label(ctx, 'Front surface', p.front, [left, size * 0.2], 'right', size);
+  label(ctx, 'Stroma', p.stroma, [left, size * 0.5], 'right', size);
+  label(ctx, 'Back surface', p.back, [left, size * 0.8], 'right', size);
   if (vm.sin > 0.15) {
-    label(ctx, 'Aqueous (dark)', p.aqueous, [p.aqueous[0] + 10, bottom - 22], 'left');
-    label(ctx, 'Lens', p.lens, [p.lens[0] + 28, top + 40], 'left');
+    const right = p.lens[0] + 36;
+    label(ctx, 'Lens', p.lens, [right, size * 0.25], 'left', size);
+    label(ctx, 'Aqueous (dark)', p.aqueous, [right, size * 0.75], 'left', size);
   }
 }
 
 function drawMarkers(ctx, X, Y, state, vm, size) {
-  const p = sectionPoints(X, Y, state, vm);
+  const p = anchors(X, Y, state, vm);
   ctx.font = '600 15px "IBM Plex Sans", system-ui, sans-serif';
-  const top = size * 0.18;
-  const bottom = size * 0.82;
-  // Fixed, deliberately out of order: A = back, B = front, C = stroma
-  label(ctx, 'A', p.back, [p.back[0] + 28, top], 'left');
-  label(ctx, 'B', p.front, [p.front[0] - 28, top], 'right');
-  label(ctx, 'C', p.stroma, [p.stroma[0], bottom], 'center');
+  const left = Math.min(p.front[0], p.back[0]) - 44;
+  // Deliberately out of order: A = back, B = front, C = stroma
+  label(ctx, 'B', p.front, [left, size * 0.2], 'right', size);
+  label(ctx, 'C', p.stroma, [left, size * 0.5], 'right', size);
+  label(ctx, 'A', p.back, [left, size * 0.8], 'right', size);
 }
 
 /** Plain-language description of the view, for the caption and for screen readers. */

@@ -37,8 +37,9 @@ export function createLamp(svg) {
     $('lampArc').setAttribute('d', a > 0.5 ? `M ${EYE.x} ${EYE.y - r} A ${r} ${r} 0 0 0 ${EYE.x - Math.sin(rad) * r} ${EYE.y - Math.cos(rad) * r}` : '');
     const la = $('lampAngle');
     la.textContent = `${Math.round(a)}°`;
-    la.setAttribute('x', EYE.x - Math.sin(rad / 2) * (r + 22) - 8);
-    la.setAttribute('y', EYE.y - Math.cos(rad / 2) * (r + 22));
+    // Angle sits just right of the microscope axis, clear of the arm at any angle
+    la.setAttribute('x', EYE.x + 6);
+    la.setAttribute('y', EYE.y - r + 4);
     const lt = $('lampLight');
     lt.setAttribute('x', EYE.x - Math.sin(rad) * 156 - 44);
     lt.setAttribute('y', EYE.y - Math.cos(rad) * 150 + 4);

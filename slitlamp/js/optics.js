@@ -13,6 +13,9 @@ export const EYE = {
   irisDepth: 3.3, // mm behind the corneal apex; the pupil margin rests on the lens front (ASSUMPTION)
   pupilRadius: 2.0, // mm (ASSUMPTION)
   irisRadius: 5.9, // mm, to the limbus (ASSUMPTION)
+  fissureHalfWidth: 15, // mm, half the width of the lid opening (ASSUMPTION)
+  upperLid: 4.8, // mm above the pupil center: covers the top of the iris (ASSUMPTION)
+  lowerLid: -5.9, // mm: the lower lid sits near the bottom of the iris (ASSUMPTION)
 };
 
 export const LIMITS = {
@@ -23,7 +26,7 @@ export const LIMITS = {
   magIndex: { min: 0, max: MAG_STEPS.length - 1, step: 1 },
 };
 
-export const DEFAULTS = { slitWidth: 1.0, slitHeight: 8, illumAngle: 30, focus: 1.2, magIndex: 2 };
+export const DEFAULTS = { slitWidth: 1.0, slitHeight: 8, illumAngle: 30, focus: 1.2, magIndex: 0 };
 
 const BASE_SCALE = 24; // px per mm at 10x for a 480px field (the view rescales to its real size)
 const DEFOCUS_GAIN = 2.4; // px of blur per mm out of focus at 10x, for a 480px field
@@ -96,7 +99,7 @@ export function focusPlace(state) {
   const cornea = EYE.corneaThickness / 2;
   if (Math.abs(f - cornea) <= tol + EYE.corneaThickness / 2) return 'cornea in focus';
   if (Math.abs(f - EYE.chamberDepth) <= tol) return 'lens front in focus';
-  if (f < 0) return 'focused in front of the eye: all blurred';
+  if (f < 0) return 'focused in front of the cornea';
   if (f < EYE.chamberDepth) return 'focused in the anterior chamber';
   return 'focused behind the lens front';
 }
