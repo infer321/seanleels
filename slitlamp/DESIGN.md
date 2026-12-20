@@ -33,6 +33,7 @@ Pages use token names from `tokens.css`, never raw hex. Values match `tools/toke
 | `--subtle` | #6a6a7e | #8686a0 | Values, dates, meta |
 | `--ok` | #276a46 | #8acfaa | Lesson step done |
 | `--warn` | #8a5a00 | #e0b25c | Lesson step that was done and has since changed |
+| `--risk` | #a3392a | #f08a7a | Border of a quiz answer that is wrong (never the only signal: the feedback text names the marker) |
 
 Contrast: these pairs are the tools' checked pairs (all text ≥ 4.5:1 on `--bg` and `--surface` in both themes).
 
@@ -73,14 +74,14 @@ The 4px scale (`--space-1` … `--space-13`), no off-scale values.
 
 - **Sliders.** Native `<input type="range">`, one per control, each with a visible label and a live value (`<output>`). Track `--border-strong`, thumb `--accent`, at least 44px tall hit area. Magnification uses a slider over its five drum steps, announced as "10×".
 - **Buttons.** Primary (accent fill): one per view, "Show me" in the lesson. Secondary (`--border-strong` outline): "Reset", "Restart lesson". Quiet (accent text): toggles like "Anatomy key". All ≥ 44px, 2px accent focus ring offset 3px.
-- **Lesson steps.** A hairline-ruled ordered list, not cards. The current step shows its hint; a done step shows "Done" in `--ok`; a done step whose condition has since broken shows "Changed" in `--warn` and says why. Feedback is announced in one `aria-live="polite"` region.
+- **Lesson steps.** A hairline-ruled ordered list, not cards. The current step shows "Now" and its hint; a done step shows "Done" in `--ok`; a setup step whose condition has since broken shows "Changed" in `--warn` and says why (only until the section has been named, because later steps ask the learner to change the setup). Steps already met complete together. Feedback is announced in one `aria-live="polite"` region.
 - **Quiz selects.** Native `<select>` per marker (A, B, C), labelled, ≥ 44px.
 - **Status badge.** "Work in progress", `--border-strong` outline, `--muted` text, next to the title.
 - **Footer.** Not-medical-advice line, "Content last updated", link back to seanleels.com.
 
 ## Imagery
 
-- **Ocular view:** drawn on a canvas from the current controls. Normal eye only. No photographs, no patient images, nothing copied from papers or other simulators.
+- **Ocular view:** drawn on a canvas from the current controls, as a right eye lit from the temporal side. Cornea, lens and iris are drawn on separate layers and each is blurred by its own distance from the focal plane, so the joystick moves focus through the eye. Normal eye only. No photographs, no patient images, nothing copied from papers or other simulators.
 - **Lamp diagram:** a top-down SVG schematic (eye, microscope axis, illumination arm, beam). It moves with the angle and focus controls. It replaces a 3D lamp for now.
 - **Reference figure:** a static labelled SVG of a good optic section, shown in the lesson and when JavaScript is off.
 - No icons, no emoji.

@@ -26,7 +26,7 @@ const CONTROLS = [
     key: 'focus',
     id: 'cFocus',
     text: (v) => (Math.abs(v) < 0.05 ? '0.0' : `${v > 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}`),
-    aria: (v) => (Math.abs(v) < 0.05 ? 'centred' : `${Math.abs(v).toFixed(1)} ${v > 0 ? 'back, away from the patient' : 'forward, toward the patient'}`),
+    aria: (v) => (Math.abs(v) < 0.05 ? 'centered' : `${Math.abs(v).toFixed(1)} ${v > 0 ? 'back, away from the patient, focusing in front' : 'forward, toward the patient, focusing deeper'}`),
   },
   { key: 'magIndex', id: 'cMag', text: (v) => `${MAG_STEPS[v]}×` },
 ];

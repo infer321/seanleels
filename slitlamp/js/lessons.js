@@ -52,7 +52,7 @@ export function createLesson(lesson, els) {
   steps.forEach((step, i) => {
     const li = document.createElement('li');
     li.className = 'step';
-    li.innerHTML = `<div class="step-head"><p class="step-text"></p><span class="step-state" aria-hidden="true"></span></div>
+    li.innerHTML = `<div class="step-head"><p class="step-text"></p><span class="step-state"></span></div>
       <p class="step-note"></p>`;
     li.querySelector('.step-text').textContent = step.text;
     if (step.type === 'quiz') li.append(buildQuiz(step, i));
@@ -105,26 +105,51 @@ export function createLesson(lesson, els) {
 
   function complete(i) {
     done[i] = true;
+    const before = steps[i].done;
+    evaluate(get());
     const next = current();
-    announce(next < steps.length ? `${steps[i].done} Next: ${steps[next].text}` : `${steps[i].done} Lesson complete.`);
+    if (!els.feedback.textContent.startsWith(before)) {
+      announce(next < steps.length ? `${before} Next: ${steps[next].text}` : `${before} Lesson complete.`);
+    }
     render(get());
   }
 
+  // Steps the learner has already met complete together, so nobody has to wiggle a slider to move on
   function evaluate(state) {
-    const i = current();
-    if (i >= steps.length) return;
-    const step = steps[i];
-    if (step.check && !failure(step.check, state)) complete(i);
-    else if (step.type === 'collapse') {
-      if (!sawCollapse && state.illumAngle <= step.collapseMax) {
-        sawCollapse = true;
-        announce(step.hintAfter);
-      } else if (sawCollapse && !failure(step.restore, state)) complete(i);
+    const said = [];
+    for (;;) {
+      const i = current();
+      if (i >= steps.length) break;
+      const step = steps[i];
+      if (step.check && !failure(step.check, state)) {
+        done[i] = true;
+        said.push(step.done);
+        continue;
+      }
+      if (step.type === 'collapse') {
+        if (!sawCollapse && state.illumAngle <= step.collapseMax) {
+          sawCollapse = true;
+          said.push(step.hintAfter);
+        } else if (sawCollapse && !failure(step.restore, state)) {
+          done[i] = true;
+          said.push(step.done);
+          continue;
+        }
+      }
+      break;
+    }
+    if (said.length) {
+      const next = current();
+      announce(`${said.join(' ')}${next < steps.length ? ` Next: ${steps[next].text}` : ' Lesson complete.'}`);
     }
   }
 
+  const lastSetup = steps.reduce((n, st, i) => (st.setup ? i : n), -1);
+
   function render(state) {
     const cur = current();
+    // Setup steps only matter until the section has been named; after that the learner is meant to change things
+    const setupMatters = cur <= lastSetup + 1;
     steps.forEach((step, i) => {
       const li = items[i];
       const note = li.querySelector('.step-note');
@@ -133,36 +158,35 @@ export function createLesson(lesson, els) {
       li.classList.toggle('is-locked', i > cur);
       const quiz = li.querySelector('.quiz');
       if (quiz) quiz.hidden = i !== cur;
-      let status = '';
       if (done[i]) {
-        const broken = step.check ? failure(step.check, state) : null;
+        const broken = step.setup && setupMatters ? failure(step.check, state) : null;
         if (broken) {
           li.dataset.state = 'changed';
           badge.textContent = 'Changed';
           note.textContent = broken;
-          status = 'changed';
         } else {
           li.dataset.state = 'done';
           badge.textContent = 'Done';
           note.textContent = '';
-          status = 'done';
         }
       } else if (i === cur) {
         li.dataset.state = 'current';
-        badge.textContent = '';
+        badge.textContent = 'Now';
         note.textContent = step.type === 'collapse' ? (sawCollapse ? step.hintAfter : step.hintBefore) : step.hint;
-        status = 'current step';
       } else {
         li.dataset.state = 'locked';
         badge.textContent = '';
         note.textContent = '';
-        status = 'not started';
       }
-      li.setAttribute('aria-label', `Step ${i + 1}, ${status}: ${step.text}`);
+      if (i === cur) li.setAttribute('aria-current', 'step');
+      else li.removeAttribute('aria-current');
     });
     const finished = cur >= steps.length;
+    // Never hide the button that has focus without handing focus on
+    const hadFocus = document.activeElement === (finished ? els.showMe : els.restart);
     els.showMe.hidden = finished;
     els.restart.hidden = !finished;
+    if (hadFocus) (finished ? els.restart : els.showMe).focus();
     els.progress.textContent = finished ? `All ${steps.length} steps done` : `Step ${cur + 1} of ${steps.length}`;
     const wantMarkers = steps[cur]?.type === 'quiz';
     if (getFlags().markers !== wantMarkers) setFlags({ markers: wantMarkers });
@@ -196,7 +220,6 @@ export function createLesson(lesson, els) {
     items.forEach((li) => li.querySelectorAll('select').forEach((s) => { s.value = ''; s.removeAttribute('aria-invalid'); }));
     announce(`Restarted. ${steps[0].text}`);
     render(get());
-    els.list.querySelector('.step')?.focus?.();
   }
 
   els.showMe.addEventListener('click', showMe);

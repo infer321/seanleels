@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  scale, sectionSeparationPx, blurPx, beamWidthPx, isOpticSection, fieldOfView, sag, DEFAULTS,
+  scale, sectionSeparationPx, blurPx, blurAt, focalDepth, focusPlace, dofHalf, beamWidthPx, isOpticSection, fieldOfView, sag, DEFAULTS, EYE,
 } from '../js/optics.js';
 
 const close = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} != ${b}`);
@@ -25,9 +25,23 @@ test('doubling magnification doubles scale and separation', () => {
 
 test('defocus blurs, more at high magnification', () => {
   assert.equal(blurPx(0, 10), 0);
+  assert.equal(blurPx(dofHalf(10) * 0.9, 10), 0, 'inside the depth of field stays sharp');
   assert.ok(blurPx(1, 10) > 0);
   assert.ok(blurPx(1, 40) > blurPx(1, 6));
   close(blurPx(-2, 16), blurPx(2, 16));
+});
+
+test('the joystick moves the plane of focus through the eye', () => {
+  close(focalDepth(0), EYE.corneaThickness / 2);
+  assert.ok(focalDepth(-3) > 0, 'toward the patient focuses deeper');
+  const corneaSharp = { ...DEFAULTS, focus: 0, magIndex: 2 };
+  assert.equal(blurAt(EYE.corneaThickness / 2, corneaSharp), 0);
+  assert.ok(blurAt(EYE.chamberDepth, corneaSharp) > 5, 'the lens is blurred when the cornea is sharp');
+  const lensSharp = { ...corneaSharp, focus: EYE.corneaThickness / 2 - EYE.chamberDepth };
+  assert.equal(blurAt(EYE.chamberDepth, lensSharp), 0);
+  assert.ok(blurAt(EYE.corneaThickness / 2, lensSharp) > 5, 'and the other way round');
+  assert.equal(focusPlace(corneaSharp), 'cornea in focus');
+  assert.equal(focusPlace(lensSharp), 'lens front in focus');
 });
 
 test('beam width scales linearly', () => {

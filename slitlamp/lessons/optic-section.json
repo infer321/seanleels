@@ -2,74 +2,149 @@
   "id": "optic-section",
   "title": "Optic section of the cornea",
   "updated": "Dec 2026",
-  "intro": "An optic section is a thin slice of light through the cornea, seen from the side. Because the light comes in at an angle, the front and back of the cornea show up as two separate bright lines, with the grey stroma between them. It is how you judge depth: where a scar or a foreign body sits, and how thick the cornea is.",
+  "intro": "An optic section is a thin slice of light through the cornea, seen at an angle. The front and back of the cornea show up as two separate bright lines with the grey stroma between them, so you can judge depth: how deep a scar or foreign body sits, and roughly how thick the cornea is. The view shows a right eye lit from the temporal side, so the light comes from your left.",
   "steps": [
     {
       "id": "mag",
       "text": "Turn the magnification down to a low step (6× or 10×).",
       "hint": "Start low so the whole cornea fits in the field. You can zoom in once the section looks right.",
       "done": "Good. Low power keeps the whole cornea in view.",
-      "check": { "magIndex": { "min": 0, "max": 1 } },
-      "target": { "magIndex": 1 }
+      "check": {
+        "magIndex": {
+          "min": 0,
+          "max": 1
+        }
+      },
+      "target": {
+        "magIndex": 1
+      },
+      "setup": true
     },
     {
       "id": "angle",
       "text": "Swing the light arm to about 45° from the microscope.",
       "hint": "The angle is what spreads the front and back surfaces apart. Watch the bright lines separate as you turn it.",
       "done": "Good. At about 45° the depth of the cornea opens up.",
-      "check": { "illumAngle": { "min": 35, "max": 55 } },
-      "target": { "illumAngle": 45 }
+      "check": {
+        "illumAngle": {
+          "min": 35,
+          "max": 55
+        }
+      },
+      "target": {
+        "illumAngle": 45
+      },
+      "setup": true
     },
     {
       "id": "width",
       "text": "Narrow the slit until it is a thin line (0.2 mm or less).",
       "hint": "A wide beam lights a block of cornea and the surfaces overlap. A thin beam gives a clean slice.",
       "done": "Good. The beam is now a thin slice.",
-      "check": { "slitWidth": { "max": 0.2 } },
-      "target": { "slitWidth": 0.1 }
+      "check": {
+        "slitWidth": {
+          "max": 0.2
+        }
+      },
+      "target": {
+        "slitWidth": 0.1
+      },
+      "setup": true
     },
     {
       "id": "height",
       "text": "Keep the beam tall enough to cross most of the cornea (3 mm or more).",
       "hint": "A short beam shows only a sliver. A taller beam shows the curve of the section.",
       "done": "Good. The section is tall enough to see its curve.",
-      "check": { "slitHeight": { "min": 3 } },
-      "target": { "slitHeight": 8 }
+      "check": {
+        "slitHeight": {
+          "min": 3
+        }
+      },
+      "target": {
+        "slitHeight": 8
+      },
+      "setup": true
     },
     {
       "id": "focus",
-      "text": "Move the joystick toward or away from the patient until the section is sharp.",
-      "hint": "Watch the two bright lines. Move slowly; at higher power, focus is less forgiving.",
-      "done": "Sharp. Focus comes from moving the whole microscope, not a knob.",
-      "check": { "focus": { "absMax": 0.3 } },
-      "target": { "focus": 0 }
+      "text": "Move the joystick toward or away from the patient until the corneal section is sharp.",
+      "hint": "Watch the two bright lines. The joystick moves where the microscope focuses. At higher power, focus is less forgiving.",
+      "done": "Sharp. Notice the lens behind it is still blurred: the microscope focuses on one depth at a time.",
+      "check": {
+        "focus": {
+          "absMax": 0.3
+        }
+      },
+      "target": {
+        "focus": 0
+      },
+      "setup": true
     },
     {
       "id": "name",
       "type": "quiz",
       "text": "Name the parts. Match each letter on the view to what it marks.",
-      "hint": "The light comes from the left. The beam reaches the front of the cornea first, then travels deeper and to the right.",
+      "hint": "The light comes from the left. The beam reaches the front of the cornea first; deeper tissue appears further to the right.",
       "done": "Right. Front surface nearest the light, back surface farthest, stroma between.",
       "markers": [
-        { "id": "A", "answer": "back" },
-        { "id": "B", "answer": "front" },
-        { "id": "C", "answer": "stroma" }
+        {
+          "id": "A",
+          "answer": "back"
+        },
+        {
+          "id": "B",
+          "answer": "front"
+        },
+        {
+          "id": "C",
+          "answer": "stroma"
+        }
       ],
       "options": [
-        { "value": "front", "label": "Front surface (tear film and epithelium side)" },
-        { "value": "stroma", "label": "Stroma" },
-        { "value": "back", "label": "Back surface (endothelium side)" }
+        {
+          "value": "front",
+          "label": "Front surface (tear film and epithelium side)"
+        },
+        {
+          "value": "stroma",
+          "label": "Stroma"
+        },
+        {
+          "value": "back",
+          "label": "Back surface (endothelium side)"
+        }
       ]
+    },
+    {
+      "id": "lens-focus",
+      "text": "Focus deeper: push the joystick toward the patient until the front of the lens is sharp.",
+      "hint": "The lens sits about 3 mm behind the cornea, so it takes a long push. Watch the corneal section blur as the lens sharpens.",
+      "done": "The lens is sharp and the cornea is not. To look at a structure, you move the focus to its depth.",
+      "check": {
+        "focus": {
+          "min": -3.15,
+          "max": -2.55
+        }
+      },
+      "target": {
+        "focus": -2.85
+      }
     },
     {
       "id": "collapse",
       "type": "collapse",
-      "text": "Try this: turn the light arm to 0°, straight in line with the microscope. Then bring it back to about 45°.",
+      "text": "Last: turn the light arm to 0°, in line with the microscope. Then bring it back to about 45°.",
       "hintBefore": "Turn the angle all the way down and watch the section.",
       "hintAfter": "With no angle the front and back surfaces land on top of each other, so you cannot judge depth. Now bring the arm back to 35°–55°.",
       "done": "That is why the light goes in at an angle: no angle, no depth.",
       "collapseMax": 2,
-      "restore": { "illumAngle": { "min": 35, "max": 55 } }
+      "restore": {
+        "illumAngle": {
+          "min": 35,
+          "max": 55
+        }
+      }
     }
   ]
 }

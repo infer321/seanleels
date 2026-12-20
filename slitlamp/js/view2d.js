@@ -1,5 +1,5 @@
 // Draws the view through the oculars on a canvas. This is an illustration (see DESIGN.md), so raw colors and blur are allowed here.
-import { EYE, viewModel, sag, magOf } from './optics.js';
+import { EYE, viewModel, sag, magOf, focusPlace } from './optics.js';
 
 const COL = {
   field: '#000000',
@@ -12,7 +12,7 @@ const COL = {
   labelBack: 'rgba(0, 0, 0, 0.75)',
 };
 
-// Pseudo-random but fixed iris fibres, so the eye looks the same on every redraw
+// Pseudo-random but fixed iris fibers, so the eye looks the same on every redraw
 const FIBRES = Array.from({ length: 140 }, (_, i) => {
   const a = (i / 140) * Math.PI * 2 + Math.sin(i * 12.9898) * 0.03;
   const r0 = EYE.pupilRadius + 0.1 + Math.abs(Math.sin(i * 78.233)) * 0.5;
@@ -30,10 +30,38 @@ function supportsFilter(ctx) {
   return filterOK;
 }
 
+const tmp = document.createElement('canvas');
+const tctx = tmp.getContext('2d');
+
+/** Draws `src` onto `ctx` blurred by `blur` device px. Falls back to shrink-and-enlarge where canvas filters are missing. */
+function drawBlurred(ctx, src, blur) {
+  if (blur < 0.3) {
+    ctx.drawImage(src, 0, 0);
+  } else if (supportsFilter(ctx)) {
+    ctx.filter = `blur(${blur.toFixed(2)}px)`;
+    ctx.drawImage(src, 0, 0);
+    ctx.filter = 'none';
+  } else {
+    const k = Math.max(1.5, blur / 1.2);
+    tmp.width = Math.max(1, Math.round(src.width / k));
+    tmp.height = Math.max(1, Math.round(src.height / k));
+    tctx.imageSmoothingEnabled = true;
+    tctx.imageSmoothingQuality = 'high';
+    tctx.clearRect(0, 0, tmp.width, tmp.height);
+    tctx.drawImage(src, 0, 0, tmp.width, tmp.height);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(tmp, 0, 0, src.width, src.height);
+  }
+}
+
 export function createView(canvas, { onDescribe } = {}) {
   const ctx = canvas.getContext('2d');
-  const layer = document.createElement('canvas');
-  const lctx = layer.getContext('2d');
+  // One layer per depth, so each can be blurred by its own distance from the focal plane
+  const layers = ['eye', 'cornea', 'lens'].map(() => {
+    const c = document.createElement('canvas');
+    return { c, x: c.getContext('2d') };
+  });
   let size = 0;
   let dpr = 1;
   let pending = false;
@@ -43,9 +71,13 @@ export function createView(canvas, { onDescribe } = {}) {
   function resize() {
     const rect = canvas.getBoundingClientRect();
     dpr = Math.min(window.devicePixelRatio || 1, 2);
-    size = Math.max(160, Math.round(rect.width));
-    canvas.width = layer.width = Math.round(size * dpr);
-    canvas.height = layer.height = Math.round(size * dpr);
+    const next = Math.max(160, Math.round(rect.width));
+    if (next === size && canvas.width === Math.round(size * dpr)) return;
+    size = next;
+    for (const el of [canvas, ...layers.map((l) => l.c)]) {
+      el.width = Math.round(size * dpr);
+      el.height = Math.round(size * dpr);
+    }
     if (last) draw(last, lastFlags);
   }
 
@@ -64,25 +96,29 @@ export function createView(canvas, { onDescribe } = {}) {
     if (!size) return;
     const vm = viewModel(state, size);
     const s = vm.pxPerMm;
-    // Centre the view between the corneal section and the front of the lens, like centring with the joystick
+    // Center the view between the corneal section and the front of the lens, as you would with the joystick
     const offsetMm = Math.min(EYE.chamberDepth * vm.sin, vm.fieldMm * 0.6) / 2 + state.slitWidth / 2;
     const cx = size / 2 - offsetMm * s;
     const cy = size / 2;
     const X = (x) => cx + x * s;
     const Y = (y) => cy - y * s;
 
-    // 1. Draw the scene (dim eye + beam) on a layer, so defocus blurs all of it together
-    lctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    lctx.globalCompositeOperation = 'source-over';
-    lctx.globalAlpha = 1;
-    lctx.fillStyle = COL.field;
-    lctx.fillRect(0, 0, size, size);
-    drawEye(lctx, X, Y, s, state);
-    lctx.globalCompositeOperation = 'lighter';
-    drawBeam(lctx, X, Y, s, state, vm);
-    lctx.globalCompositeOperation = 'source-over';
+    const [eye, cornea, lens] = layers;
+    for (const l of layers) {
+      l.x.setTransform(1, 0, 0, 1, 0, 0);
+      l.x.clearRect(0, 0, l.c.width, l.c.height);
+      l.x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    eye.x.fillStyle = COL.field;
+    eye.x.fillRect(0, 0, size, size);
+    drawEye(eye.x, X, Y, s, state);
+    eye.x.globalCompositeOperation = 'lighter';
+    cornea.x.globalCompositeOperation = 'lighter';
+    lens.x.globalCompositeOperation = 'lighter';
+    drawBeam({ eye: eye.x, cornea: cornea.x, lens: lens.x }, X, Y, state, vm);
+    for (const l of layers) l.x.globalCompositeOperation = 'source-over';
 
-    // 2. Composite into the eyepiece field, blurred by the focus error
+    // Composite into the eyepiece field: the eye and iris, then the light on the cornea and the lens
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.save();
@@ -91,28 +127,14 @@ export function createView(canvas, { onDescribe } = {}) {
     ctx.clip();
     ctx.fillStyle = COL.field;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    const blur = vm.blur * dpr;
-    if (blur < 0.3) {
-      ctx.drawImage(layer, 0, 0);
-    } else if (supportsFilter(ctx)) {
-      ctx.filter = `blur(${blur.toFixed(2)}px)`;
-      ctx.drawImage(layer, 0, 0);
-      ctx.filter = 'none';
-    } else {
-      // Fallback for browsers without canvas filters: average shifted copies
-      const n = 12;
-      ctx.globalAlpha = 1 / n;
-      ctx.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < n; i++) {
-        const a = (i / n) * Math.PI * 2;
-        ctx.drawImage(layer, Math.cos(a) * blur, Math.sin(a) * blur);
-      }
-      ctx.globalAlpha = 1;
-      ctx.globalCompositeOperation = 'source-over';
-    }
+    drawBlurred(ctx, eye.c, vm.blurIris * dpr);
+    ctx.globalCompositeOperation = 'lighter';
+    drawBlurred(ctx, lens.c, vm.blurLens * dpr);
+    drawBlurred(ctx, cornea.c, vm.blurCornea * dpr);
+    ctx.globalCompositeOperation = 'source-over';
     ctx.restore();
 
-    // 3. Labels sit on top, always sharp
+    // Labels sit on top, always sharp
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (flags.markers) drawMarkers(ctx, X, Y, state, vm, size);
     else if (flags.anatomyKey) drawKey(ctx, X, Y, state, vm, size);
@@ -178,7 +200,8 @@ function coverage(w, step, sin) {
 
 const rgba = (rgb, a) => `rgba(${rgb}, ${Math.min(1, a).toFixed(4)})`;
 
-function drawBeam(c, X, Y, s, state, vm) {
+function drawBeam(L, X, Y, state, vm) {
+  let c = L.cornea;
   const h = vm.halfHeight;
   const w = vm.slitWidth;
   const front = (y) => sag(y, EYE.corneaRadiusFront);
@@ -197,6 +220,7 @@ function drawBeam(c, X, Y, s, state, vm) {
   strip(c, X, Y, front, -h, h, vm, rgba('255, 247, 226', 0.95 * surface), 1.5);
 
   // Lens: seen only through the pupil
+  c = L.lens;
   const py = Math.min(h, EYE.pupilRadius * 0.98);
   if (py > 0) {
     const lensFront = (y) => EYE.chamberDepth + sag(y, EYE.lensRadiusFront);
@@ -210,6 +234,7 @@ function drawBeam(c, X, Y, s, state, vm) {
   }
 
   // Iris: where the beam is taller than the pupil, it lands on the iris
+  c = L.eye;
   if (h > EYE.pupilRadius) {
     const top = Math.min(h, EYE.irisRadius);
     const irisAt = () => EYE.irisDepth;
@@ -279,13 +304,10 @@ function drawMarkers(ctx, X, Y, state, vm, size) {
 
 /** Plain-language description of the view, for the caption and for screen readers. */
 export function describe(state, vm) {
-  const mag = magOf(state);
-  const focus = Math.abs(state.focus);
-  const sharp = focus <= 0.3 ? 'sharp' : focus <= 1.5 ? 'a little blurred' : 'blurred';
   let beam;
-  if (state.illumAngle < 3) beam = 'Beam straight on: the corneal section has no depth';
-  else if (vm.opticSection) beam = 'Narrow beam: an optic section, front and back surfaces apart';
+  if (state.illumAngle < 3) beam = 'Light straight on: the section has no depth';
+  else if (vm.opticSection) beam = 'Narrow beam: an optic section';
   else if (state.slitWidth <= 2) beam = 'Medium beam: a block of cornea (parallelepiped)';
   else beam = 'Wide beam: lights a broad area';
-  return `${beam} · ${sharp} · ${mag}×`;
+  return `${beam} · ${focusPlace(state)} · ${magOf(state)}×`;
 }

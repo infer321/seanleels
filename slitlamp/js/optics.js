@@ -1,5 +1,5 @@
 // Optics model: control state -> what the view should draw. Pure functions, no DOM, so it can be tested.
-// Simplified teaching model. Refraction inside the eye is ignored. Values marked ASSUMPTION are teaching
+// Simplified teaching model. Refraction inside the eye is ignored: a point d mm deep appears d x sin(angle) to the side. Values marked ASSUMPTION are teaching
 // defaults that a clinician has not checked yet (see slitlamp/README in the PR and DESIGN.md).
 
 export const MAG_STEPS = [6, 10, 16, 25, 40]; // typical five-step drum (ASSUMPTION)
@@ -10,7 +10,7 @@ export const EYE = {
   corneaRadiusBack: 6.5, // mm (ASSUMPTION)
   chamberDepth: 3.1, // mm, cornea front to lens front (ASSUMPTION)
   lensRadiusFront: 10, // mm (ASSUMPTION)
-  irisDepth: 3.4, // mm behind the corneal apex (ASSUMPTION)
+  irisDepth: 3.3, // mm behind the corneal apex; the pupil margin rests on the lens front (ASSUMPTION)
   pupilRadius: 2.0, // mm (ASSUMPTION)
   irisRadius: 5.9, // mm, to the limbus (ASSUMPTION)
 };
@@ -23,10 +23,11 @@ export const LIMITS = {
   magIndex: { min: 0, max: MAG_STEPS.length - 1, step: 1 },
 };
 
-export const DEFAULTS = { slitWidth: 1.0, slitHeight: 8, illumAngle: 30, focus: 1.5, magIndex: 2 };
+export const DEFAULTS = { slitWidth: 1.0, slitHeight: 8, illumAngle: 30, focus: 1.2, magIndex: 2 };
 
 const BASE_SCALE = 24; // px per mm at 10x for a 480px field (the view rescales to its real size)
-const DEFOCUS_GAIN = 0.6; // px of blur per unit of focus error at 10x, for a 480px field
+const DEFOCUS_GAIN = 2.4; // px of blur per mm out of focus at 10x, for a 480px field
+const DOF_10X = 0.5; // total depth of field at 10x, in mm; it shrinks as magnification rises (ASSUMPTION)
 
 export const magOf = (state) => MAG_STEPS[state.magIndex];
 
@@ -60,9 +61,44 @@ export function sectionSeparationPx(angleDeg, mag, fieldPx = 480, thickness = EY
   return lateralShift(thickness, angleDeg) * scale(mag, fieldPx);
 }
 
-/** Blur radius in px. Higher magnification has less depth of field, so the same error blurs more. */
-export function blurPx(focus, mag, fieldPx = 480) {
-  return Math.abs(focus) * DEFOCUS_GAIN * magFactor(mag) * (fieldPx / 480) * 4;
+/**
+ * The joystick moves the whole microscope, so it moves the plane of focus.
+ * Joystick 0 focuses in the middle of the cornea; pushing toward the patient (negative) focuses deeper.
+ * Returns the depth of the focal plane in mm behind the corneal apex.
+ */
+export function focalDepth(focus) {
+  return EYE.corneaThickness / 2 - focus;
+}
+
+/** Half the depth of field, in mm. Higher magnification has less depth of field. */
+export function dofHalf(mag) {
+  return DOF_10X / 2 / magFactor(mag);
+}
+
+/**
+ * Blur radius in px for something `defocusMm` in front of or behind the focal plane.
+ * Inside the depth of field it is sharp; beyond it, blur grows with distance and with magnification.
+ */
+export function blurPx(defocusMm, mag, fieldPx = 480) {
+  const out = Math.max(0, Math.abs(defocusMm) - dofHalf(mag));
+  return out * DEFOCUS_GAIN * magFactor(mag) * (fieldPx / 480);
+}
+
+/** Blur of a structure at `depth` mm, given the joystick position. */
+export function blurAt(depth, state, fieldPx = 480) {
+  return blurPx(depth - focalDepth(state.focus), MAG_STEPS[state.magIndex], fieldPx);
+}
+
+/** Where the plane of focus sits, in words (for the caption). */
+export function focusPlace(state) {
+  const f = focalDepth(state.focus);
+  const tol = dofHalf(MAG_STEPS[state.magIndex]) + 0.1;
+  const cornea = EYE.corneaThickness / 2;
+  if (Math.abs(f - cornea) <= tol + EYE.corneaThickness / 2) return 'cornea in focus';
+  if (Math.abs(f - EYE.chamberDepth) <= tol) return 'lens front in focus';
+  if (f < 0) return 'focused in front of the eye: all blurred';
+  if (f < EYE.chamberDepth) return 'focused in the anterior chamber';
+  return 'focused behind the lens front';
 }
 
 /** Depth of a spherical surface below its apex at height y (the sagitta). */
@@ -94,7 +130,9 @@ export function viewModel(state, fieldPx = 480) {
     sin,
     slitWidth: state.slitWidth,
     halfHeight: half,
-    blur: blurPx(state.focus, mag, fieldPx),
+    blurCornea: blurAt(EYE.corneaThickness / 2, state, fieldPx),
+    blurLens: blurAt(EYE.chamberDepth + 0.15, state, fieldPx),
+    blurIris: blurAt(EYE.irisDepth, state, fieldPx),
     separationPx: sectionSeparationPx(angle, mag, fieldPx),
     opticSection: isOpticSection(state),
     // x position (mm) of the beam's left edge at depth d behind the apex, at height y

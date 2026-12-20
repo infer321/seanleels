@@ -4,13 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Slit Lamp Simulator · Sean Lee</title>
-  <meta name="description" content="Practise the slit lamp exam in a browser: move the controls and watch the view through the oculars change. A guided lesson on the optic section of the cornea. Work in progress by Sean Lee.">
+  <meta name="description" content="Practice the slit lamp exam in a browser: move the controls and watch the view through the oculars change. A guided lesson on the optic section of the cornea. Work in progress by Sean Lee.">
   <meta name="robots" content="noindex">
   <link rel="canonical" href="https://seanleels.com/slitlamp/">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://seanleels.com/slitlamp/">
   <meta property="og:title" content="Slit Lamp Simulator">
-  <meta property="og:description" content="Practise the slit lamp exam in a browser, with a guided lesson on the optic section.">
+  <meta property="og:image" content="https://seanleels.com/images/og-card.jpg">
+  <meta property="og:description" content="Practice the slit lamp exam in a browser, with a guided lesson on the optic section.">
   <link rel="icon" href="/images/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
   <script>document.documentElement.classList.add('js');</script>
@@ -27,8 +28,8 @@
   <header class="top">
     <a class="quiet" href="https://seanleels.com/">← seanleels.com</a>
     <h1>Slit Lamp Simulator <span class="badge">Work in progress</span></h1>
-    <p class="tag">Move the controls and watch the view through the oculars change. Then follow the lesson to make an optic section of the cornea.</p>
-    <p class="limit">The optics are simplified and a clinician has not checked them yet. Practise here before a real slit lamp, not instead of one.</p>
+    <p class="tag">Move the controls and watch the view through the oculars change, as if you were examining a right eye. Then follow the lesson to make an optic section of the cornea.</p>
+    <p class="limit">The optics are simplified and a clinician has not checked them yet. Practice here before a real slit lamp, not instead of one.</p>
   </header>
 
   <main id="main">
@@ -46,8 +47,8 @@
         <div class="view-tools">
           <button type="button" class="quietbtn" id="keyBtn" aria-pressed="false">Show anatomy key</button>
         </div>
-        <p class="note" id="keyNote" hidden>At routine magnification you see two bright surfaces with grey stroma between. The thin layers (epithelium, Bowman layer, Descemet membrane, endothelium) are not seen one by one.</p>
-        <p class="note" id="markerNote" hidden>Letters A, B and C mark parts of the section for step 6.</p>
+        <p class="note" id="keyNote" hidden>At routine magnification you see two bright surfaces with grey stroma between. The thin layers (epithelium, Bowman layer, Descemet membrane, endothelium) are mostly not seen one by one.</p>
+        <p class="note" id="markerNote" hidden>Letters A, B and C mark parts of the section for the naming step.</p>
       </section>
 
       <div class="side">
@@ -61,28 +62,28 @@
           <div class="controls">
             <div class="field">
               <div class="field-head"><label for="cWidth">Slit width</label><output id="cWidthOut" for="cWidth">1.00 mm</output></div>
-              <input type="range" id="cWidth" min="0" max="100" step="0.5" value="56.6">
-              <p class="help">The width knob. Thin for a section, wide to light an area.</p>
+              <input type="range" id="cWidth" aria-describedby="cWidthHelp" min="0" max="100" step="0.5" value="56.6">
+              <p class="help" id="cWidthHelp">The width knob. Thin for a section, wide to light an area.</p>
             </div>
             <div class="field">
               <div class="field-head"><label for="cHeight">Slit height</label><output id="cHeightOut" for="cHeight">8.0 mm</output></div>
-              <input type="range" id="cHeight" min="1" max="10" step="0.5" value="8">
-              <p class="help">The height lever.</p>
+              <input type="range" id="cHeight" aria-describedby="cHeightHelp" min="1" max="10" step="0.5" value="8">
+              <p class="help" id="cHeightHelp">The height lever.</p>
             </div>
             <div class="field">
               <div class="field-head"><label for="cAngle">Light arm angle</label><output id="cAngleOut" for="cAngle">30°</output></div>
-              <input type="range" id="cAngle" min="0" max="60" step="1" value="30">
-              <p class="help">Degrees between the light and the microscope. The light comes from your left.</p>
+              <input type="range" id="cAngle" aria-describedby="cAngleHelp" min="0" max="60" step="1" value="30">
+              <p class="help" id="cAngleHelp">Degrees between the light and the microscope. The light comes from the temporal side, which is your left for this right eye.</p>
             </div>
             <div class="field">
-              <div class="field-head"><label for="cFocus">Joystick, toward or away</label><output id="cFocusOut" for="cFocus">+1.5</output></div>
-              <input type="range" id="cFocus" min="-5" max="5" step="0.1" value="1.5">
-              <p class="help">Focus by moving the whole microscope. Left is toward the patient.</p>
+              <div class="field-head"><label for="cFocus">Joystick, toward or away</label><output id="cFocusOut" for="cFocus">+1.2</output></div>
+              <input type="range" id="cFocus" aria-describedby="cFocusHelp" min="-5" max="5" step="0.1" value="1.2">
+              <p class="help" id="cFocusHelp">Moves the whole microscope, and with it the depth that is in focus. Left is toward the patient, which focuses deeper.</p>
             </div>
             <div class="field">
               <div class="field-head"><label for="cMag">Magnification</label><output id="cMagOut" for="cMag">16×</output></div>
-              <input type="range" id="cMag" min="0" max="4" step="1" value="2">
-              <p class="help">The five-step drum: 6×, 10×, 16×, 25×, 40×.</p>
+              <input type="range" id="cMag" aria-describedby="cMagHelp" min="0" max="4" step="1" value="2">
+              <p class="help" id="cMagHelp">A five-step drum, here 6×, 10×, 16×, 25× and 40×.</p>
             </div>
           </div>
           <button type="button" class="secondary" id="resetBtn">Reset controls</button>
@@ -121,7 +122,7 @@
                 <text x="254" y="52">Lens</text>
               </g>
             </svg>
-            <figcaption>What you should see. Light from the left, narrow beam, about 45°, in focus. Drawn for teaching, not traced from a photograph.</figcaption>
+            <figcaption>What you should see: narrow beam, light from the left at about 45°, cornea in focus (the lens behind it is softer). Drawn for teaching, not traced from a photograph.</figcaption>
           </figure>
           <p class="meta">Content last updated <span id="lessonUpdated">Dec 2026</span></p>
         </section>
@@ -132,7 +133,7 @@
       <h2 id="aboutHeading">About this simulator</h2>
       <ul class="rules">
         <li><b>What it models.</b> How the slit width, height, light angle, focus and magnification change what you see in a normal eye.</li>
-        <li><b>What it leaves out.</b> Refraction inside the eye, the lens's real shape, and any disease. Sizes are typical teaching values that a clinician has not checked yet.</li>
+        <li><b>What it leaves out.</b> Refraction inside the eye (depth is drawn as distance × the sine of the angle), the lens's real shape, reflections and any disease. Sizes are typical teaching values that a clinician has not checked yet.</li>
         <li><b>What a browser can't teach.</b> Positioning the patient, the feel of the joystick, and working with both hands. Learn those at a real slit lamp with supervision.</li>
         <li><b>Privacy.</b> Nothing you do here is saved or sent anywhere.</li>
       </ul>

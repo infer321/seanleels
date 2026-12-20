@@ -214,3 +214,4 @@ select[aria-invalid="true"] { border-color: var(--risk); }
 .progress, .steps, .lesson-actions { display: none; }
 .js .progress, .js .steps { display: block; }
 .js .lesson-actions { display: flex; }
+.step[data-state="current"] .step-state { color: var(--heading); }
