@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Slit Lamp Simulator · Sean Lee</title>
+  <meta name="description" content="Practise the slit lamp exam in a browser: move the controls and watch the view through the oculars change. A guided lesson on the optic section of the cornea. Work in progress by Sean Lee.">
+  <meta name="robots" content="noindex">
+  <link rel="canonical" href="https://seanleels.com/slitlamp/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://seanleels.com/slitlamp/">
+  <meta property="og:title" content="Slit Lamp Simulator">
+  <meta property="og:description" content="Practise the slit lamp exam in a browser, with a guided lesson on the optic section.">
+  <link rel="icon" href="/images/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
+  <script>document.documentElement.classList.add('js');</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=Newsreader:opsz,wght@6..72,400;6..72,500&amp;display=swap">
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to the simulator</a>
+
+<div class="wrap">
+  <header class="top">
+    <a class="quiet" href="https://seanleels.com/">← seanleels.com</a>
+    <h1>Slit Lamp Simulator <span class="badge">Work in progress</span></h1>
+    <p class="tag">Move the controls and watch the view through the oculars change. Then follow the lesson to make an optic section of the cornea.</p>
+    <p class="limit">The optics are simplified and a clinician has not checked them yet. Practise here before a real slit lamp, not instead of one.</p>
+  </header>
+
+  <main id="main">
+    <noscript>
+      <p class="noscript">The simulator draws the view as you move the controls, so it needs JavaScript. Turn it on to use the controls. The figure below shows what a good optic section looks like.</p>
+    </noscript>
+
+    <div class="sim">
+      <section class="stage panel" aria-labelledby="viewHeading">
+        <h2 id="viewHeading" class="vh">View through the oculars</h2>
+        <div class="eyepiece">
+          <canvas id="ocular" role="img" aria-label="View through the oculars" aria-describedby="viewCaption"></canvas>
+        </div>
+        <p class="caption" id="viewCaption">View through the oculars</p>
+        <div class="view-tools">
+          <button type="button" class="quietbtn" id="keyBtn" aria-pressed="false">Show anatomy key</button>
+        </div>
+        <p class="note" id="keyNote" hidden>At routine magnification you see two bright surfaces with grey stroma between. The thin layers (epithelium, Bowman layer, Descemet membrane, endothelium) are not seen one by one.</p>
+        <p class="note" id="markerNote" hidden>Letters A, B and C mark parts of the section for step 6.</p>
+      </section>
+
+      <div class="side">
+        <section class="panel" aria-labelledby="controlsHeading">
+          <h2 id="controlsHeading">Controls</h2>
+          <figure class="lamp-fig">
+            <svg id="lamp" class="lamp" viewBox="0 0 320 210" role="img" aria-labelledby="lampTitle" aria-describedby="lampDesc"></svg>
+            <figcaption>Top view. The light arm swings around the eye; the joystick moves the microscope in and out.</figcaption>
+          </figure>
+
+          <div class="controls">
+            <div class="field">
+              <div class="field-head"><label for="cWidth">Slit width</label><output id="cWidthOut" for="cWidth">1.00 mm</output></div>
+              <input type="range" id="cWidth" min="0" max="100" step="0.5" value="56.6">
+              <p class="help">The width knob. Thin for a section, wide to light an area.</p>
+            </div>
+            <div class="field">
+              <div class="field-head"><label for="cHeight">Slit height</label><output id="cHeightOut" for="cHeight">8.0 mm</output></div>
+              <input type="range" id="cHeight" min="1" max="10" step="0.5" value="8">
+              <p class="help">The height lever.</p>
+            </div>
+            <div class="field">
+              <div class="field-head"><label for="cAngle">Light arm angle</label><output id="cAngleOut" for="cAngle">30°</output></div>
+              <input type="range" id="cAngle" min="0" max="60" step="1" value="30">
+              <p class="help">Degrees between the light and the microscope. The light comes from your left.</p>
+            </div>
+            <div class="field">
+              <div class="field-head"><label for="cFocus">Joystick, toward or away</label><output id="cFocusOut" for="cFocus">+1.5</output></div>
+              <input type="range" id="cFocus" min="-5" max="5" step="0.1" value="1.5">
+              <p class="help">Focus by moving the whole microscope. Left is toward the patient.</p>
+            </div>
+            <div class="field">
+              <div class="field-head"><label for="cMag">Magnification</label><output id="cMagOut" for="cMag">16×</output></div>
+              <input type="range" id="cMag" min="0" max="4" step="1" value="2">
+              <p class="help">The five-step drum: 6×, 10×, 16×, 25×, 40×.</p>
+            </div>
+          </div>
+          <button type="button" class="secondary" id="resetBtn">Reset controls</button>
+        </section>
+
+        <section class="panel lesson" aria-labelledby="lessonTitle">
+          <h2 id="lessonTitle">Optic section of the cornea</h2>
+          <p class="lesson-intro" id="lessonIntro">An optic section is a thin slice of light through the cornea, seen from the side. Because the light comes in at an angle, the front and back of the cornea show up as two separate bright lines, with the grey stroma between them.</p>
+          <p class="progress" id="progress"></p>
+          <ol class="steps" id="steps"></ol>
+          <p class="feedback" id="feedback" role="status" aria-live="polite"></p>
+          <div class="lesson-actions">
+            <button type="button" class="primary" id="showMe">Show me</button>
+            <button type="button" class="secondary" id="restart" hidden>Restart lesson</button>
+          </div>
+
+          <figure class="ref">
+            <svg viewBox="0 0 320 200" role="img" aria-labelledby="refTitle">
+              <title id="refTitle">What a good optic section looks like: two thin bright curved lines close together with grey between them, then darkness, then the fainter front of the lens further to the right.</title>
+              <rect width="320" height="200" rx="2" fill="#000"/>
+              <path d="M 120 24 Q 98 100 120 176 L 138 176 Q 116 100 138 24 Z" fill="#8f8f88" fill-opacity="0.45"/>
+              <path d="M 120 24 Q 98 100 120 176" fill="none" stroke="#fff7e2" stroke-width="3"/>
+              <path d="M 138 24 Q 116 100 138 176" fill="none" stroke="#fff7e2" stroke-opacity="0.7" stroke-width="2.2"/>
+              <path d="M 206 64 Q 192 100 206 136 L 236 136 Q 222 100 236 64 Z" fill="#aabacc" fill-opacity="0.25"/>
+              <path d="M 206 64 Q 192 100 206 136" fill="none" stroke="#eef1f5" stroke-opacity="0.7" stroke-width="2"/>
+              <g fill="#f1efe9" font-family="IBM Plex Sans, system-ui, sans-serif" font-size="12">
+                <line x1="108" y1="60" x2="50" y2="40" stroke="#f1efe9" stroke-opacity="0.7"/>
+                <text x="12" y="34">Front surface</text>
+                <line x1="117" y1="140" x2="62" y2="170" stroke="#f1efe9" stroke-opacity="0.7"/>
+                <text x="26" y="186">Stroma</text>
+                <line x1="132" y1="60" x2="170" y2="30" stroke="#f1efe9" stroke-opacity="0.7"/>
+                <text x="148" y="22">Back surface</text>
+                <line x1="168" y1="110" x2="170" y2="160" stroke="#f1efe9" stroke-opacity="0.7"/>
+                <text x="140" y="176">Aqueous (dark)</text>
+                <line x1="214" y1="80" x2="250" y2="56" stroke="#f1efe9" stroke-opacity="0.7"/>
+                <text x="254" y="52">Lens</text>
+              </g>
+            </svg>
+            <figcaption>What you should see. Light from the left, narrow beam, about 45°, in focus. Drawn for teaching, not traced from a photograph.</figcaption>
+          </figure>
+          <p class="meta">Content last updated <span id="lessonUpdated">Dec 2026</span></p>
+        </section>
+      </div>
+    </div>
+
+    <section class="about" aria-labelledby="aboutHeading">
+      <h2 id="aboutHeading">About this simulator</h2>
+      <ul class="rules">
+        <li><b>What it models.</b> How the slit width, height, light angle, focus and magnification change what you see in a normal eye.</li>
+        <li><b>What it leaves out.</b> Refraction inside the eye, the lens's real shape, and any disease. Sizes are typical teaching values that a clinician has not checked yet.</li>
+        <li><b>What a browser can't teach.</b> Positioning the patient, the feel of the joystick, and working with both hands. Learn those at a real slit lamp with supervision.</li>
+        <li><b>Privacy.</b> Nothing you do here is saved or sent anywhere.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Educational simulation. Not a substitute for supervised practice or medical advice.</p>
+    <p>Drawn from a simple optics model, not from photographs or other simulators.</p>
+    <p>Content last updated Dec 2026 · <a href="https://seanleels.com/">Sean Lee</a></p>
+  </footer>
+</div>
+
+<script type="module" src="js/ui.js"></script>
+</body>
+</html>
