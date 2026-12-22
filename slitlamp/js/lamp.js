@@ -6,26 +6,26 @@ export function createLamp(svg) {
     <title id="lampTitle">Top view of the slit lamp</title>
     <desc id="lampDesc"></desc>
     <line class="axis" x1="${EYE.x}" y1="${EYE.y}" x2="${EYE.x}" y2="18"/>
-    <path class="arc" id="lampArc" d=""/>
+    <g id="lampBase"><path class="arc" id="lampArc" d=""/>
     <text class="lbl" id="lampAngle" x="0" y="0"></text>
     <polygon class="beam" id="lampBeam" points=""/>
     <g id="lampArm"><line class="arm" x1="${EYE.x}" y1="${EYE.y}" x2="${EYE.x}" y2="${EYE.y - 120}"/>
       <rect class="head" x="${EYE.x - 13}" y="${EYE.y - 150}" width="26" height="34" rx="2"/></g>
     <g id="lampScope"><rect class="scope" x="${EYE.x - 11}" y="22" width="22" height="92" rx="2"/>
       <rect class="scope" x="${EYE.x - 20}" y="10" width="40" height="16" rx="2"/></g>
+      <text class="lbl" x="${EYE.x + 28}" y="70">Microscope</text>
+      <text class="lbl" id="lampLight" x="0" y="0">Light</text>
+      <text class="lbl" id="lampMag" x="${EYE.x + 28}" y="90"></text></g>
     <circle class="eye" cx="${EYE.x}" cy="${EYE.y}" r="16"/>
-    <text class="lbl" x="${EYE.x + 24}" y="${EYE.y + 5}">Eye</text>
-    <text class="lbl" x="${EYE.x + 28}" y="70">Microscope</text>
-    <text class="lbl" id="lampLight" x="0" y="0">Light</text>
-    <text class="lbl" id="lampMag" x="${EYE.x + 28}" y="90"></text>`;
+    <text class="lbl" x="${EYE.x + 24}" y="${EYE.y + 5}">Eye</text>`;
   const $ = (id) => svg.querySelector(`#${id}`);
 
   return function update(state, mag) {
     const a = state.illumAngle;
     const rad = (a * Math.PI) / 180;
     $('lampArm').setAttribute('transform', `rotate(${-a} ${EYE.x} ${EYE.y})`);
-    // Focus moves the whole microscope toward (negative) or away from the eye
-    $('lampScope').setAttribute('transform', `translate(0 ${state.focus * 3})`);
+    // The joystick moves the light and the microscope together. The eye is at the bottom, so toward the patient (negative) is down
+    $('lampBase').setAttribute('transform', `translate(0 ${-state.focus * 2})`);
     const half = Math.max(0.6, Math.min(8, state.slitWidth * 0.8));
     const far = 118;
     const fx = EYE.x - Math.sin(rad) * far;
@@ -44,6 +44,6 @@ export function createLamp(svg) {
     lt.setAttribute('x', EYE.x - Math.sin(rad) * 156 - 44);
     lt.setAttribute('y', EYE.y - Math.cos(rad) * 150 + 4);
     $('lampMag').textContent = `${mag}×`;
-    $('lampDesc').textContent = `The light arm is ${Math.round(a)}° from the microscope; the microscope is ${state.focus > 0.05 ? 'pulled back from' : state.focus < -0.05 ? 'pushed toward' : 'at'} the focal point.`;
+    $('lampDesc').textContent = `The light arm is ${Math.round(a)}° from the microscope; the light and microscope are ${state.focus > 0.05 ? 'pulled back from' : state.focus < -0.05 ? 'pushed toward' : 'at'} the point where the cornea is sharp.`;
   };
 }

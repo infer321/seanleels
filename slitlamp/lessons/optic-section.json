@@ -53,12 +53,12 @@
     },
     {
       "id": "height",
-      "text": "Keep the beam tall enough to cross most of the cornea (3 mm or more).",
+      "text": "Raise the beam until it is tall enough to show the curve of the cornea (6 mm or more).",
       "hint": "A short beam shows only a sliver. A taller beam shows the curve of the section.",
       "done": "Good. The section is tall enough to see its curve.",
       "check": {
         "slitHeight": {
-          "min": 3
+          "min": 6
         }
       },
       "target": {
@@ -70,11 +70,9 @@
       "id": "focus",
       "text": "Move the joystick toward or away from the patient until the corneal section is sharp.",
       "hint": "Watch the two bright lines. The joystick moves where the microscope focuses. At higher power, focus is less forgiving.",
-      "done": "Sharp. Notice the lens behind it is still blurred: the microscope focuses on one depth at a time.",
+      "done": "Sharp. Notice the iris behind it is still blurred: the microscope focuses on one depth at a time.",
       "check": {
-        "focus": {
-          "absMax": 0.3
-        }
+        "inFocus": "cornea"
       },
       "target": {
         "focus": 0
@@ -117,24 +115,9 @@
       ]
     },
     {
-      "id": "lens-focus",
-      "text": "Focus deeper: push the joystick toward the patient until the front of the lens is sharp.",
-      "hint": "The lens sits about 3 mm behind the cornea, so it takes a long push. Watch the corneal section blur as the lens sharpens.",
-      "done": "The lens is sharp and the cornea is not. To look at a structure, you move the focus to its depth.",
-      "check": {
-        "focus": {
-          "min": -3.15,
-          "max": -2.55
-        }
-      },
-      "target": {
-        "focus": -2.85
-      }
-    },
-    {
       "id": "collapse",
       "type": "collapse",
-      "text": "Last: turn the light arm to 0°, in line with the microscope. Then bring it back to about 45°.",
+      "text": "Turn the light arm to 0°, in line with the microscope. Then bring it back to about 45°.",
       "hintBefore": "Turn the angle all the way down and watch the section.",
       "hintAfter": "With no angle the front and back surfaces land on top of each other, so you cannot judge depth. Now bring the arm back to 35°–55°.",
       "done": "That is why the light goes in at an angle: no angle, no depth.",
@@ -144,7 +127,27 @@
           "min": 35,
           "max": 55
         }
-      }
+      },
+      "requires": [
+        "width",
+        "focus"
+      ]
+    },
+    {
+      "id": "lens-focus",
+      "text": "Last: focus deeper. Push the joystick toward the patient until the front of the lens is sharp.",
+      "hint": "The lens sits about 3.6 mm behind the front of the cornea, so it takes a long push. The light moves with the microscope, so the beam slides across to the lens as the cornea blurs.",
+      "done": "The lens is sharp and the cornea is not. To look at a structure, you move the focus to its depth.",
+      "check": {
+        "inFocus": "lens"
+      },
+      "target": {
+        "focus": -3.3
+      },
+      "requires": [
+        "angle",
+        "width"
+      ]
     }
   ]
 }

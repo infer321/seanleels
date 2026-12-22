@@ -6,12 +6,34 @@ const listeners = new Set();
 
 export const get = () => state;
 
-export function set(patch) {
+// "Settled" means the learner has stopped moving a control. The view follows every change; the lesson only judges settled ones,
+// so sliding past a target doesn't count as reaching it.
+const settleListeners = new Set();
+const SETTLE_MS = 300;
+let settleTimer = 0;
+
+export function settle() {
+  clearTimeout(settleTimer);
+  settleListeners.forEach((fn) => fn(state));
+}
+export function settleSoon() {
+  clearTimeout(settleTimer);
+  settleTimer = setTimeout(settle, SETTLE_MS);
+}
+export function onSettle(fn) {
+  settleListeners.add(fn);
+  return () => settleListeners.delete(fn);
+}
+
+export function set(patch, { settled = true } = {}) {
+  clearTimeout(settleTimer);
   const next = { ...state };
-  for (const [k, v] of Object.entries(patch)) next[k] = clamp(k, Number(v));
+  for (const [k, v] of Object.entries(patch)) if (Number.isFinite(Number(v))) next[k] = clamp(k, Number(v));
   next.magIndex = Math.round(next.magIndex);
+  next.slitWidth = Math.round(next.slitWidth * 100) / 100; // what the page shows is what the lesson checks
   state = next;
   listeners.forEach((fn) => fn(state));
+  if (settled) settle();
 }
 
 export const reset = () => set(DEFAULTS);

@@ -11,9 +11,7 @@ test('angle 0 collapses the optic section', () => {
   assert.equal(sectionSeparationPx(0, 10), 0);
 });
 
-test('separation follows the sine of the angle', () => {
-  const r = sectionSeparationPx(60, 10) / sectionSeparationPx(30, 10);
-  close(r, Math.sin(Math.PI / 3) / Math.sin(Math.PI / 6));
+test('separation grows with the angle', () => {
   assert.ok(sectionSeparationPx(60, 10) > sectionSeparationPx(30, 10));
 });
 

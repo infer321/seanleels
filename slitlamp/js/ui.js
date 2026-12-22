@@ -1,5 +1,5 @@
 // Wires the page together: sliders, view, lamp diagram, anatomy key and the lesson.
-import { get, set, reset, subscribe, getFlags, setFlags, subscribeFlags } from './state.js';
+import { get, set, settleSoon, reset, subscribe, getFlags, setFlags, subscribeFlags } from './state.js';
 import { LIMITS, MAG_STEPS, magOf } from './optics.js';
 import { createView } from './view2d.js';
 import { createLamp } from './lamp.js';
@@ -39,9 +39,11 @@ function bindControls() {
     input.addEventListener('input', () => {
       const raw = Number(input.value);
       fromInput = true;
-      set({ [c.key]: c.toState ? c.toState(raw) : raw });
+      set({ [c.key]: c.toState ? c.toState(raw) : raw }, { settled: false });
       fromInput = false;
     });
+    // Fires when a drag ends, and after each key press
+    input.addEventListener('change', settleSoon);
     c.sync = (state) => {
       const v = state[c.key];
       const sv = c.toSlider ? c.toSlider(v) : v;
@@ -78,6 +80,9 @@ function bindView() {
   subscribeFlags((flags) => {
     $('keyNote').hidden = !flags.anatomyKey || flags.markers;
     $('markerNote').hidden = !flags.markers;
+    // Naming the parts is a test, so nothing on the page gives the answers away
+    key.disabled = flags.markers;
+    $('refLabels').style.display = flags.markers ? 'none' : '';
   });
 }
 

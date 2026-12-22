@@ -1,0 +1,312 @@
+// Behavior tests: run the real page in a browser and check what the learner sees.
+// Dev only. From the repo root: node --test slitlamp/tests/behavior.test.js
+// Needs Playwright (npm i -g playwright, or set PLAYWRIGHT to its path). Without it, these tests are skipped.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png' };
+let chromium;
+try {
+  ({ chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT || 'playwright'));
+} catch {}
+
+let server, browser, base;
+before(async () => {
+  if (!chromium) return;
+  server = createServer(async (req, res) => {
+    let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    if (p.endsWith('/')) p += 'index.html';
+    try {
+      const body = await readFile(root + p.slice(1));
+      res.writeHead(200, { 'content-type': TYPES[p.split('.').pop()] || 'application/octet-stream' }).end(body);
+    } catch {
+      res.writeHead(404).end();
+    }
+  }).listen(0, '127.0.0.1');
+  await new Promise((r) => server.once('listening', r));
+  base = `http://127.0.0.1:${server.address().port}/slitlamp/`;
+  browser = await chromium.launch();
+});
+after(async () => {
+  await browser?.close();
+  server?.close();
+});
+
+/** Opens a fresh page and hands the test some helpers. Any page error fails the test. */
+function page(name, fn) {
+  test(name, { skip: !chromium && 'Playwright not installed' }, async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 } });
+    const p = await ctx.newPage();
+    p.setDefaultTimeout(5000);
+    const errors = [];
+    p.on('pageerror', (e) => errors.push(String(e)));
+    await p.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
+    await p.goto(base);
+    await p.waitForSelector('.step');
+    const h = {
+      p,
+      set: (o) =>
+        p.evaluate(async (patch) => {
+          (await import('/slitlamp/js/state.js')).set(patch);
+          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        }, o),
+      get: () => p.evaluate(async () => ({ ...(await import('/slitlamp/js/state.js')).get() })),
+      // Color at (x, y) mm from the center of the view
+      px: (x, y = 0) =>
+        p.evaluate(async ([mx, my]) => {
+          const { scale, MAG_STEPS } = await import('/slitlamp/js/optics.js');
+          const { magIndex } = (await import('/slitlamp/js/state.js')).get();
+          const c = document.getElementById('ocular');
+          const s = scale(MAG_STEPS[magIndex], c.width);
+          return [...c.getContext('2d').getImageData(Math.round(c.width / 2 + mx * s), Math.round(c.height / 2 - my * s), 1, 1).data].slice(0, 3);
+        }, [x, y]),
+      // Middle of the dark pupil, in mm from the center of the view, on a row the beam doesn't reach
+      pupilX: () =>
+        p.evaluate(async () => {
+          const { scale, MAG_STEPS } = await import('/slitlamp/js/optics.js');
+          const { magIndex } = (await import('/slitlamp/js/state.js')).get();
+          const c = document.getElementById('ocular');
+          const s = scale(MAG_STEPS[magIndex], c.width);
+          const row = c.getContext('2d').getImageData(0, Math.round(c.height / 2 - 1.3 * s), c.width, 1).data;
+          const dark = [];
+          for (let x = Math.round(c.width * 0.15); x < c.width * 0.85; x++) if (row[x * 4] <= 5) dark.push(x);
+          return (dark.reduce((a, b) => a + b, 0) / dark.length - c.width / 2) / s;
+        }),
+      show: async (n) => { for (let i = 0; i < n && (await p.isVisible('#showMe')); i++) await p.click('#showMe'); },
+      // Move a slider the way a drag does: many input events, then one change event on release
+      drag: async (id, values, release = true) => {
+        await p.evaluate(([i, vs, rel]) => {
+          const el = document.getElementById(i);
+          for (const v of vs) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); }
+          if (rel) el.dispatchEvent(new Event('change', { bubbles: true }));
+        }, [id, values, release]);
+        await p.waitForTimeout(400);
+      },
+      progress: () => p.textContent('#progress'),
+      caption: () => p.textContent('#viewCaption'),
+      feedback: () => p.textContent('#feedback'),
+      states: () => p.$$eval('.step', (els) => els.map((e) => e.dataset.state)),
+      answer: async () => {
+        await p.selectOption('#quiz-A', 'back');
+        await p.selectOption('#quiz-B', 'front');
+        await p.selectOption('#quiz-C', 'stroma');
+        await p.click('.quiz button');
+      },
+      top: (sel) => p.$eval(sel, (e) => e.getBoundingClientRect().top),
+    };
+    try {
+      await fn(h);
+    } finally {
+      await ctx.close();
+    }
+    assert.deepEqual(errors, [], 'no page errors');
+  });
+}
+const lum = (c) => (c[0] + c[1] + c[2]) / 3;
+const SECTION = { slitWidth: 0.1, slitHeight: 8, illumAngle: 45, focus: 0, magIndex: 2 };
+const LENS_FOCUS = -3.3;
+
+// Optics
+page('focusing on the lens puts the lit lens inside the pupil, not on the iris', async (h) => {
+  await h.set({ ...SECTION, focus: LENS_FOCUS });
+  assert.match(await h.caption(), /lens front in focus/);
+  assert.ok(lum(await h.px(0)) > 60, 'the lens line is at the center of the view');
+  assert.ok(lum(await h.px(2.4)) < 60, 'no lens light on the iris');
+});
+
+page('a wide beam lights the iris beside the pupil, not a block of lens', async (h) => {
+  await h.set({ ...SECTION, slitWidth: 6, illumAngle: 30, magIndex: 1 });
+  const [r, , b] = await h.px(3.7);
+  assert.ok(r - b > 40, `iris-colored light, got r ${r} b ${b}`);
+});
+
+page('the lamp diagram moves toward the eye when the joystick goes toward the patient', async (h) => {
+  await h.set({ focus: -5 });
+  const toward = await h.top('#lampScope');
+  await h.set({ focus: 5 });
+  assert.ok(toward > (await h.top('#lampScope')), 'the eye is at the bottom, so toward is lower');
+});
+
+page('the joystick moves the light with the microscope', async (h) => {
+  await h.set({ focus: -5 });
+  const a = [await h.top('#lampScope'), await h.top('#lampArm .head')];
+  await h.set({ focus: 5 });
+  const b = [await h.top('#lampScope'), await h.top('#lampArm .head')];
+  assert.ok(Math.abs(a[0] - b[0]) > 5);
+  assert.ok(Math.abs(a[0] - b[0] - (a[1] - b[1])) < 0.5, 'both move the same distance');
+});
+
+page('the beam crosses the eye as focus changes, because the light moves too', async (h) => {
+  await h.set({ ...SECTION, focus: 0 });
+  const sharp = lum(await h.px(0));
+  await h.set({ ...SECTION, focus: LENS_FOCUS });
+  assert.ok(sharp > 100, 'corneal section at the center when the cornea is in focus');
+  assert.ok(lum(await h.px(-2)) > 25, 'pushed in to the lens, the corneal section sits toward the light');
+});
+
+page('brightness does not depend on slit width', async (h) => {
+  // Just inside the lit edge nearest the light, only the front surface is lit. (Deeper layers are out of focus, and blur dims a thin line.)
+  const at = async (w) => {
+    await h.set({ ...SECTION, slitWidth: w });
+    return lum(await h.px(-0.165 - w / 2 + 0.05));
+  };
+  const [thin, mid, wide] = [await at(0.1), await at(1), await at(4)];
+  assert.ok(thin > 60, `lit: ${thin}`);
+  // The surface is constant. The stroma is evened out so a thin slice stays readable, which leaves a small difference (it was 75 before)
+  assert.ok(Math.abs(thin - wide) < 30 && Math.abs(mid - wide) < 30, `${thin} ${mid} ${wide}`);
+});
+
+page('corneal light stops at the edge of the cornea', async (h) => {
+  await h.set({ slitWidth: 8, slitHeight: 8, illumAngle: 45, focus: 3, magIndex: 1 });
+  const [inside, outside] = [lum(await h.px(5.4)), lum(await h.px(6.3))];
+  assert.ok(inside - outside > 25, `inside ${inside} outside ${outside}`);
+});
+
+page('the eye stays still when the angle or width changes', async (h) => {
+  const base = { ...SECTION, slitHeight: 1, illumAngle: 0, slitWidth: 0.1, focus: LENS_FOCUS };
+  await h.set(base);
+  const x0 = await h.pupilX();
+  await h.set({ ...base, illumAngle: 60 });
+  assert.ok(Math.abs((await h.pupilX()) - x0) < 0.1, 'angle');
+  await h.set({ ...base, slitWidth: 4 });
+  assert.ok(Math.abs((await h.pupilX()) - x0) < 0.1, 'width');
+});
+
+page('the slit opens evenly to both sides', async (h) => {
+  await h.set({ ...SECTION, illumAngle: 0, slitWidth: 3 });
+  const x0 = 0;
+  const [l, r] = [lum(await h.px(x0 - 1.2)), lum(await h.px(x0 + 1.2))];
+  assert.ok(Math.abs(l - r) < 8 && l > 60, `${l} ${r}`);
+});
+
+// Lesson
+page('the quiz does not pass while the setup is broken, and passes once it is fixed', async (h) => {
+  await h.show(5);
+  assert.match(await h.progress(), /^Step 6/);
+  await h.set({ slitWidth: 8, illumAngle: 0, focus: 5, magIndex: 4 });
+  await h.answer();
+  assert.match(await h.progress(), /^Step 6/);
+  assert.match(await h.feedback(), /this step needs|out of focus/);
+  await h.set({ ...SECTION });
+  await h.p.click('.quiz button');
+  assert.match(await h.progress(), /^Step 7/);
+});
+
+page('a setup step does not pass while an earlier one is broken', async (h) => {
+  await h.show(4);
+  assert.match(await h.progress(), /^Step 5/);
+  await h.set({ slitWidth: 5 });
+  await h.set({ focus: 0 });
+  assert.match(await h.progress(), /^Step 5/);
+  assert.equal((await h.states())[2], 'changed');
+  await h.set({ slitWidth: 0.1 });
+  assert.match(await h.progress(), /^Step 6/);
+});
+
+page('the height step waits for the learner', async (h) => {
+  await h.show(3);
+  assert.match(await h.progress(), /^Step 4/);
+});
+
+page('dragging past a target does not count; stopping on it does', async (h) => {
+  await h.drag('cMag', [1, 2, 3, 4]);
+  assert.match(await h.progress(), /^Step 1/);
+  await h.drag('cMag', [3, 2], false);
+  assert.match(await h.progress(), /^Step 1/, 'still holding the slider');
+  await h.drag('cMag', [2]);
+  assert.match(await h.progress(), /^Step 2/);
+});
+
+page('restart puts the controls back and starts over', async (h) => {
+  const start = await h.get();
+  await h.show(9);
+  await h.p.click('#restart');
+  assert.deepEqual(await h.get(), start);
+  await h.set({ slitHeight: 3 });
+  assert.match(await h.progress(), /^Step 1/);
+});
+
+page('the 0° demo is seen with the cornea in focus, and its message does not contradict itself', async (h) => {
+  await h.show(6);
+  await h.p.click('#showMe');
+  assert.match(await h.caption(), /cornea in focus/);
+  assert.match(await h.feedback(), /bring the arm back/);
+  assert.doesNotMatch(await h.feedback(), /Next:.*0°/);
+});
+
+page('the quiz hides the answers: anatomy key off, figure labels hidden', async (h) => {
+  await h.show(5);
+  assert.equal(await h.p.isDisabled('#keyBtn'), true);
+  assert.equal(await h.p.locator('.ref text', { hasText: 'Front surface' }).isVisible(), false);
+  await h.show(1);
+  assert.equal(await h.p.isDisabled('#keyBtn'), false);
+  assert.equal(await h.p.locator('.ref text', { hasText: 'Front surface' }).isVisible(), true);
+});
+
+page('the width shown is the width checked', async (h) => {
+  await h.show(2);
+  for (let v = 40; v > 15; v -= 0.5) {
+    await h.p.evaluate((x) => { cWidth.value = x; cWidth.dispatchEvent(new Event('input', { bubbles: true })); }, v);
+    const shown = parseFloat(await h.p.textContent('#cWidthOut'));
+    assert.ok(Math.abs(shown - (await h.get()).slitWidth) < 1e-9, `${shown}`);
+  }
+});
+
+// Robustness
+page('every corner of every control draws without errors', async (h) => {
+  const bad = await h.p.evaluate(async () => {
+    const { LIMITS: L } = await import('/slitlamp/js/optics.js');
+    const { set } = await import('/slitlamp/js/state.js');
+    const out = [];
+    for (const slitWidth of [L.slitWidth.min, L.slitWidth.max])
+      for (const slitHeight of [L.slitHeight.min, L.slitHeight.max])
+        for (const illumAngle of [0, L.illumAngle.max])
+          for (const focus of [L.focus.min, 0, L.focus.max])
+            for (let magIndex = 0; magIndex <= L.magIndex.max; magIndex++) {
+              set({ slitWidth, slitHeight, illumAngle, focus, magIndex });
+              await new Promise((r) => requestAnimationFrame(r));
+              const svg = document.getElementById('lamp').innerHTML + document.getElementById('viewCaption').textContent;
+              if (/NaN|undefined|Infinity/.test(svg)) out.push([slitWidth, slitHeight, illumAngle, focus, magIndex]);
+            }
+    return out;
+  });
+  assert.deepEqual(bad, []);
+});
+
+page('fast random slider changes leave the page and the state in step', async (h) => {
+  await h.p.evaluate(() => {
+    let seed = 7;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const ids = ['cWidth', 'cHeight', 'cAngle', 'cFocus', 'cMag'];
+    for (let i = 0; i < 2000; i++) {
+      const el = document.getElementById(ids[Math.floor(rnd() * 5)]);
+      el.value = Number(el.min) + rnd() * (el.max - el.min);
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      if (rnd() < 0.2) el.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  });
+  await h.p.waitForTimeout(400);
+  const s = await h.get();
+  assert.ok(Object.values(s).every(Number.isFinite));
+  assert.equal(await h.p.textContent('#cAngleOut'), `${s.illumAngle}°`);
+});
+
+page('undoing and redoing every earlier step blocks, then frees, the quiz', async (h) => {
+  await h.show(5);
+  const good = await h.get();
+  for (const [i, bad] of [[0, { magIndex: 4 }], [1, { illumAngle: 5 }], [2, { slitWidth: 3 }], [3, { slitHeight: 1 }], [4, { focus: 4 }]]) {
+    await h.set(bad);
+    assert.equal((await h.states())[i], 'changed');
+    await h.answer();
+    assert.match(await h.progress(), /^Step 6/);
+    await h.set(good);
+    assert.equal((await h.states())[i], 'done');
+  }
+  await h.answer();
+  assert.match(await h.progress(), /^Step 7/);
+});
