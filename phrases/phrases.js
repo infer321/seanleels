@@ -21,13 +21,14 @@ const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5
 
 /* What a row says in the chosen language */
 function read(row){
-  const tr = row.querySelector('.tr[data-l="' + lang + '"]');
-  const s = tr.querySelector('[data-s="' + script + '"]');
+  const en = row.querySelector(".en").textContent;
+  const tr = row.querySelector('.tr[data-l="' + lang + '"]'); /* a phrase without this language falls back to English instead of breaking */
+  const s = tr && tr.querySelector('[data-s="' + script + '"]');
   const rd = row.querySelector('.rd[data-l="' + lang + '"]');
   return {
     id: row.id.slice(2),
-    en: row.querySelector(".en").textContent,
-    tr: (s || tr).textContent,
+    en: en,
+    tr: tr ? (s || tr).textContent : en,
     rd: rd ? rd.textContent : "",
     code: lang === "es" ? "es" : lang === "yue" ? "yue" : script === "hant" ? "zh-Hant" : "zh-Hans",
     cjk: lang !== "es"
@@ -51,15 +52,41 @@ const STATUS = {
   reviewed: n => n + ": checked and reviewed."
 };
 
+/* ---------- section bar ---------- */
+const jump = $("jump"), jumpLinks = Array.from(jump.querySelectorAll("a"));
+const secOf = a => { const h = document.getElementById(a.hash.slice(1)); return h && h.closest(".sec"); };
+function markJump(){
+  const y = jump.getBoundingClientRect().bottom + 8;
+  let on = null;
+  const shown = jumpLinks.filter(a => { const sec = secOf(a); return sec && !a.hidden && sec.getClientRects().length; }); /* the reply section is hidden while the script runs */
+  shown.forEach(a => { if (secOf(a).getBoundingClientRect().top <= y) on = a; });
+  if (!on) on = shown[0] || null;
+  jumpLinks.forEach(a => { if (a === on) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
+  if (on){ /* keep the current link in view without moving the page */
+    const l = on.offsetLeft - jump.offsetLeft, r = l + on.offsetWidth;
+    if (l < jump.scrollLeft) jump.scrollLeft = l - 16;
+    else if (r > jump.scrollLeft + jump.clientWidth) jump.scrollLeft = r - jump.clientWidth + 16;
+  }
+}
+let ticking = false;
+addEventListener("scroll", () => { if (ticking) return; ticking = true; requestAnimationFrame(() => { ticking = false; markJump(); }); }, {passive: true});
+$("jumpReply").addEventListener("click", e => { e.preventDefault(); openReply(); });
+
+/* Search text for each row: English, every translation and reading, plus its section's exam keywords.
+   Accents and tone marks are ignored, so "gota", "yanjing" and "iop" all work. */
+const fold = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const hay = new Map(rows.map(r => [r, fold(r.textContent + " " + (r.closest(".sec")?.dataset.k || ""))]));
 function filter(){
-  const q = $("q").value.trim().toLowerCase();
+  const q = fold($("q").value.trim());
   let shown = 0;
   rows.forEach(row => {
-    const hide = (q && !row.querySelector(".en").textContent.toLowerCase().includes(q)) || (starOnly && !stars.has(row.id));
+    const hide = (q && !q.split(/\s+/).every(w => hay.get(row).includes(w))) || (starOnly && !stars.has(row.id));
     row.hidden = hide; if (!hide) shown++;
   });
   document.querySelectorAll(".sec:not(.replies)").forEach(s => { s.hidden = !s.querySelector(".ph:not([hidden])"); });
   $("none").hidden = shown > 0;
+  jumpLinks.forEach(a => { const sec = secOf(a); if (sec && !sec.classList.contains("replies")) a.hidden = sec.hidden; });
+  markJump();
 }
 
 function apply(){
@@ -76,11 +103,14 @@ function apply(){
 /* ---------- show-the-patient view ---------- */
 const show = $("show"), player = new Audio();
 const visible = () => rows.filter(r => !r.hidden);
+const jumpLabel = sec => { const a = jumpLinks.find(x => secOf(x) === sec); return a ? a.textContent : sec.querySelector("h2").textContent; };
 function fill(){
   const list = visible(), p = read(list[cur]);
   const tr = $("showTr"); tr.textContent = p.tr; tr.lang = p.code; tr.classList.toggle("cjk", p.cjk);
   $("showRd").textContent = p.rd; $("showRd").hidden = !p.rd;
   $("showEn").textContent = p.en;
+  const sec = list[cur].closest(".sec"), inSec = list.filter(r => r.closest(".sec") === sec);
+  $("showPos").textContent = jumpLabel(sec) + " · " + (inSec.indexOf(list[cur]) + 1) + " of " + inSec.length;
   $("showPrev").disabled = cur <= 0; $("showNext").disabled = cur >= list.length - 1;
   const play = $("showPlay"); play.hidden = !audioLangs.includes(lang);
   if (!play.hidden) player.src = "audio/" + lang + "/" + p.id + ".m4a";
@@ -110,7 +140,11 @@ function tile(big, en, o){
 function head(text){ const h = document.createElement("h3"); h.textContent = text; return h; }
 function buildReply(){
   tiles.textContent = "";
-  document.querySelectorAll(".rp").forEach(r => { const p = read(r); tiles.appendChild(tile(p.tr, p.en, p)); });
+  let group = "";
+  document.querySelectorAll(".rp").forEach(r => {
+    if (r.dataset.g && r.dataset.g !== group){ group = r.dataset.g; tiles.appendChild(head(group)); }
+    const p = read(r); tiles.appendChild(tile(p.tr, p.en, p));
+  });
   tiles.appendChild(head("Which way the E points"));
   [["↑","Up"],["→","Right"],["↓","Down"],["←","Left"]].forEach(a => tiles.appendChild(tile(a[0], a[1])));
   tiles.appendChild(head("Pain, 0 to 10"));
@@ -125,7 +159,9 @@ tiles.addEventListener("click", e => {
   const h = $("heard"); h.textContent = "Patient pointed to: ";
   const b = document.createElement("b"); b.textContent = t.dataset.en; h.appendChild(b);
 });
-$("replyBtn").addEventListener("click", () => { buildReply(); reply.showModal(); $("replyClose").focus(); });
+function openReply(){ if (show.open) show.close(); buildReply(); reply.showModal(); $("replyClose").focus(); }
+$("replyBtn").addEventListener("click", openReply);
+$("showReply").addEventListener("click", openReply);
 $("replyClose").addEventListener("click", () => reply.close());
 
 /* ---------- controls ---------- */
