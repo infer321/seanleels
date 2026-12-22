@@ -88,4 +88,17 @@ The 4px scale (`--space-1` … `--space-13`), no off-scale values.
 
 ## Motion
 
-None beyond the view redrawing as a control moves. No transitions on the view; `prefers-reduced-motion` needs no extra handling because nothing animates on its own.
+Motion shows what a control does, and nothing else moves. There are no entrances, fades or loops, and the page is still when the controls are.
+
+- **What moves:** only the ocular view and the lamp diagram. The beam, blur, magnification and lamp arm are drawn from one shared set of eased values in the same frame (`js/motion.js`), so they can't drift apart.
+- **What never eases:** slider positions, numbers, captions and lesson checks. They change at once.
+- **How:** a critically damped spring, which arrives without overshoot or bounce. No other easing.
+
+| Pace | Used for | Arrives in about |
+| --- | --- | --- |
+| Track | Dragging, arrow keys | 0.1 s, so it stays with the hand |
+| Step | One click of the magnification drum | 0.3 s |
+| Glide | Show me, Reset, a click far along a slider | 0.6 s, slow enough to see what moved |
+
+- **Reduced motion:** with `prefers-reduced-motion: reduce`, the drawing goes straight to the new value.
+- **Phones:** the current lesson step pins under the view, so the instruction and the thing it changes are both in sight.

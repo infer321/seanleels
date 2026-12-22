@@ -1,8 +1,9 @@
 // Wires the page together: sliders, view, lamp diagram, anatomy key and the lesson.
 import { get, set, settleSoon, reset, subscribe, getFlags, setFlags, subscribeFlags } from './state.js';
-import { LIMITS, MAG_STEPS, magOf } from './optics.js';
+import { LIMITS, MAG_STEPS } from './optics.js';
 import { createView } from './view2d.js';
 import { createLamp } from './lamp.js';
+import { createMotion } from './motion.js';
 import { createLesson } from './lessons.js';
 
 const $ = (id) => document.getElementById(id);
@@ -36,10 +37,15 @@ function bindControls() {
     const input = $(c.id);
     const out = $(`${c.id}Out`);
     let fromInput = false;
+    // The first move after a press may be a click far along the track, so it glides. After that the drawing stays with the hand
+    let pressed = false;
+    input.addEventListener('pointerdown', () => { pressed = true; });
     input.addEventListener('input', () => {
       const raw = Number(input.value);
       fromInput = true;
-      set({ [c.key]: c.toState ? c.toState(raw) : raw }, { settled: false });
+      const pace = c.key === 'magIndex' ? 'step' : pressed ? 'glide' : 'track';
+      pressed = false;
+      set({ [c.key]: c.toState ? c.toState(raw) : raw }, { settled: false, pace });
       fromInput = false;
     });
     // Fires when a drag ends, and after each key press
@@ -65,10 +71,20 @@ function bindView() {
       if (caption.textContent !== text) caption.textContent = text;
     },
   });
+  const lamp = createLamp($('lamp'));
+  // One loop draws the view and the lamp in the same frame, so they can't drift apart
+  const motion = createMotion(get(), (shown) => {
+    view.draw(shown, getFlags(), get());
+    lamp(shown, get());
+  });
   new ResizeObserver(() => view.resize()).observe(canvas);
   view.resize();
-  subscribe((state) => view.request(state, getFlags()));
-  subscribeFlags((flags) => view.request(get(), flags));
+  subscribe((state, pace) => motion.to(state, pace));
+  subscribeFlags(() => motion.redraw());
+
+  // Phone: the current step pins under the view, so it needs to know how tall the view is
+  const stage = document.querySelector('.stage');
+  new ResizeObserver(() => document.documentElement.style.setProperty('--stage-h', `${Math.ceil(stage.getBoundingClientRect().height)}px`)).observe(stage);
 
   const key = $('keyBtn');
   key.addEventListener('click', () => {
@@ -84,11 +100,6 @@ function bindView() {
     key.disabled = flags.markers;
     $('refLabels').style.display = flags.markers ? 'none' : '';
   });
-}
-
-function bindLamp() {
-  const update = createLamp($('lamp'));
-  subscribe((state) => update(state, magOf(state)));
 }
 
 async function bindLesson() {
@@ -117,5 +128,4 @@ async function bindLesson() {
 
 bindControls();
 bindView();
-bindLamp();
 bindLesson();

@@ -25,14 +25,15 @@ export function onSettle(fn) {
   return () => settleListeners.delete(fn);
 }
 
-export function set(patch, { settled = true } = {}) {
+/** `pace` says how the drawing should follow: 'track' a drag, 'step' the drum, or 'glide' (see motion.js). */
+export function set(patch, { settled = true, pace = 'glide' } = {}) {
   clearTimeout(settleTimer);
   const next = { ...state };
   for (const [k, v] of Object.entries(patch)) if (Number.isFinite(Number(v))) next[k] = clamp(k, Number(v));
   next.magIndex = Math.round(next.magIndex);
   next.slitWidth = Math.round(next.slitWidth * 100) / 100; // what the page shows is what the lesson checks
   state = next;
-  listeners.forEach((fn) => fn(state));
+  listeners.forEach((fn) => fn(state, pace));
   if (settled) settle();
 }
 

@@ -1,4 +1,6 @@
 // Top-down diagram of the slit lamp: eye, microscope, light arm and beam. Moves with the controls.
+import { magOf } from './optics.js';
+
 const EYE = { x: 160, y: 196 };
 
 export function createLamp(svg) {
@@ -20,7 +22,8 @@ export function createLamp(svg) {
     <text class="lbl" x="${EYE.x + 24}" y="${EYE.y + 5}">Eye</text>`;
   const $ = (id) => svg.querySelector(`#${id}`);
 
-  return function update(state, mag) {
+  // `state` is what to draw this frame; `goal` is what the controls say, for the words
+  return function update(state, goal) {
     const a = state.illumAngle;
     const rad = (a * Math.PI) / 180;
     $('lampArm').setAttribute('transform', `rotate(${-a} ${EYE.x} ${EYE.y})`);
@@ -43,7 +46,7 @@ export function createLamp(svg) {
     const lt = $('lampLight');
     lt.setAttribute('x', EYE.x - Math.sin(rad) * 156 - 44);
     lt.setAttribute('y', EYE.y - Math.cos(rad) * 150 + 4);
-    $('lampMag').textContent = `${mag}×`;
-    $('lampDesc').textContent = `The light arm is ${Math.round(a)}° from the microscope; the light and microscope are ${state.focus > 0.05 ? 'pulled back from' : state.focus < -0.05 ? 'pushed toward' : 'at'} the point where the cornea is sharp.`;
+    $('lampMag').textContent = `${magOf(goal)}×`;
+    $('lampDesc').textContent = `The light arm is ${Math.round(goal.illumAngle)}° from the microscope; the light and microscope are ${goal.focus > 0.05 ? 'pulled back from' : goal.focus < -0.05 ? 'pushed toward' : 'at'} the point where the cornea is sharp.`;
   };
 }

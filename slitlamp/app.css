@@ -229,7 +229,13 @@ select[aria-invalid="true"] { border-color: var(--risk); }
 .next h3 { font-family: var(--serif); font-weight: 500; font-size: var(--fs-ui); color: var(--heading); }
 .next .rules li { padding: var(--space-3) 0; font-size: var(--fs-meta); }
 
-/* Phone: keep focused controls and jump targets clear of the pinned view */
+/* Phone: the current step pins under the view, so the instruction stays in sight at every control */
 @media (max-width: 959.98px) {
-  html { scroll-padding-top: calc(36vh + 152px); }
+  .eyepiece { width: min(100%, 30vh); }
+  /* Room for the longest caption, so the page doesn't shift under your finger as the words change */
+  .js .stage .caption { min-height: 3.2em; }
+  .now { position: sticky; top: var(--stage-h, 0); z-index: 1; border-bottom: 1px solid var(--border); padding-block: var(--space-2); }
+  .now-link { display: none; }
+  /* Keep focused controls and jump targets clear of both */
+  html { scroll-padding-top: calc(var(--stage-h, 36vh) + var(--space-12)); }
 }

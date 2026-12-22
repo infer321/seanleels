@@ -44,7 +44,12 @@ const DEFOCUS_GAIN = 2.4; // px of blur per mm out of focus at 10x, for a 480px 
 const DOF_10X = 0.5; // total depth of field at 10x, in mm; it shrinks as magnification rises (UNSOURCED)
 const FOCUS_MARGIN = 0.1; // mm of softness that still counts as in focus, too little to see (UNSOURCED)
 
-export const magOf = (state) => MAG_STEPS[state.magIndex];
+/** Magnification at a drum position. Between two steps (while the view is moving) it is evenly scaled between them. */
+export function magOf(state) {
+  const i = Math.floor(state.magIndex);
+  const part = state.magIndex - i;
+  return part ? MAG_STEPS[i] * Math.pow(MAG_STEPS[i + 1] / MAG_STEPS[i], part) : MAG_STEPS[i];
+}
 
 /** 10x is 1. Doubling magnification doubles everything on screen. */
 export function magFactor(mag) {
@@ -120,7 +125,7 @@ export function blurPx(defocusMm, mag, fieldPx = 480) {
 
 /** Blur of a structure at `depth` mm, given the joystick position. */
 export function blurAt(depth, state, fieldPx = 480) {
-  return blurPx(depth - focalDepth(state.focus), MAG_STEPS[state.magIndex], fieldPx);
+  return blurPx(depth - focalDepth(state.focus), magOf(state), fieldPx);
 }
 
 const FOCUS_ON = { cornea: EYE.corneaThickness / 2, lens: EYE.chamberDepth };

@@ -38,9 +38,9 @@ after(async () => {
 });
 
 /** Opens a fresh page and hands the test some helpers. Any page error fails the test. */
-function page(name, fn) {
+function page(name, fn, options = {}) {
   test(name, { skip: !chromium && 'Playwright not installed' }, async () => {
-    const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 } });
+    const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 }, reducedMotion: 'reduce', ...options });
     const p = await ctx.newPage();
     p.setDefaultTimeout(5000);
     const errors = [];
@@ -310,3 +310,92 @@ page('undoing and redoing every earlier step blocks, then frees, the quiz', asyn
   await h.answer();
   assert.match(await h.progress(), /^Step 7/);
 });
+
+// Motion. The tests above ask for reduced motion, so they see each result at once; these ask for full motion.
+const MOVING = { reducedMotion: 'no-preference' };
+// Changes the controls, then records the drawn lamp on every frame until it stops
+const record = (h, patch, opts) =>
+  h.p.evaluate(async ([o, how]) => {
+    const { set } = await import('/slitlamp/js/state.js');
+    const arm = () => -parseFloat(lampArm.getAttribute('transform').match(/rotate\((-?[\d.e-]+)/)[1]);
+    const base = () => -parseFloat(lampBase.getAttribute('transform').match(/0 (-?[\d.e-]+)/)[1]) / 2;
+    const out = [{ t: 0, angle: arm(), focus: base() }];
+    const t0 = performance.now();
+    set(o, how);
+    while (performance.now() - t0 < 1500) {
+      await new Promise(requestAnimationFrame);
+      out.push({ t: performance.now() - t0, angle: arm(), focus: base() });
+    }
+    return out;
+  }, [patch, opts]);
+
+page('Show me glides instead of jumping, never overshoots, and lands exactly', async (h) => {
+  await h.set({ illumAngle: 0, focus: 3 });
+  await h.p.waitForTimeout(1200);
+  const f = await record(h, { illumAngle: 45, focus: 0 });
+  assert.ok(f.filter((x) => x.angle > 1 && x.angle < 44).length >= 5, 'in-between frames');
+  assert.ok(f.every((x, i) => !i || x.angle >= f[i - 1].angle), 'only ever moves toward the target');
+  assert.equal(f.at(-1).angle, 45);
+  // Same start, same pace: every part is the same fraction of the way there in every frame
+  for (const x of f) assert.ok(Math.abs(x.angle / 45 - (3 - x.focus) / 3) < 0.01, 'angle and focus move together');
+}, MOVING);
+
+page('dragging stays with the hand', async (h) => {
+  await h.set({ illumAngle: 0 });
+  await h.p.waitForTimeout(1200);
+  const f = await record(h, { illumAngle: 10 }, { pace: 'track', settled: false });
+  assert.ok(f.find((x) => x.angle > 9.5).t < 150, 'within 0.15 s even on a slow machine');
+}, MOVING);
+
+page('nothing is drawn while the controls are still', async (h) => {
+  await h.p.waitForTimeout(1200);
+  const calls = await h.p.evaluate(async () => {
+    let n = 0;
+    const real = CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage = function (...a) { n++; return real.apply(this, a); };
+    await new Promise((r) => setTimeout(r, 400));
+    return n;
+  });
+  assert.equal(calls, 0);
+}, MOVING);
+
+page('reduced motion goes straight to the new value', async (h) => {
+  await h.set({ illumAngle: 0 });
+  const f = await record(h, { illumAngle: 45 });
+  assert.ok(f.every((x) => x.angle === 0 || x.angle === 45));
+});
+
+page('on a phone, the current step stays in sight at every slider', async (h) => {
+  for (const id of ['cWidth', 'cHeight', 'cAngle', 'cFocus', 'cMag']) {
+    await h.p.evaluate((i) => {
+      const field = document.getElementById(i).closest('.field');
+      window.scrollBy(0, field.getBoundingClientRect().bottom - innerHeight + 8);
+    }, id);
+    const [now, stage, slider] = await h.p.evaluate((i) => ['#now', '.stage', `#${i}`].map((s) => document.querySelector(s).getBoundingClientRect()).map((r) => ({ top: r.top, bottom: r.bottom })), id);
+    assert.ok(now.top >= stage.bottom - 2 && now.bottom <= slider.top, `${id}: ${JSON.stringify([stage, now, slider])}`);
+  }
+}, { viewport: { width: 390, height: 844 } });
+
+page('the "Light" label is never cut off', async (h) => {
+  for (const illumAngle of [0, 30, 45, 60]) {
+    await h.set({ illumAngle });
+    const [label, frame] = await h.p.evaluate(() => [lampLight, lamp].map((e) => e.getBoundingClientRect().left));
+    assert.ok(label >= frame, `${illumAngle}°`);
+  }
+});
+
+page('on a phone, the page does not shift while a slider moves', async (h) => {
+  const heights = await h.p.evaluate(async () => {
+    const { set } = await import('/slitlamp/js/state.js');
+    const seen = new Set();
+    for (const slitWidth of [0.1, 0.5, 2, 8])
+      for (const illumAngle of [0, 8, 45, 60])
+        for (const focus of [-5, -3.3, -1, -0.5, 0, 5]) {
+          set({ slitWidth, illumAngle, focus, magIndex: 2 });
+          await new Promise(requestAnimationFrame);
+          seen.add(Math.round(document.querySelector('.stage').getBoundingClientRect().height));
+        }
+    return [...seen];
+  });
+  assert.equal(heights.length, 1, `view panel heights: ${heights}`);
+}, { viewport: { width: 390, height: 844 } });

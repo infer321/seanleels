@@ -45,26 +45,40 @@ function supportsFilter(ctx) {
 const tmp = document.createElement('canvas');
 const tctx = tmp.getContext('2d');
 
-/** Draws `src` onto `ctx` blurred by `blur` device px. Falls back to shrink-and-enlarge where canvas filters are missing. */
-function drawBlurred(ctx, src, blur) {
+/**
+ * Draws a layer onto `ctx`, enlarged to `size` px and blurred by `blur` device px. Falls back to shrink-and-enlarge where
+ * canvas filters are missing.
+ */
+function drawBlurred(ctx, layer, size, blur) {
+  const src = layer.c;
   if (blur < 0.3) {
-    ctx.drawImage(src, 0, 0);
+    ctx.drawImage(src, 0, 0, size, size);
   } else if (supportsFilter(ctx)) {
-    ctx.filter = `blur(${blur.toFixed(2)}px)`;
-    ctx.drawImage(src, 0, 0);
-    ctx.filter = 'none';
-  } else {
-    const k = Math.max(1.5, blur / 1.2);
-    tmp.width = Math.max(1, Math.round(src.width / k));
-    tmp.height = Math.max(1, Math.round(src.height / k));
-    tctx.imageSmoothingEnabled = true;
-    tctx.imageSmoothingQuality = 'high';
-    tctx.clearRect(0, 0, tmp.width, tmp.height);
-    tctx.drawImage(src, 0, 0, tmp.width, tmp.height);
+    // Blur at the layer's own size, then enlarge: far fewer pixels to blur
+    tmp.width = src.width;
+    tmp.height = src.height;
+    tctx.filter = `blur(${(blur * layer.k).toFixed(2)}px)`;
+    tctx.drawImage(src, 0, 0);
+    tctx.filter = 'none';
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(tmp, 0, 0, src.width, src.height);
+    ctx.drawImage(tmp, 0, 0, size, size);
+  } else {
+    const n = Math.max(1, Math.round(size / Math.max(1.5, blur / 1.2)));
+    tmp.width = n;
+    tmp.height = n;
+    tctx.imageSmoothingEnabled = true;
+    tctx.imageSmoothingQuality = 'high';
+    tctx.drawImage(src, 0, 0, n, n);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(tmp, 0, 0, size, size);
   }
+}
+
+/** A blurred layer has no fine detail, so it can be drawn smaller. Returns its scale. */
+function layerScale(blur) {
+  return blur >= 12 ? 0.25 : blur >= 5 ? 0.5 : 1;
 }
 
 export function createView(canvas, { onDescribe } = {}) {
@@ -72,13 +86,11 @@ export function createView(canvas, { onDescribe } = {}) {
   // One layer per depth, so each can be blurred by its own distance from the focal plane
   const layers = ['eye', 'cornea', 'lens'].map(() => {
     const c = document.createElement('canvas');
-    return { c, x: c.getContext('2d') };
+    return { c, x: c.getContext('2d'), k: 1 };
   });
   let size = 0;
   let dpr = 1;
-  let pending = false;
   let last = null;
-  let lastFlags = { anatomyKey: false, markers: false };
 
   function resize() {
     const rect = canvas.getBoundingClientRect();
@@ -86,25 +98,14 @@ export function createView(canvas, { onDescribe } = {}) {
     const next = Math.max(160, Math.round(rect.width));
     if (next === size && canvas.width === Math.round(size * dpr)) return;
     size = next;
-    for (const el of [canvas, ...layers.map((l) => l.c)]) {
-      el.width = Math.round(size * dpr);
-      el.height = Math.round(size * dpr);
-    }
-    if (last) draw(last, lastFlags);
+    canvas.width = Math.round(size * dpr);
+    canvas.height = Math.round(size * dpr);
+    if (last) draw(...last);
   }
 
-  function request(state, flags) {
-    last = state;
-    lastFlags = flags;
-    if (pending) return;
-    pending = true;
-    requestAnimationFrame(() => {
-      pending = false;
-      draw(last, lastFlags);
-    });
-  }
-
-  function draw(state, flags) {
+  /** `state` is what to draw this frame; `goal` is what the controls say, for the caption. */
+  function draw(state, flags, goal) {
+    last = [state, flags, goal];
     if (!size) return;
     const vm = viewModel(state, size);
     const s = vm.pxPerMm;
@@ -115,10 +116,17 @@ export function createView(canvas, { onDescribe } = {}) {
     const Y = (y) => cy - y * s;
 
     const [eye, cornea, lens] = layers;
+    eye.blur = vm.blurIris * dpr;
+    cornea.blur = vm.blurCornea * dpr;
+    lens.blur = vm.blurLens * dpr;
     for (const l of layers) {
+      l.k = layerScale(l.blur);
+      const px = Math.round(canvas.width * l.k);
+      // Check both: a new canvas is 300 × 150, so its width alone can match by chance
+      if (l.c.width !== px || l.c.height !== px) l.c.width = l.c.height = px;
       l.x.setTransform(1, 0, 0, 1, 0, 0);
-      l.x.clearRect(0, 0, l.c.width, l.c.height);
-      l.x.setTransform(dpr, 0, 0, dpr, 0, 0);
+      l.x.clearRect(0, 0, px, px);
+      l.x.setTransform(px / size, 0, 0, px / size, 0, 0);
     }
     eye.x.fillStyle = COL.field;
     eye.x.fillRect(0, 0, size, size);
@@ -147,10 +155,10 @@ export function createView(canvas, { onDescribe } = {}) {
     ctx.clip();
     ctx.fillStyle = COL.field;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    drawBlurred(ctx, eye.c, vm.blurIris * dpr);
+    drawBlurred(ctx, eye, canvas.width, eye.blur);
     ctx.globalCompositeOperation = 'screen';
-    drawBlurred(ctx, lens.c, vm.blurLens * dpr);
-    drawBlurred(ctx, cornea.c, vm.blurCornea * dpr);
+    drawBlurred(ctx, lens, canvas.width, lens.blur);
+    drawBlurred(ctx, cornea, canvas.width, cornea.blur);
     ctx.globalCompositeOperation = 'source-over';
     ctx.restore();
 
@@ -159,10 +167,10 @@ export function createView(canvas, { onDescribe } = {}) {
     if (flags.markers) drawMarkers(ctx, X, Y, state, vm, size);
     else if (flags.anatomyKey) drawKey(ctx, X, Y, state, vm, size);
 
-    if (onDescribe) onDescribe(describe(state, vm));
+    if (onDescribe) onDescribe(describe(goal, viewModel(goal, size)));
   }
 
-  return { request, resize };
+  return { draw, resize };
 }
 
 function drawEye(c, X, Y, s, state) {
