@@ -6,6 +6,7 @@
   "steps": [
     {
       "id": "mag",
+      "control": "mag",
       "text": "Turn the magnification up to a medium step (10× or 16×).",
       "hint": "6× shows the whole eye, which is how you find your way. Medium power makes the section big enough to read.",
       "done": "Good. Medium power makes the section big enough to read.",
@@ -22,6 +23,7 @@
     },
     {
       "id": "angle",
+      "control": "angle",
       "text": "Swing the light arm to about 45° from the microscope.",
       "hint": "The angle is what spreads the front and back surfaces apart. Watch the bright lines separate as you turn it.",
       "done": "Good. At about 45° the depth of the cornea opens up.",
@@ -38,6 +40,7 @@
     },
     {
       "id": "width",
+      "control": "width",
       "text": "Narrow the slit until it is a thin line (0.2 mm or less).",
       "hint": "A wide beam lights a block of cornea and the surfaces overlap. A thin beam gives a clean slice.",
       "done": "Good. The beam is now a thin slice.",
@@ -53,6 +56,7 @@
     },
     {
       "id": "height",
+      "control": "height",
       "text": "Raise the beam until it is tall enough to show the curve of the cornea (6 mm or more).",
       "hint": "A short beam shows only a sliver. A taller beam shows the curve of the section.",
       "done": "Good. The section is tall enough to see its curve.",
@@ -68,6 +72,7 @@
     },
     {
       "id": "focus",
+      "control": "joystick",
       "text": "Move the joystick toward or away from the patient until the corneal section is sharp.",
       "hint": "Watch the two bright lines. The joystick moves where the microscope focuses. At higher power, focus is less forgiving.",
       "done": "Sharp. Notice the iris behind it is still blurred: the microscope focuses on one depth at a time.",
@@ -116,6 +121,7 @@
     },
     {
       "id": "collapse",
+      "control": "angle",
       "type": "collapse",
       "text": "Turn the light arm to 0°, in line with the microscope. Then bring it back to about 45°.",
       "hintBefore": "Turn the angle all the way down and watch the section.",
@@ -135,6 +141,7 @@
     },
     {
       "id": "lens-focus",
+      "control": "joystick",
       "text": "Last: focus deeper. Push the joystick toward the patient until the front of the lens is sharp.",
       "hint": "The lens sits about 3.6 mm behind the front of the cornea, so it takes a long push. The light moves with the microscope, so the beam slides across to the lens as the cornea blurs.",
       "done": "The lens is sharp and the cornea is not. To look at a structure, you move the focus to its depth.",

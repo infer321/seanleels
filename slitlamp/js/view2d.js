@@ -1,5 +1,5 @@
 // Draws the view through the oculars on a canvas. This is an illustration (see DESIGN.md), so raw colors and blur are allowed here.
-import { EYE, viewModel, sag, magOf, focusPlace, hitsCornea, SECTION_MAX_WIDTH } from './optics.js';
+import { EYE, viewModel, sag, magOf, focusPlace, hitsCornea, SECTION_MAX_WIDTH, FILTERS } from './optics.js';
 
 const COL = {
   field: '#000000',
@@ -109,9 +109,10 @@ export function createView(canvas, { onDescribe } = {}) {
     if (!size) return;
     const vm = viewModel(state, size);
     const s = vm.pxPerMm;
-    // The microscope stays aimed at the pupil, so the eye holds still while the light moves
-    const cx = size / 2;
-    const cy = size / 2;
+    // The eye holds still while the light moves. Only the joystick shifts it: aim right and the eye slides left
+    const cx = size / 2 - vm.aimX * s;
+    const cy = size / 2 + vm.aimY * s;
+    setTint(state.filter || 0);
     const X = (x) => cx + x * s;
     const Y = (y) => cy - y * s;
 
@@ -253,17 +254,25 @@ function within(c, X, Y, s, inner, outer, draw) {
   c.restore();
 }
 
-const rgba = (rgb, a) => `rgba(${rgb}, ${Math.min(1, a).toFixed(4)})`;
+// The filter in the light path. Between two stops the lever is passing from one glass to the next
+let tint = [1, 1, 1];
+function setTint(filter) {
+  const i = Math.floor(filter);
+  const next = FILTERS[Math.min(i + 1, FILTERS.length - 1)].tint;
+  tint = FILTERS[i].tint.map((v, n) => v + (next[n] - v) * (filter - i));
+}
+const rgba = (rgb, a) => `rgba(${rgb.map((v, n) => Math.round(v * tint[n])).join(', ')}, ${Math.min(1, a).toFixed(4)})`;
 
 // Layers add with 'screen', so overlapping light gets brighter without washing out to flat white.
 // Brightness is fixed: opening the slit lights more tissue, not the same tissue more dimly.
 // The stroma is the one exception: it is evened out across widths, so a thin slice stays readable.
 function drawBeam(L, X, Y, state, vm) {
-  const h = vm.halfHeight;
+  const y0 = vm.aimY - vm.halfHeight;
+  const y1 = vm.aimY + vm.halfHeight;
   const w = vm.slitWidth;
   const s = vm.pxPerMm;
-  const front = (y) => sag(y, EYE.corneaRadiusFront);
-  const back = (y) => EYE.corneaThickness + sag(y, EYE.corneaRadiusBack);
+  const front = (y) => sag(Math.hypot(vm.aimX, y), EYE.corneaRadiusFront);
+  const back = (y) => EYE.corneaThickness + sag(Math.hypot(vm.aimX, y), EYE.corneaRadiusBack);
 
   // Cornea: many faint strips through the stroma, a bright line at each surface. It ends at the limbus
   within(L.cornea, X, Y, s, 0, EYE.irisRadius, () => {
@@ -272,52 +281,54 @@ function drawBeam(L, X, Y, state, vm) {
     const stromaA = 0.14 / coverage(w, EYE.corneaThickness / K, vm.slope, K - 1);
     for (let k = 1; k < K; k++) {
       const u = k / K;
-      strip(c, X, Y, (y) => front(y) + u * (back(y) - front(y)), -h, h, vm, rgba('205, 205, 196', stromaA));
+      strip(c, X, Y, (y) => front(y) + u * (back(y) - front(y)), y0, y1, vm, rgba([205, 205, 196], stromaA));
     }
-    strip(c, X, Y, back, -h, h, vm, rgba('255, 247, 226', 0.28), 1.2);
-    strip(c, X, Y, front, -h, h, vm, rgba('255, 247, 226', 0.55), 1.5);
+    strip(c, X, Y, back, y0, y1, vm, rgba([255, 247, 226], 0.28), 1.2);
+    strip(c, X, Y, front, y0, y1, vm, rgba([255, 247, 226], 0.55), 1.5);
   });
 
   // Lens: seen only through the pupil
   within(L.lens, X, Y, s, 0, EYE.pupilRadius, () => {
     const c = L.lens;
-    const lensFront = (y) => EYE.chamberDepth + sag(y, EYE.lensRadiusFront);
+    const lensFront = (y) => EYE.chamberDepth + sag(Math.hypot(vm.aimX, y), EYE.lensRadiusFront);
     const N = 18;
     const step = 0.07;
     const cortexA = 0.2 / coverage(w, step, vm.slope, N);
     for (let k = 1; k <= N; k++) {
-      strip(c, X, Y, (y) => lensFront(y) + k * step, -h, h, vm, rgba('170, 186, 204', cortexA * (1 - k / (N + 4))));
+      strip(c, X, Y, (y) => lensFront(y) + k * step, y0, y1, vm, rgba([170, 186, 204], cortexA * (1 - k / (N + 4))));
     }
-    strip(c, X, Y, lensFront, -h, h, vm, rgba('236, 240, 245', 0.45), 1);
+    strip(c, X, Y, lensFront, y0, y1, vm, rgba([236, 240, 245], 0.45), 1);
   });
 
   // Iris: whatever the beam reaches outside the pupil
   within(L.eye, X, Y, s, EYE.pupilRadius, EYE.irisRadius, () => {
-    strip(L.eye, X, Y, () => EYE.irisDepth, -h, h, vm, rgba('214, 150, 92', 0.6), 1.5);
+    strip(L.eye, X, Y, () => EYE.irisDepth, y0, y1, vm, rgba([214, 150, 92], 0.6), 1.5);
   });
 
   // Sclera: where the beam falls beyond the cornea
   within(L.eye, X, Y, s, EYE.irisRadius, 1e3, () => {
-    strip(L.eye, X, Y, () => EYE.limbusDepth, -h, h, vm, rgba('226, 216, 200', 0.4), 1.5);
+    strip(L.eye, X, Y, () => EYE.limbusDepth, y0, y1, vm, rgba([226, 216, 200], 0.4), 1.5);
   });
 }
 
 // Anchor points (px) for labels. They sit at different heights along the section, so leader lines
 // don't all land on the same spot when the section is thin.
 function anchors(X, Y, state, vm) {
-  const t = EYE.corneaThickness;
   const reach = Math.min(vm.halfHeight, vm.fieldMm * 0.32);
+  // Point only at what the lids leave uncovered, wherever the lamp is aimed
+  const open = (y) => Math.min(EYE.upperLid - 0.6, Math.max(EYE.lowerLid + 0.6, y));
+  const mid = open(vm.aimY);
   const up = reach * 0.45;
   const at = (depth, y) => [X(vm.xAt(depth, y)), Y(y)];
-  const front = (y) => sag(y, EYE.corneaRadiusFront);
-  const back = (y) => t + sag(y, EYE.corneaRadiusBack);
-  const ly = Math.min(up, EYE.pupilRadius * 0.6);
+  const front = (y) => sag(Math.hypot(vm.aimX, y), EYE.corneaRadiusFront);
+  const back = (y) => EYE.corneaThickness + sag(Math.hypot(vm.aimX, y), EYE.corneaRadiusBack);
+  const ly = mid + Math.min(up, EYE.pupilRadius * 0.6);
   return {
-    front: at(front(up), up),
-    stroma: at((front(0) + back(0)) / 2, 0),
-    back: at(back(-up), -up),
-    aqueous: at((t + EYE.chamberDepth) / 2, -ly * 0.5),
-    lens: at(EYE.chamberDepth + sag(ly, EYE.lensRadiusFront), ly),
+    front: at(front(open(mid + up)), open(mid + up)),
+    stroma: at((front(mid) + back(mid)) / 2, mid),
+    back: at(back(open(mid - up)), open(mid - up)),
+    aqueous: at((back(mid) + EYE.chamberDepth) / 2, mid - (ly - mid) * 0.5),
+    lens: at(EYE.chamberDepth + sag(Math.hypot(vm.aimX, ly), EYE.lensRadiusFront), ly),
     iris: at(EYE.irisDepth, ly),
   };
 }
@@ -389,5 +400,6 @@ export function describe(state, vm) {
   else if (state.slitWidth < 1) beam = 'Beam a little too wide for an optic section';
   else if (state.slitWidth <= 3) beam = 'Medium beam: a block of cornea (parallelepiped)';
   else beam = 'Wide beam: lights a broad area';
-  return `${beam} · ${focusPlace(state)} · ${magOf(state)}×`;
+  const glass = state.filter ? ` · ${FILTERS[state.filter].name.toLowerCase()} filter` : '';
+  return `${beam} · ${focusPlace(state)} · ${magOf(state)}×${glass}`;
 }

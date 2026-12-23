@@ -19,6 +19,12 @@
   --warn: #8a5a00;
   --risk: #a3392a;
 
+  /* The dim room behind the 3D lamp: the same in both themes, because it is part of the illustration */
+  --scene: #14151a;
+  --scene-text: #f1efe9;
+  --scene-line: rgba(241, 239, 233, 0.55);
+  --scene-accent: #e8c98e;
+
   /* Type */
   --serif: 'Newsreader', Georgia, serif;
   --sans: 'IBM Plex Sans', system-ui, sans-serif;

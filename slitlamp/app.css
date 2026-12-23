@@ -25,7 +25,7 @@ b { font-weight: 600; color: var(--heading); }
 }
 
 /* Header */
-.top { display: flex; flex-direction: column; gap: var(--space-3); padding-bottom: var(--space-7); max-width: var(--measure); }
+.top { display: flex; flex-direction: column; gap: var(--space-2); padding-bottom: var(--space-5); max-width: var(--measure); }
 .quiet { display: inline-flex; align-items: center; align-self: flex-start; min-height: var(--tap); font-size: var(--fs-meta); text-decoration: none; }
 .quiet:hover { text-decoration: underline; }
 h1 { font-family: var(--serif); font-weight: 400; font-size: var(--fs-title); line-height: 1.15; color: var(--heading); }
@@ -48,9 +48,8 @@ h2 { font-family: var(--serif); font-weight: 500; font-size: var(--fs-h3); line-
 .limit { font-size: var(--fs-meta); color: var(--muted); }
 .noscript { max-width: var(--measure); margin-bottom: var(--space-6); padding-top: var(--space-4); border-top: 1px solid var(--border); color: var(--muted); }
 
-/* Layout: view on the left (stays in sight), controls and lesson on the right */
-.sim { display: flex; flex-direction: column; gap: var(--space-6); }
-.side { display: flex; flex-direction: column; gap: var(--space-6); min-width: 0; }
+/* Layout: step across the top, lamp beside the view, then the sliders and the lesson under the lamp */
+.sim { display: flex; flex-direction: column; gap: var(--space-5); }
 .panel {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -60,38 +59,55 @@ h2 { font-family: var(--serif); font-weight: 500; font-size: var(--fs-h3); line-
   flex-direction: column;
   gap: var(--space-4);
 }
+.sim > * { min-width: 0; }
 
 @media (min-width: 960px) {
-  .sim { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px); align-items: start; }
-  .stage { position: sticky; top: var(--space-6); }
-  .eyepiece { width: min(100%, 600px, calc(100vh - 200px)); }
+  .js .sim {
+    display: grid;
+    grid-template: "now now" "coach coach" "room stage" "sliders stage" "lesson stage" / minmax(0, 8fr) minmax(0, 5fr);
+    align-items: start;
+    row-gap: 0;
+  }
+  .js .sim > * { margin-bottom: var(--space-5); }
+  .top { max-width: none; }
+  .now { grid-area: now; min-height: 104px; } /* room for the feedback line, so the lamp doesn't move under the hand */
+  .coach { grid-area: coach; }
+  .room { grid-area: room; }
+  .sliders { grid-area: sliders; }
+  .lesson { grid-area: lesson; }
+  .stage { grid-area: stage; position: sticky; top: var(--space-6); }
+  .eyepiece { width: min(100%, calc(100vh - 460px), 420px); min-width: 280px; }
 }
 
-/* Phone: the view stays pinned at the top while you scroll through the controls */
+/* Phone: the view and the current step stay pinned, so the hand, the step and the result are in sight together */
 @media (max-width: 959.98px) {
   .wrap { padding-inline: var(--space-4); }
   .panel { padding: var(--space-4); }
+  .sim { gap: var(--space-4); }
   .js .stage {
     position: sticky;
     top: 0;
-    z-index: 2;
-    gap: var(--space-2);
-    padding-block: var(--space-2);
+    z-index: 3;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0 var(--space-4);
+    padding: var(--space-2) var(--space-4);
     border-top: 0;
     border-inline: 0;
     border-radius: 0;
     margin-inline: calc(-1 * var(--space-4));
-    padding-inline: var(--space-4);
   }
-  .eyepiece { width: min(100%, 36vh); }
+  .eyepiece { grid-row: 1 / 3; width: min(50vw, 26vh); }
   .stage .note { display: none !important; }
-  .js .stage .quietbtn { min-height: var(--tap); }
-  .js .stage .caption { font-size: var(--fs-meta); }
+  .js .stage .caption { align-self: end; text-align: left; }
+  .stage .view-tools { align-self: start; justify-content: flex-start; }
+  .stage .quietbtn { padding-inline: 0; }
 }
 
 /* The ocular view */
 .stage { display: none; }
-.js .stage { display: flex; align-items: center; }
+@media (min-width: 960px) { .js .stage { display: flex; align-items: center; } }
 .eyepiece { aspect-ratio: 1; margin: 0 auto; }
 .eyepiece canvas { display: block; width: 100%; height: 100%; border-radius: 50%; }
 .caption { text-align: center; font-size: var(--fs-meta); color: var(--muted); font-variant-numeric: tabular-nums; min-height: 1.6em; }
@@ -115,9 +131,67 @@ button { font: inherit; cursor: pointer; }
 .quietbtn:hover { color: var(--accent-hover); text-decoration: underline; text-underline-offset: 3px; }
 .panel > .secondary { align-self: flex-start; }
 
+/* The lamp, in a dim room. The room is part of the illustration, so it looks the same in both themes */
+.room { display: none; flex-direction: column; gap: var(--space-2); }
+.js .room { display: flex; }
+.scene { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; height: clamp(440px, calc(100vh - 330px), 640px); overflow: hidden; background: var(--scene); border-radius: var(--radius); touch-action: pan-y; }
+.scene canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
+.stand { position: relative; min-height: 0; overflow: hidden; }
+.scene.on-part canvas { cursor: pointer; }
+.scene.dragging, .scene.dragging * { cursor: grabbing; }
+.lever {
+  position: absolute;
+  top: calc(var(--tap) / -2);
+  left: calc(var(--tap) / -2);
+  width: var(--tap);
+  height: var(--tap);
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+.lever[data-hidden] { visibility: hidden; }
+.lever:focus-visible { outline-color: var(--scene-accent); outline-offset: 0; border-radius: var(--radius); }
+.lever .ring { width: var(--space-4); height: var(--space-4); border-radius: 50%; border: 2px solid var(--scene-text); background: var(--scene); }
+.lever.is-needed .ring { background: var(--scene-accent); }
+.lever:hover .ring { border-color: var(--scene-accent); }
+.lever .tag-name {
+  display: none;
+  position: absolute;
+  left: calc(100% - var(--space-2));
+  padding: 0 var(--space-2);
+  background: var(--scene);
+  border: 1px solid var(--scene-line);
+  border-radius: var(--radius);
+  color: var(--scene-text);
+  font-size: var(--fs-meta);
+  line-height: 1.6;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.lever.to-left .tag-name { left: auto; right: calc(100% - var(--space-2)); }
+.names .tag-name, .lever.is-needed .tag-name, .lever:hover .tag-name, .lever:focus-visible .tag-name, .lever.is-held .tag-name { display: block; }
+.lever:hover, .lever:focus-visible, .lever.is-held { z-index: 1; }
+.scene-tools { display: flex; flex-wrap: wrap; justify-content: space-between; padding: 0 var(--space-2); border-top: 1px solid var(--scene-line); }
+.places { display: flex; flex-wrap: wrap; }
+.scenebtn { min-height: var(--tap); padding: 0 var(--space-2); background: none; border: 0; color: var(--scene-text); font-size: var(--fs-meta); }
+.scenebtn:hover, .scenebtn[aria-pressed="true"] { text-decoration: underline; text-decoration-color: var(--scene-accent); text-underline-offset: 6px; text-decoration-thickness: 2px; }
+.scenebtn:focus-visible { outline-color: var(--scene-accent); outline-offset: 0; }
+.flat #roomNote { display: none; }
+@media (max-width: 959.98px) { .scene { height: clamp(300px, 46vh, 440px); } }
+
 /* Controls, hidden without JavaScript because they would do nothing */
-.side > .panel:first-child { display: none; }
-.js .side > .panel:first-child { display: flex; }
+.sliders { display: none; }
+.js .sliders { display: block; }
+.sliders summary { min-height: var(--tap); display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+.sliders summary::-webkit-details-marker { display: none; }
+.sliders summary::after { content: "Show"; color: var(--accent); font-size: var(--fs-meta); }
+.sliders[open] summary::after { content: "Hide"; }
+.sliders .controls { padding-block: var(--space-4); }
+@media (min-width: 640px) { .controls { display: grid !important; grid-template-columns: 1fr 1fr; gap: var(--space-4) var(--space-6) !important; } }
 .controls { display: flex; flex-direction: column; gap: var(--space-4); }
 .field { display: flex; flex-direction: column; }
 .field-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
@@ -148,7 +222,7 @@ input[type="range"]::-moz-range-thumb { width: var(--space-5); height: var(--spa
 input[type="range"]:focus-visible { outline-offset: 0; }
 
 /* Lamp diagram (an illustration drawn with the page tokens, so it follows the theme) */
-.lamp-fig { display: flex; flex-direction: column; gap: var(--space-2); padding-bottom: var(--space-4); border-bottom: 1px solid var(--border); }
+.lamp-fig { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
 .lamp { width: 100%; max-width: 320px; height: auto; margin: 0 auto; display: block; }
 .lamp .axis { stroke: var(--border-strong); stroke-width: 1; stroke-dasharray: 4 4; }
 .lamp .arc { fill: none; stroke: var(--subtle); stroke-width: 1; }
@@ -175,7 +249,8 @@ figcaption { font-size: var(--fs-meta); color: var(--muted); }
 .step-note:empty { display: none; }
 .step[data-state="changed"] .step-note { color: var(--warn); }
 
-.quiz { display: flex; flex-direction: column; gap: var(--space-3); padding-top: var(--space-1); }
+.coach { padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.quiz { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items: end; gap: var(--space-3); }
 .quiz-field { display: flex; flex-direction: column; gap: var(--space-1); }
 .quiz-field label { font-size: var(--fs-meta); font-weight: 500; color: var(--heading); }
 select {
@@ -189,9 +264,9 @@ select {
   max-width: 100%;
 }
 select[aria-invalid="true"] { border-color: var(--risk); }
-.quiz .secondary { align-self: flex-start; }
+select { width: 100%; }
 
-.feedback { min-height: 1.6em; color: var(--heading); }
+.feedback { color: var(--heading); }
 .feedback:empty { display: none; }
 .lesson-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 
@@ -208,7 +283,7 @@ select[aria-invalid="true"] { border-color: var(--risk); }
 .foot { margin-top: var(--space-10); padding-top: var(--space-5); border-top: 1px solid var(--border); font-size: var(--fs-meta); color: var(--subtle); display: flex; flex-direction: column; gap: var(--space-1); }
 
 @media print {
-  .stage, .side > .panel:first-child, .lesson-actions, .quiz, .skip-link { display: none !important; }
+  .stage, .room, .sliders, .now, .coach, .skip-link { display: none !important; }
   .panel { border: 0; padding: 0; }
 }
 
@@ -218,24 +293,22 @@ select[aria-invalid="true"] { border-color: var(--risk); }
 .js .lesson-actions { display: flex; }
 .step[data-state="current"] .step-state { color: var(--heading); }
 
-/* "Now" line: the current lesson step, kept next to the controls it asks you to move */
-.now { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3) var(--space-4); border-left: 2px solid var(--accent); background: var(--bg); }
+/* The current lesson step */
+.now { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-5); padding: var(--space-3) var(--space-4); border-left: 2px solid var(--accent); background: var(--surface); }
+.now-text { min-width: 0; }
 .now-step { color: var(--heading); font-weight: 500; }
 .now-count { color: var(--subtle); font-weight: 400; font-size: var(--fs-meta); font-variant-numeric: tabular-nums; }
-.now-link { align-self: flex-start; display: inline-flex; align-items: center; min-height: var(--tap); font-size: var(--fs-meta); text-decoration: none; }
-.now-link:hover { text-decoration: underline; }
+.now-hint { color: var(--muted); font-size: var(--fs-meta); }
+.now .lesson-actions { flex: none; }
 
 .next { display: flex; flex-direction: column; gap: var(--space-2); }
 .next h3 { font-family: var(--serif); font-weight: 500; font-size: var(--fs-ui); color: var(--heading); }
 .next .rules li { padding: var(--space-3) 0; font-size: var(--fs-meta); }
 
-/* Phone: the current step pins under the view, so the instruction stays in sight at every control */
 @media (max-width: 959.98px) {
-  .eyepiece { width: min(100%, 30vh); }
-  /* Room for the longest caption, so the page doesn't shift under your finger as the words change */
-  .js .stage .caption { min-height: 3.2em; }
-  .now { position: sticky; top: var(--stage-h, 0); z-index: 1; border-bottom: 1px solid var(--border); padding-block: var(--space-2); }
-  .now-link { display: none; }
-  /* Keep focused controls and jump targets clear of both */
-  html { scroll-padding-top: calc(var(--stage-h, 36vh) + var(--space-12)); }
+  .now { position: sticky; top: var(--stage-h, 0); z-index: 2; margin-inline: calc(-1 * var(--space-4)); margin-top: calc(-1 * var(--space-4)); border-bottom: 1px solid var(--border); padding-block: var(--space-2); line-height: 1.4; }
+  .now-hint { display: none; }
+  .feedback { font-size: var(--fs-meta); }
+  /* Keep focused controls and jump targets clear of the pinned view and step */
+  html { scroll-padding-top: calc(var(--stage-h, 30vh) + var(--space-12)); }
 }

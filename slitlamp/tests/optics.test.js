@@ -56,3 +56,17 @@ test('sagitta is zero at the apex and grows outward', () => {
   assert.equal(sag(0, 7.8), 0);
   assert.ok(sag(3, 7.8) > sag(1, 7.8));
 });
+
+test('aiming the joystick off center moves the beam with the lamp, and the cornea needs refocusing', async () => {
+  const o = await import('../js/optics.js');
+  const s = { ...o.DEFAULTS, magIndex: 2, slitWidth: 0.1, illumAngle: 45, focus: 0 };
+  for (const [aimX, aimY] of [[0, 0], [3, 0], [-4, 2], [0, -5]]) {
+    const at = { ...s, aimX, aimY };
+    assert.ok(Math.abs(o.beamCenter(o.focalDepth(at.focus), at) - aimX) < 1e-9, 'the beam crosses the middle of the view at the depth in focus');
+  }
+  assert.equal(o.inFocus(s, 'cornea'), true);
+  assert.equal(o.inFocus({ ...s, aimX: 4 }, 'cornea'), false, 'the cornea curves away');
+  assert.equal(o.inFocus({ ...s, aimX: 4, focus: -o.sag(4, o.EYE.corneaRadiusFront) }, 'cornea'), true, 'pushing in by the curve brings it back');
+  assert.equal(o.inFocus({ ...s, aimX: 4, focus: -3.3 }, 'lens'), false, 'the iris hides the lens there');
+  assert.equal(o.hitsCornea({ ...s, slitHeight: 1, aimX: 6, aimY: 6 }), false);
+});

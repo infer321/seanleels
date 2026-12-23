@@ -46,7 +46,9 @@ function page(name, fn, options = {}) {
     const errors = [];
     p.on('pageerror', (e) => errors.push(String(e)));
     await p.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
-    await p.goto(base);
+    // The flat diagram has the same controls and is quicker to check. The 3D lamp has its own tests in lamp3d.test.js
+    await p.goto(`${base}?flat`);
+    await p.waitForSelector('.flat');
     await p.waitForSelector('.step');
     const h = {
       p,

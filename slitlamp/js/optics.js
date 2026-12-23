@@ -32,12 +32,26 @@ export const LIMITS = {
   illumAngle: { min: 0, max: 60, step: 1 },
   focus: { min: -5, max: 5, step: 0.1 },
   magIndex: { min: 0, max: MAG_STEPS.length - 1, step: 1 },
+  aimX: { min: -6, max: 6, step: 0.1 }, // mm the joystick has moved the lamp to the examiner's right of the pupil center
+  aimY: { min: -6, max: 6, step: 0.1 }, // mm above the pupil center
+  filter: { min: 0, max: 3, step: 1 },
 };
+
+/**
+ * Filters. The BM 900 and BQ 900 list grey (10%), red-free (green) and blue. `tint` multiplies the drawn light; screens are not
+ * linear, so 10% of the light is drawn at 0.35. The green and blue tints are drawn by eye (UNSOURCED).
+ */
+export const FILTERS = [
+  { name: 'Open', tint: [1, 1, 1] },
+  { name: 'Grey, 10%', tint: [0.35, 0.35, 0.35] },
+  { name: 'Red-free (green)', tint: [0.2, 0.85, 0.35] },
+  { name: 'Cobalt blue', tint: [0.14, 0.3, 1] },
+];
 
 /** The widest slit that counts as an optic section. The lesson and the caption both use it (UNSOURCED). */
 export const SECTION_MAX_WIDTH = 0.2;
 
-export const DEFAULTS = { slitWidth: 1.0, slitHeight: 2, illumAngle: 30, focus: 1.2, magIndex: 0 };
+export const DEFAULTS = { slitWidth: 1.0, slitHeight: 2, illumAngle: 30, focus: 1.2, magIndex: 0, aimX: 0, aimY: 0, filter: 0 };
 
 const BASE_SCALE = 24; // px per mm at 10x for a 480px field (the view rescales to its real size)
 const DEFOCUS_GAIN = 2.4; // px of blur per mm out of focus at 10x, for a 480px field (UNSOURCED)
@@ -75,24 +89,29 @@ const RAD = Math.PI / 180;
 const slopeIn = (angleDeg, n) => Math.tan(Math.asin(Math.sin(angleDeg * RAD) / n));
 
 /**
- * How far to the side the beam has travelled when it reaches `depth` mm behind the corneal apex, at height `y`.
+ * How far to the side the beam has travelled when it reaches `depth` mm behind the corneal apex, `off` mm from the middle of the
+ * cornea (the cornea curves back, so off center the beam crosses more air first).
  * It crosses air, then bends toward the microscope axis in the cornea and again slightly in the aqueous.
  */
-export function lateralShift(depth, angleDeg, y = 0) {
-  const front = sag(y, EYE.corneaRadiusFront);
-  const back = EYE.corneaThickness + sag(y, EYE.corneaRadiusBack);
+export function lateralShift(depth, angleDeg, off = 0) {
+  const front = sag(off, EYE.corneaRadiusFront);
+  const back = EYE.corneaThickness + sag(off, EYE.corneaRadiusBack);
   const air = Math.min(depth, front) * Math.tan(angleDeg * RAD);
   const cornea = Math.max(0, Math.min(depth, back) - front) * slopeIn(angleDeg, N_CORNEA);
   const aqueous = Math.max(0, depth - back) * slopeIn(angleDeg, N_AQUEOUS);
   return air + cornea + aqueous;
 }
 
+/** How far from the middle of the pupil the lamp is aimed, in mm. */
+const aimOff = (state) => Math.hypot(state.aimX || 0, state.aimY || 0);
+
 /**
- * Center of the beam at `depth`, in mm from the center of the view. The light and the microscope share one base and one
- * focal point, so the beam always crosses the center of the view at the depth that is in focus.
+ * Center of the beam at `depth` and height `y`, in mm from the center of the pupil. The light and the microscope share one base
+ * and one focal point, so the beam always crosses the center of the view at the depth that is in focus.
  */
-export function beamCenter(depth, state, y = 0) {
-  return lateralShift(depth, state.illumAngle, y) - lateralShift(focalDepth(state.focus), state.illumAngle);
+export function beamCenter(depth, state, y = state.aimY || 0) {
+  const off = Math.hypot(state.aimX || 0, y);
+  return (state.aimX || 0) + lateralShift(depth, state.illumAngle, off) - lateralShift(focalDepth(state.focus), state.illumAngle, aimOff(state));
 }
 
 /** Gap between the front and back corneal surface lines in an optic section, in px. */
@@ -128,18 +147,23 @@ export function blurAt(depth, state, fieldPx = 480) {
   return blurPx(depth - focalDepth(state.focus), magOf(state), fieldPx);
 }
 
-const FOCUS_ON = { cornea: EYE.corneaThickness / 2, lens: EYE.chamberDepth };
+/** Depth of a structure where the lamp is aimed. Off center the cornea and lens curve away, so you have to push in to refocus. */
+function depthOf(where, state) {
+  const off = aimOff(state);
+  return where === 'cornea' ? EYE.corneaThickness / 2 + sag(off, EYE.corneaRadiusFront) : EYE.chamberDepth + sag(off, EYE.lensRadiusFront);
+}
 
 /** Is this structure in focus? The caption and the lesson both ask here, so they can't disagree. */
 export function inFocus(state, where) {
-  return Math.abs(FOCUS_ON[where] - focalDepth(state.focus)) <= dofHalf(magOf(state)) + FOCUS_MARGIN + 1e-9;
+  if (aimOff(state) > (where === 'cornea' ? EYE.irisRadius : EYE.pupilRadius)) return false;
+  return Math.abs(depthOf(where, state) - focalDepth(state.focus)) <= dofHalf(magOf(state)) + FOCUS_MARGIN + 1e-9;
 }
 
 /** Where the plane of focus sits, in words (for the caption). */
 export function focusPlace(state) {
   if (inFocus(state, 'cornea')) return 'cornea in focus';
   if (inFocus(state, 'lens')) return 'lens front in focus';
-  const f = focalDepth(state.focus);
+  const f = focalDepth(state.focus) - sag(aimOff(state), EYE.corneaRadiusFront);
   if (f < 0) return 'focused in front of the cornea';
   if (f <= EYE.corneaThickness) return 'focused near the cornea';
   if (f < EYE.chamberDepth) return 'focused in the anterior chamber';
@@ -160,7 +184,9 @@ export function isOpticSection(state) {
 
 /** Does any of the beam land on the cornea? */
 export function hitsCornea(state) {
-  return Math.abs(beamCenter(0, state)) - state.slitWidth / 2 < EYE.irisRadius;
+  const y = Math.max(0, Math.abs(state.aimY || 0) - state.slitHeight / 2);
+  const x = Math.max(0, Math.abs(beamCenter(sag(Math.min(aimOff(state), EYE.irisRadius), EYE.corneaRadiusFront), state)) - state.slitWidth / 2);
+  return Math.hypot(x, y) < EYE.irisRadius;
 }
 
 /** Everything the renderer needs, in millimetres from the center of the pupil (x to the right, y up). Light comes from the viewer's left. */
@@ -173,12 +199,14 @@ export function viewModel(state, fieldPx = 480) {
     fieldMm: fieldPx / s,
     slitWidth: state.slitWidth,
     halfHeight: state.slitHeight / 2,
-    blurCornea: blurAt(FOCUS_ON.cornea, state, fieldPx),
-    blurLens: blurAt(FOCUS_ON.lens, state, fieldPx),
+    aimX: state.aimX || 0,
+    aimY: state.aimY || 0,
+    blurCornea: blurAt(depthOf('cornea', state), state, fieldPx),
+    blurLens: blurAt(depthOf('lens', state), state, fieldPx),
     blurIris: blurAt(EYE.irisDepth, state, fieldPx),
     opticSection: isOpticSection(state),
     // x position (mm) of the middle of the beam at depth d behind the apex, at height y
-    xAt: (depth, y = 0) => beamCenter(depth, state, y),
+    xAt: (depth, y) => beamCenter(depth, state, y),
     // Sideways distance (mm) the beam covers per mm of depth, inside the eye
     slope: slopeIn(state.illumAngle, N_AQUEOUS),
   };
