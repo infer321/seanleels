@@ -42,7 +42,7 @@
   --space-8: 40px; --space-9: 48px; --space-10: 64px; --space-11: 80px; --space-12: 96px; --space-13: 128px;
 
   /* Layout and shape */
-  --w-sim: 1200px;
+  --w-sim: 1360px;
   --radius: 2px;
   --tap: 2.75rem; /* 44px */
 }
@@ -69,6 +69,7 @@
 
 @media print {
   :root {
+    color-scheme: light;
     --bg: #ffffff; --surface: #ffffff; --heading: #111111; --text: #222222; --muted: #444444; --subtle: #555555;
     --border: rgba(0, 0, 0, 0.15); --border-strong: rgba(0, 0, 0, 0.3); --accent: #7d5f26;
     --ok: #276a46; --warn: #8a5a00; --risk: #a3392a;

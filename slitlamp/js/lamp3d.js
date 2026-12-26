@@ -1,9 +1,11 @@
 // The 3D slit lamp. Units are centimeters. The front of the eye is at the origin, the patient is toward -z, the examiner
 // toward +z, and up is +y. Layout follows the Haag-Streit BM 900 and BQ 900 instructions for use: lamp housing at the top of the
 // light tower, slit length knob and filter lever under it, mirror at eye level, slit width knobs low on the arm, a
-// five-step magnification drum on the microscope, and one joystick on the base.
+// five-step magnification drum on the microscope, and one joystick on the base. Brightness is not on the lamp itself: the BM 900
+// manual names "the knob on the power supply which adjusts the intensity of the slit illumination", and the BQ 900 manual lists
+// an illumination control fitted in or on the table, with a knob marked 1 to 10. Here it sits on the table by the examiner's hand.
 import * as T from '../vendor/three.min.js';
-import { EYE, LIMITS, MAG_STEPS, FILTERS, focalDepth, sag } from './optics.js';
+import { EYE, LIMITS, MAG_STEPS, FILTERS, focalDepth, lightGain } from './optics.js';
 
 const RAD = Math.PI / 180;
 const MIRROR = 9.6; // distance from the eye to the mirror
@@ -16,10 +18,13 @@ export const TURN = {
   height: (h) => (frac('slitHeight', h) - 0.5) * 270 * RAD,
   mag: (i) => i * 72 * RAD,
   filter: (i) => (i - 1.5) * 24 * RAD,
+  brightness: (b) => (frac('brightness', b) - 0.5) * 270 * RAD,
   tilt: (mm) => -(mm / LIMITS.focus.max) * 20 * RAD,
   side: (mm) => -(mm / LIMITS.aimX.max) * 20 * RAD,
   twist: (mm) => -(mm / LIMITS.aimY.max) * 270 * RAD,
 };
+
+const BRIGHT = { x: 25.5, z: 25 }; // where the brightness control stands on the table
 
 const PAINT = 0xbfbcb1;
 
@@ -93,13 +98,49 @@ function buildRoom(m) {
   g.add(box(64, 1.6, 46, m.table, 3, -34.2, 9, 0.7));
   // Rail covers, fixed to the table: the wheels run inside them
   for (const x of [-16, 16]) g.add(box(5.4, 2.6, 26, m.paint, x, -32.1, 11, 0.8));
-  return g;
+
+  // Illumination control on the table: a small box with a knob, 1 to 10
+  const [cx, cy, cz] = [BRIGHT.x, -33.4, BRIGHT.z];
+  g.add(box(7.4, 2.6, 7.4, m.paint, cx, cy + 1.3, cz, 0.6));
+  const dial = mesh(
+    new T.CircleGeometry(3.1, 64),
+    new T.MeshStandardMaterial({
+      roughness: 0.5,
+      map: engraved(512, 512, (c, w) => {
+        c.fillStyle = '#1c1d20';
+        c.fillRect(0, 0, w, w);
+        c.translate(w / 2, w / 2);
+        c.fillStyle = '#f4f2ea';
+        c.font = '600 46px "IBM Plex Sans", system-ui, sans-serif';
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        // Drawn as seen from above by the examiner; the far side of the table is up
+        for (let i = 1; i <= 10; i++) {
+          const a = -TURN.brightness(i / 10);
+          c.fillText(String(i), -Math.sin(a) * w * 0.4, -Math.cos(a) * w * 0.4);
+        }
+      }),
+    }),
+    cx, cy + 2.62, cz,
+  );
+  dial.rotation.x = -Math.PI / 2;
+  g.add(dial);
+  const spin = new T.Group();
+  spin.userData.control = 'brightness';
+  const k = knob(1.75, 1.9, m, 36);
+  k.rotation.y = Math.PI; // its line points away from the examiner at the middle of its travel
+  spin.add(k);
+  spin.position.set(cx, cy + 2.64, cz);
+  g.add(spin);
+  return { room: g, bright: spin };
 }
+
+const MID = 3.2; // from the eye to the middle of the face: half of a distance between the pupils of 64 mm (UNSOURCED)
 
 function buildHeadrest(m) {
   const g = new T.Group();
-  // This is the patient's right eye, so the middle of the face is to the examiner's right of it
-  const mid = 3.2;
+  // Built for the patient's right eye: the middle of the face is to the examiner's right of it. `setEye` moves it across
+  const mid = MID;
   const L = mid - 13.6;
   const R = mid + 13.6;
   for (const x of [L, R]) {
@@ -130,14 +171,14 @@ function buildHeadrest(m) {
   screw.rotation.z = Math.PI / 2;
   screw.position.set(L - 1.3, -13.6, -5);
   g.add(screw);
+  // The bracket that carries the practice eye runs between the uprights
+  g.add(box(27.2, 0.8, 0.6, m.dull, mid, 0, -7.2, 0.2));
   return g;
 }
 
 function buildEye(m) {
   const g = new T.Group();
-  const mid = 3.2;
-  // Practice eye on a bracket between the uprights
-  g.add(box(27.2, 0.8, 0.6, m.dull, mid, 0, -7.2, 0.2));
+  // Practice eye, held by the bracket on the headrest
   const post = drum(0.7, 3.6, m.dull, 0, 0, -7, 0.1);
   post.rotation.x = Math.PI / 2;
   g.add(post);
@@ -431,7 +472,10 @@ export function createLamp3D(canvas, { reduced, onRender }) {
 
   const m = materials();
   const { base, lift, lightArm, parts } = buildLamp(m);
-  scene.add(buildRoom(m), buildHeadrest(m), buildEye(m), base);
+  const { room, bright } = buildRoom(m);
+  const headrest = buildHeadrest(m);
+  scene.add(room, headrest, buildEye(m), base);
+  parts.bright = bright;
 
   // The beam: a thin wedge of lit air, and the bright patch where it lands on the eye
   const air = new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({ transparent: true, opacity: 0.34, vertexColors: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
@@ -464,11 +508,13 @@ export function createLamp3D(canvas, { reduced, onRender }) {
     height: spot(lightArm, 0, 9.2, MIRROR + 4.6),
     filter: spot(parts.lever, 0, 0, 5.4),
     mag: spot(parts.mag.parent, 5.5, 0.2, 19),
+    brightness: spot(room, BRIGHT.x, -28.6, BRIGHT.z),
   };
 
   const camera = new T.PerspectiveCamera(30, 1, 1, 300);
   const cam = { at: new T.Vector3(...PLACES.seat.at), to: new T.Vector3(...PLACES.seat.to), fov: PLACES.seat.fov };
   let last = null;
+  let dye = false;
   let place = 'seat';
   let w = 0;
   let h = 0;
@@ -476,7 +522,7 @@ export function createLamp3D(canvas, { reduced, onRender }) {
   function aimCamera() {
     camera.aspect = w / h;
     // Keep the whole lamp in frame when the panel is narrow
-    const need = place === 'eye' ? 1 : 0.86;
+    const need = place === 'eye' ? 1 : 1.12;
     const t = Math.tan((cam.fov * RAD) / 2) * Math.max(1, need / camera.aspect);
     camera.fov = (2 * Math.atan(t)) / RAD;
     camera.position.copy(cam.at);
@@ -517,12 +563,16 @@ export function createLamp3D(canvas, { reduced, onRender }) {
     parts.scale.rotation.y = -((state.slitHeight - 0.5) / 12) * Math.PI * 2;
     parts.lever.rotation.y = TURN.filter(state.filter);
     parts.mag.rotation.x = -TURN.mag(state.magIndex);
+    parts.bright.rotation.y = -TURN.brightness(state.brightness);
 
     // Beam
     const i = Math.floor(state.filter);
     const mix = FILTERS[i].tint.map((v, n) => v + (FILTERS[Math.min(i + 1, FILTERS.length - 1)].tint[n] - v) * (state.filter - i));
-    air.material.color.setRGB(1 * mix[0], 0.93 * mix[1], 0.78 * mix[2]);
-    patch.material.color.setRGB(1 * mix[0], 0.96 * mix[1], 0.86 * mix[2]);
+    const gain = lightGain(state.brightness);
+    air.material.color.setRGB(gain * mix[0], 0.93 * gain * mix[1], 0.78 * gain * mix[2]);
+    // Dye in the tears turns blue light green
+    const green = dye ? Math.max(0, state.filter - (FILTERS.length - 2)) * 0.6 : 0;
+    patch.material.color.setRGB(gain * mix[0], gain * (0.96 * mix[1] + (0.9 - 0.96 * mix[1]) * green), gain * 0.86 * mix[2] * (1 - 0.6 * green));
     const d = new T.Vector3(Math.sin(a), 0, -Math.cos(a));
     const side = new T.Vector3(Math.cos(a), 0, Math.sin(a));
     const F = new T.Vector3(x, y, z);
@@ -603,6 +653,26 @@ export function createLamp3D(canvas, { reduced, onRender }) {
     flight = requestAnimationFrame(step);
   }
 
+  // The other eye: the lamp stays with the eye, so the headrest moves across
+  let side = 1;
+  let slide = 0;
+  function setEye(eye, now) {
+    const to = eye === 'OS' ? -1 : 1;
+    if (to === side) return;
+    side = to;
+    cancelAnimationFrame(slide);
+    const from = headrest.position.x;
+    const goal = side > 0 ? 0 : -2 * MID;
+    const t0 = performance.now();
+    const step = (time) => {
+      const t = now || reduced.matches ? 1 : Math.min(1, Math.max(0, (time - t0) / 500));
+      headrest.position.x = from + (goal - from) * t * t * (3 - 2 * t);
+      render();
+      if (t < 1) slide = requestAnimationFrame(step);
+    };
+    step(t0);
+  }
+
   /** Walk around the lamp by dragging the background. */
   function orbit(dx, dy) {
     cancelAnimationFrame(flight);
@@ -631,6 +701,14 @@ export function createLamp3D(canvas, { reduced, onRender }) {
   return {
     draw(state) {
       pose(state);
+      render();
+    },
+    /** Which eye is at the lamp, and whether there is dye in it. `now` skips the move. */
+    setFlags(flags, now) {
+      setEye(flags.eye, now);
+      if (dye === !!flags.dye) return;
+      dye = !!flags.dye;
+      if (last) pose(last);
       render();
     },
     resize,
@@ -676,6 +754,6 @@ export function createLamp3D(canvas, { reduced, onRender }) {
       return { right: dir(1, 0), forward: dir(0, -1) };
     },
     parts,
-    groups: { base, lift, lightArm },
+    groups: { base, lift, lightArm, headrest },
   };
 }

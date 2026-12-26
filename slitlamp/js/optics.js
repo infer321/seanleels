@@ -5,6 +5,8 @@
 //   [2] Sridhar MS. Anatomy of cornea and ocular surface. Indian J Ophthalmol 2018;66(2):190-194
 //   [3] Haag-Streit BM 900 data sheet
 //   [4] Eye model of Drasdo and Fowler, table in Transl Vis Sci Technol 2020;9(10):15
+//   [5] Van Herick grades, University of Iowa EyeRounds: grade 4 is a gap at least as deep as the cornea is thick, grade 2 a quarter
+//       https://webeye.ophth.uiowa.edu/gonioscopy/cases/van-herick/van-herick-angle-depth-estimation.htm
 
 export const MAG_STEPS = [6, 10, 16, 25, 40]; // 10, 16, 25 and 40 from [3]; many lamps start near 6
 
@@ -13,28 +15,37 @@ export const N_AQUEOUS = 1.3374; // [1]
 
 export const EYE = {
   corneaThickness: 0.55, // mm, central [1], [2]
+  corneaEdgeThickness: 0.63, // mm at the limbus, across the tissue: 0.612 to 0.640 [2]
   corneaRadiusFront: 7.8, // mm [1], [2]
-  corneaRadiusBack: 6.5, // mm [1], [2]
+  corneaRadiusBack: 6.5, // mm at the center [1], [2]; corneaBackAt flattens it toward the limbus
   chamberDepth: 3.6, // mm, corneal apex to lens front: 0.55 + 3.05 in [1], 3.6 in [4]
   lensRadiusFront: 10.2, // mm [1]
   irisDepth: 3.8, // mm behind the corneal apex: the pupil margin rests on the lens front (chamberDepth plus the lens curve at the pupil edge)
   pupilRadius: 2.0, // mm (UNSOURCED)
   irisRadius: 5.85, // mm, to the limbus: half of 11.71 mm white-to-white [2]
+  // mm along the line of sight from the back of the cornea to the iris, just inside the limbus (see LIMBAL_R). This is what an
+  // unbowed iris at irisDepth leaves; it makes a van Herick grade 4 [5]. The figure in mm itself is UNSOURCED
+  limbalGap: 0.94,
   limbusDepth: 2.65, // mm behind the apex: the front corneal curve at the limbus
   fissureHalfWidth: 15, // mm, half the width of the lid opening (UNSOURCED)
   upperLid: 4.8, // mm above the pupil center: covers the top of the iris (UNSOURCED)
   lowerLid: -5.9, // mm: the lower lid sits near the bottom of the iris (UNSOURCED)
 };
 
+const NORMAL_EYE = { ...EYE };
+/** Gives the eye on the lamp different anatomy (a small pupil, a shallow chamber). Everything not named goes back to normal. */
+export const setEye = (patch = {}) => Object.assign(EYE, NORMAL_EYE, patch);
+
 export const LIMITS = {
   slitWidth: { min: 0.05, max: 8, step: 0.01 }, // max from [3]
   slitHeight: { min: 1, max: 8, step: 0.5 }, // range from [3]
-  illumAngle: { min: 0, max: 60, step: 1 },
+  illumAngle: { min: -60, max: 60, step: 1 }, // positive: light from the viewer's left; negative: from the right. Many lamps go further: the BM 900 manual gives 90 each way
   focus: { min: -5, max: 5, step: 0.1 },
   magIndex: { min: 0, max: MAG_STEPS.length - 1, step: 1 },
   aimX: { min: -6, max: 6, step: 0.1 }, // mm the joystick has moved the lamp to the examiner's right of the pupil center
   aimY: { min: -6, max: 6, step: 0.1 }, // mm above the pupil center
   filter: { min: 0, max: 3, step: 1 },
+  brightness: { min: 0.1, max: 1, step: 0.05 },
 };
 
 /**
@@ -51,7 +62,7 @@ export const FILTERS = [
 /** The widest slit that counts as an optic section. The lesson and the caption both use it (UNSOURCED). */
 export const SECTION_MAX_WIDTH = 0.2;
 
-export const DEFAULTS = { slitWidth: 1.0, slitHeight: 2, illumAngle: 30, focus: 1.2, magIndex: 0, aimX: 0, aimY: 0, filter: 0 };
+export const DEFAULTS = { slitWidth: 1.0, slitHeight: 2, illumAngle: 30, focus: 1.2, magIndex: 0, aimX: 0, aimY: 0, filter: 0, brightness: 1 };
 
 const BASE_SCALE = 24; // px per mm at 10x for a 480px field (the view rescales to its real size)
 const DEFOCUS_GAIN = 2.4; // px of blur per mm out of focus at 10x, for a 480px field (UNSOURCED)
@@ -85,21 +96,56 @@ export function beamWidthPx(slitWidth, mag, fieldPx = 480) {
   return slitWidth * scale(mag, fieldPx);
 }
 
+/**
+ * How much of full light a brightness setting draws. Screens are not linear, so this follows the grey filter: 10% of the light
+ * is drawn at 0.35 (UNSOURCED).
+ */
+export const lightGain = (brightness = 1) => Math.pow(brightness, Math.log(0.35) / Math.log(0.1));
+
 const RAD = Math.PI / 180;
 const slopeIn = (angleDeg, n) => Math.tan(Math.asin(Math.sin(angleDeg * RAD) / n));
 
 /**
- * How far to the side the beam has travelled when it reaches `depth` mm behind the corneal apex, `off` mm from the middle of the
+ * How far to the viewer's right the beam has travelled (to the left, so below zero, for a negative angle) when it reaches `depth` mm behind the corneal apex, `off` mm from the middle of the
  * cornea (the cornea curves back, so off center the beam crosses more air first).
  * It crosses air, then bends toward the microscope axis in the cornea and again slightly in the aqueous.
  */
 export function lateralShift(depth, angleDeg, off = 0) {
   const front = sag(off, EYE.corneaRadiusFront);
-  const back = EYE.corneaThickness + sag(off, EYE.corneaRadiusBack);
+  const back = corneaBackAt(off);
   const air = Math.min(depth, front) * Math.tan(angleDeg * RAD);
   const cornea = Math.max(0, Math.min(depth, back) - front) * slopeIn(angleDeg, N_CORNEA);
   const aqueous = Math.max(0, depth - back) * slopeIn(angleDeg, N_AQUEOUS);
   return air + cornea + aqueous;
+}
+
+/** Where the peripheral gap is judged, in mm from the pupil center: just inside the limbus, where the iris is still in view (UNSOURCED). */
+export const LIMBAL_R = 5.2;
+
+/**
+ * Depth of the back of the cornea behind the apex, `r` mm from the middle. Its curve is the published radius in the center. Two
+ * plain spheres would make the edge far too thick, so it flattens outward to meet the measured thickness at the limbus.
+ */
+export function corneaBackAt(r) {
+  const R = EYE.irisRadius;
+  const slant = Math.sqrt(1 - (R / EYE.corneaRadiusFront) ** 2); // the thickness runs across the tissue; depth runs along the view
+  const excess = EYE.corneaThickness + sag(R, EYE.corneaRadiusBack) - sag(R, EYE.corneaRadiusFront) - EYE.corneaEdgeThickness / slant;
+  const at = Math.min(Math.abs(r), R);
+  return EYE.corneaThickness + sag(at, EYE.corneaRadiusBack) - excess * (at / R) ** 6;
+}
+
+/** Depth of the iris behind the corneal apex, `r` mm from the pupil center. It runs from the pupil edge to `limbalGap` behind the cornea. */
+export function irisDepthAt(r) {
+  const edge = corneaBackAt(LIMBAL_R) + EYE.limbalGap;
+  const u = Math.max(0, (Math.abs(r) - EYE.pupilRadius) / (LIMBAL_R - EYE.pupilRadius));
+  // A narrow angle bows the iris forward: most of the rise is near the pupil, then it lies along the cornea
+  const depth = EYE.irisDepth + (edge - EYE.irisDepth) * Math.sin((Math.min(1, u) * Math.PI) / 2);
+  return Math.max(depth, corneaBackAt(r)); // it can touch the cornea, never cross it
+}
+
+/** Van Herick: the dark gap between cornea and iris just inside the limbus, as a fraction of the corneal thickness there. */
+export function vanHerickRatio() {
+  return (irisDepthAt(LIMBAL_R) - corneaBackAt(LIMBAL_R)) / (corneaBackAt(LIMBAL_R) - sag(LIMBAL_R, EYE.corneaRadiusFront));
 }
 
 /** How far from the middle of the pupil the lamp is aimed, in mm. */
@@ -116,7 +162,7 @@ export function beamCenter(depth, state, y = state.aimY || 0) {
 
 /** Gap between the front and back corneal surface lines in an optic section, in px. */
 export function sectionSeparationPx(angleDeg, mag, fieldPx = 480, thickness = EYE.corneaThickness) {
-  return thickness * slopeIn(angleDeg, N_CORNEA) * scale(mag, fieldPx);
+  return thickness * slopeIn(Math.abs(angleDeg), N_CORNEA) * scale(mag, fieldPx);
 }
 
 /**
@@ -178,7 +224,7 @@ export function sag(y, radius) {
 
 /** Is the beam thin enough, and angled enough, to separate the front and back surfaces (an optic section)? */
 export function isOpticSection(state) {
-  const separation = EYE.corneaThickness * slopeIn(state.illumAngle, N_CORNEA);
+  const separation = EYE.corneaThickness * slopeIn(Math.abs(state.illumAngle), N_CORNEA);
   return state.slitWidth <= SECTION_MAX_WIDTH && state.slitWidth < separation;
 }
 
@@ -189,13 +235,16 @@ export function hitsCornea(state) {
   return Math.hypot(x, y) < EYE.irisRadius;
 }
 
-/** Everything the renderer needs, in millimetres from the center of the pupil (x to the right, y up). Light comes from the viewer's left. */
+/** Everything the renderer needs, in millimetres from the center of the pupil (x to the right, y up). Light comes from the viewer's left, or the right for a negative angle. */
 export function viewModel(state, fieldPx = 480) {
   const mag = magOf(state);
   const s = scale(mag, fieldPx);
   return {
     mag,
     pxPerMm: s,
+    lightSide: Math.sign(state.illumAngle), // 1: light from the viewer's left
+    // Where the mirror image of the lamp sits on the cornea: halfway between the light and the microscope
+    reflexX: -EYE.corneaRadiusFront * Math.sin((state.illumAngle * RAD) / 2),
     fieldMm: fieldPx / s,
     slitWidth: state.slitWidth,
     halfHeight: state.slitHeight / 2,
@@ -203,11 +252,11 @@ export function viewModel(state, fieldPx = 480) {
     aimY: state.aimY || 0,
     blurCornea: blurAt(depthOf('cornea', state), state, fieldPx),
     blurLens: blurAt(depthOf('lens', state), state, fieldPx),
-    blurIris: blurAt(EYE.irisDepth, state, fieldPx),
+    blurIris: blurAt(irisDepthAt(Math.min(aimOff(state), EYE.irisRadius)), state, fieldPx), // where the lamp is aimed
     opticSection: isOpticSection(state),
     // x position (mm) of the middle of the beam at depth d behind the apex, at height y
     xAt: (depth, y) => beamCenter(depth, state, y),
-    // Sideways distance (mm) the beam covers per mm of depth, inside the eye
+    // Sideways distance (mm) the beam covers per mm of depth, inside the eye. Below zero when the light comes from the right
     slope: slopeIn(state.illumAngle, N_AQUEOUS),
   };
 }
@@ -216,3 +265,6 @@ export function clamp(key, value) {
   const l = LIMITS[key];
   return Math.min(l.max, Math.max(l.min, value));
 }
+
+/** How bright everything outside the beam is, 0 to 1: enough to know it is an eye, never close to the beam (UNSOURCED). */
+export const roomLight = (state) => (0.32 + Math.min(state.slitWidth, 4) * 0.02) * (0.8 + 0.2 * lightGain(state.brightness ?? 1));

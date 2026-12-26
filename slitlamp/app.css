@@ -25,10 +25,28 @@ b { font-weight: 600; color: var(--heading); }
 }
 
 /* Header */
-.top { display: flex; flex-direction: column; gap: var(--space-2); padding-bottom: var(--space-5); max-width: var(--measure); }
+.top { padding-bottom: var(--space-3); }
+.top-row { display: flex; align-items: center; justify-content: space-between; }
 .quiet { display: inline-flex; align-items: center; align-self: flex-start; min-height: var(--tap); font-size: var(--fs-meta); text-decoration: none; }
 .quiet:hover { text-decoration: underline; }
-h1 { font-family: var(--serif); font-weight: 400; font-size: var(--fs-title); line-height: 1.15; color: var(--heading); }
+.places-nav { display: none; }
+.js .places-nav { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); }
+.places-nav a { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--muted); text-decoration: none; border-block: 2px solid transparent; }
+.places-nav a:hover { color: var(--heading); border-bottom-color: var(--border-strong); }
+.places-nav a[aria-current] { color: var(--heading); font-weight: 500; border-bottom-color: var(--accent); }
+#helpBtn { display: none; }
+.js #helpBtn { display: block; }
+/* One line on a wide screen: where you came from, the title, the places, Help */
+@media (min-width: 960px) {
+  .top { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-6); }
+  .top-row { display: contents; }
+  #helpBtn { order: 4; }
+  .title-row { order: 1; }
+  .places-nav { order: 2; margin-left: auto; }
+  .limit { order: 5; width: 100%; }
+}
+h1 { font-family: var(--serif); font-weight: 400; font-size: var(--fs-h2); line-height: 1.2; color: var(--heading); }
+h3 { font-family: var(--serif); font-weight: 500; font-size: var(--fs-ui); line-height: 1.3; color: var(--heading); }
 h2 { font-family: var(--serif); font-weight: 500; font-size: var(--fs-h3); line-height: 1.25; color: var(--heading); }
 .badge {
   display: inline-block;
@@ -44,12 +62,12 @@ h2 { font-family: var(--serif); font-weight: 500; font-size: var(--fs-h3); line-
   color: var(--muted);
 }
 .title-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
-.tag { color: var(--text); }
 .limit { font-size: var(--fs-meta); color: var(--muted); }
-.noscript { max-width: var(--measure); margin-bottom: var(--space-6); padding-top: var(--space-4); border-top: 1px solid var(--border); color: var(--muted); }
+.noscript { display: flex; flex-direction: column; gap: var(--space-4); max-width: var(--measure); margin-bottom: var(--space-6); padding-top: var(--space-4); border-top: 1px solid var(--border); color: var(--muted); }
 
-/* Layout: step across the top, lamp beside the view, then the sliders and the lesson under the lamp */
-.sim { display: flex; flex-direction: column; gap: var(--space-5); }
+/* Layout (see DESIGN.md): the instrument is always here. `data-layout` is "choose" for a list and "do" for one lesson, case or procedure */
+.sim { display: none; flex-direction: column; gap: var(--space-5); }
+.js .sim { display: flex; }
 .panel {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -64,26 +82,42 @@ h2 { font-family: var(--serif); font-weight: 500; font-size: var(--fs-h3); line-
 @media (min-width: 960px) {
   .js .sim {
     display: grid;
-    grid-template: "now now" "coach coach" "room stage" "sliders stage" "lesson stage" / minmax(0, 8fr) minmax(0, 5fr);
+    grid-template: "now now" "room stage" "screen stage" "sliders stage" / minmax(0, 8fr) minmax(0, 5fr);
     align-items: start;
     row-gap: 0;
   }
   .js .sim > * { margin-bottom: var(--space-5); }
-  .top { max-width: none; }
-  .now { grid-area: now; min-height: 104px; } /* room for the feedback line, so the lamp doesn't move under the hand */
-  .coach { grid-area: coach; }
+  .now { grid-area: now; position: sticky; top: 0; z-index: 2; min-height: 128px; border-bottom: 1px solid var(--border); } /* room for every line it can hold, so the lamp doesn't move under the hand */
   .room { grid-area: room; }
   .sliders { grid-area: sliders; }
-  .lesson { grid-area: lesson; }
-  .stage { grid-area: stage; position: sticky; top: var(--space-6); }
-  .eyepiece { width: min(100%, calc(100vh - 460px), 420px); min-width: 280px; }
+  .screen { grid-area: screen; }
+  .stage { grid-area: stage; position: sticky; top: calc(var(--now-h, 0px) + var(--space-5)); }
+  html { scroll-padding-top: calc(var(--now-h, 0px) + var(--space-5)); }
+  .eyepiece { width: min(100%, calc(100vh - 400px), 460px); min-width: 240px; }
+  [data-layout="choose"] .now { min-height: 0; }
+}
+@media (min-width: 960px) and (max-width: 1279.98px) {
+  [data-work="panel"] .sim { grid-template-areas: "now now" "screen stage" "room stage" "sliders stage"; }
+}
+/* Wide: the panel, the lamp and the view side by side, the sliders last */
+@media (min-width: 1280px) {
+  .scene { max-height: 520px; } /* the room is narrower here, and a taller one would crop the ends of the lamp */
+  .js .sim { grid-template: "now now now" auto "screen room stage" auto "screen sliders stage" 1fr / minmax(0, 7fr) minmax(0, 9fr) minmax(0, 6fr); }
+  /* One lesson, case or procedure: the panel is as tall as the lamp and scrolls by itself */
+  [data-layout="do"] .sim { grid-template-columns: minmax(0, 7fr) minmax(0, 8fr) minmax(0, 7fr); }
+  [data-layout="do"] .screen { position: sticky; top: calc(var(--now-h, 0px) + var(--space-5)); max-height: max(400px, calc(100vh - 264px)); overflow-y: auto; scrollbar-gutter: stable; scrollbar-width: thin; }
 }
 
 /* Phone: the view and the current step stay pinned, so the hand, the step and the result are in sight together */
 @media (max-width: 959.98px) {
-  .wrap { padding-inline: var(--space-4); }
+  .wrap { padding: var(--space-1) var(--space-4) var(--space-9); }
+  h1 { font-size: var(--fs-h3); }
   .panel { padding: var(--space-4); }
   .sim { gap: var(--space-4); }
+  .room { order: 1; }
+  .screen { order: 2; }
+  .sliders { order: 3; }
+  [data-work="panel"] .screen { order: 0; }
   .js .stage {
     position: sticky;
     top: 0;
@@ -98,9 +132,10 @@ h2 { font-family: var(--serif); font-weight: 500; font-size: var(--fs-h3); line-
     border-radius: 0;
     margin-inline: calc(-1 * var(--space-4));
   }
-  .eyepiece { grid-row: 1 / 3; width: min(50vw, 26vh); }
+  .eyepiece { grid-row: 1 / 3; width: max(184px, min(50vw, 26vh)); } /* tall enough for the longest caption, so nothing shifts */
   .stage .note { display: none !important; }
-  .js .stage .caption { align-self: end; text-align: left; }
+  .js .stage .caption { align-self: end; text-align: left; line-height: 1.35; }
+  .stage .eye-name { line-height: 1.35; }
   .stage .view-tools { align-self: start; justify-content: flex-start; }
   .stage .quietbtn { padding-inline: 0; }
 }
@@ -111,7 +146,8 @@ h2 { font-family: var(--serif); font-weight: 500; font-size: var(--fs-h3); line-
 .eyepiece { aspect-ratio: 1; margin: 0 auto; }
 .eyepiece canvas { display: block; width: 100%; height: 100%; border-radius: 50%; }
 .caption { text-align: center; font-size: var(--fs-meta); color: var(--muted); font-variant-numeric: tabular-nums; min-height: 1.6em; }
-.view-tools { display: flex; justify-content: center; }
+.view-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 var(--space-3); }
+.eye-name { font-size: var(--fs-meta); color: var(--heading); }
 .note { font-size: var(--fs-meta); color: var(--muted); max-width: var(--measure); }
 
 /* Buttons */
@@ -126,6 +162,8 @@ button { font: inherit; cursor: pointer; }
 .primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
 .secondary { background: transparent; color: var(--heading); border: 1px solid var(--border-strong); }
 .secondary:hover { border-color: var(--muted); }
+.danger { min-height: var(--tap); padding: 0 var(--space-5); border-radius: var(--radius); font-weight: 500; background: transparent; color: var(--risk); border: 1px solid var(--risk); }
+.primary:disabled, .secondary:disabled { opacity: 0.5; cursor: default; }
 .quietbtn { min-height: var(--tap); padding: 0 var(--space-2); background: none; border: 0; color: var(--accent); font-size: var(--fs-meta); }
 .quietbtn:disabled { opacity: 0.5; cursor: default; text-decoration: none; }
 .quietbtn:hover { color: var(--accent-hover); text-decoration: underline; text-underline-offset: 3px; }
@@ -134,7 +172,7 @@ button { font: inherit; cursor: pointer; }
 /* The lamp, in a dim room. The room is part of the illustration, so it looks the same in both themes */
 .room { display: none; flex-direction: column; gap: var(--space-2); }
 .js .room { display: flex; }
-.scene { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; height: clamp(440px, calc(100vh - 330px), 640px); overflow: hidden; background: var(--scene); border-radius: var(--radius); touch-action: pan-y; }
+.scene { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; height: clamp(400px, calc(100vh - 328px - var(--tour-h, 0px)), 660px); overflow: hidden; background: var(--scene); border-radius: var(--radius); touch-action: pan-y; }
 .scene canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
 .stand { position: relative; min-height: 0; overflow: hidden; }
 .scene.on-part canvas { cursor: pointer; }
@@ -155,6 +193,9 @@ button { font: inherit; cursor: pointer; }
 .lever[data-hidden] { visibility: hidden; }
 .lever:focus-visible { outline-color: var(--scene-accent); outline-offset: 0; border-radius: var(--radius); }
 .lever .ring { width: var(--space-4); height: var(--space-4); border-radius: 50%; border: 2px solid var(--scene-text); background: var(--scene); }
+/* A marker that had to move aside keeps a line to its part */
+.lever::before { content: ""; position: absolute; left: 50%; top: 50%; width: var(--off, 0); height: 1px; background: var(--scene-text); transform: rotate(var(--turn, 0rad)); transform-origin: 0 50%; pointer-events: none; }
+.lever .ring { position: relative; }
 .lever.is-needed .ring { background: var(--scene-accent); }
 .lever:hover .ring { border-color: var(--scene-accent); }
 .lever .tag-name {
@@ -181,7 +222,11 @@ button { font: inherit; cursor: pointer; }
 .scenebtn:hover, .scenebtn[aria-pressed="true"] { text-decoration: underline; text-decoration-color: var(--scene-accent); text-underline-offset: 6px; text-decoration-thickness: 2px; }
 .scenebtn:focus-visible { outline-color: var(--scene-accent); outline-offset: 0; }
 .flat #roomNote { display: none; }
-@media (max-width: 959.98px) { .scene { height: clamp(300px, 46vh, 440px); } }
+@media (max-width: 959.98px) {
+  .scene { height: clamp(300px, 46vh, 440px); }
+  [data-layout="choose"]:not([data-place="practice"]) .scene { height: clamp(240px, 32vh, 320px); }
+  [data-layout="choose"] #roomNote { display: none; }
+}
 
 /* Controls, hidden without JavaScript because they would do nothing */
 .sliders { display: none; }
@@ -191,10 +236,9 @@ button { font: inherit; cursor: pointer; }
 .sliders summary::after { content: "Show"; color: var(--accent); font-size: var(--fs-meta); }
 .sliders[open] summary::after { content: "Hide"; }
 .sliders .controls { padding-block: var(--space-4); }
-@media (min-width: 640px) { .controls { display: grid !important; grid-template-columns: 1fr 1fr; gap: var(--space-4) var(--space-6) !important; } }
-.controls { display: flex; flex-direction: column; gap: var(--space-4); }
+.controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--space-4) var(--space-6); }
 .field { display: flex; flex-direction: column; }
-.field-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
+.field-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 var(--space-3); }
 .field label { font-weight: 500; color: var(--heading); }
 .field output { font-size: var(--fs-meta); color: var(--subtle); font-variant-numeric: tabular-nums; }
 .help { font-size: var(--fs-meta); color: var(--muted); }
@@ -233,27 +277,78 @@ input[type="range"]:focus-visible { outline-offset: 0; }
 .lamp .lbl { fill: var(--muted); font-family: var(--sans); font-size: 12px; }
 figcaption { font-size: var(--fs-meta); color: var(--muted); }
 
-/* Lesson */
-.lesson-intro { color: var(--text); }
-.progress { font-size: var(--fs-meta); color: var(--subtle); }
-.steps { list-style: none; counter-reset: step; border-top: 1px solid var(--border); }
-.step { counter-increment: step; padding: var(--space-3) 0; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: var(--space-2); }
-.step-head { display: flex; justify-content: space-between; gap: var(--space-3); }
-.step-text::before { content: counter(step) ". "; color: var(--subtle); font-variant-numeric: tabular-nums; }
-.step-state { font-size: var(--fs-meta); font-weight: 500; white-space: nowrap; }
-.step[data-state="done"] .step-state { color: var(--ok); }
-.step[data-state="changed"] .step-state { color: var(--warn); }
-.step[data-state="locked"] .step-text { color: var(--subtle); }
-.step[data-state="current"] .step-text { color: var(--heading); font-weight: 500; }
-.step-note { font-size: var(--fs-meta); color: var(--muted); }
-.step-note:empty { display: none; }
-.step[data-state="changed"] .step-note { color: var(--warn); }
+/* The step strip: where you are and what to do now */
+.now { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-5); padding: var(--space-3) var(--space-4); border-left: 2px solid var(--accent); background: var(--surface); }
+.now-text { min-width: 0; }
+.now-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-4); }
+.now-head .quiet { min-height: 0; padding-block: var(--space-1); }
+.now-step { color: var(--heading); font-weight: 500; }
+.now-count { color: var(--subtle); font-weight: 400; font-size: var(--fs-meta); font-variant-numeric: tabular-nums; }
+.now-hint { color: var(--muted); font-size: var(--fs-meta); }
+.now-hint:empty, .feedback:empty, .now-actions:empty { display: none; }
+.feedback { color: var(--heading); }
+.now-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2) var(--space-3); flex: none; }
+#screenTitle:focus { outline: none; }
+#screenTitle:focus-visible { outline: 2px solid var(--accent); }
 
-.coach { padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
-.quiz { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items: end; gap: var(--space-3); }
-.quiz-field { display: flex; flex-direction: column; gap: var(--space-1); }
-.quiz-field label { font-size: var(--fs-meta); font-weight: 500; color: var(--heading); }
-select {
+@media (max-width: 959.98px) {
+  .now { position: sticky; top: var(--stage-h, 0); z-index: 2; margin-inline: calc(-1 * var(--space-4)); margin-top: calc(-1 * var(--space-4)); border-bottom: 1px solid var(--border); padding-block: var(--space-2); line-height: 1.4; }
+  .now-hint { display: none; }
+  [data-work="panel"] .feedback:empty ~ .now-hint { display: block; } /* a lesson and a case repeat it in the panel; a procedure doesn't */
+  .now-actions { max-width: 40%; }
+  .now-actions button { padding-inline: var(--space-3); }
+  .feedback { font-size: var(--fs-meta); }
+  /* The title is one small line here, to leave room for the step */
+  .now-head h2 { font-family: var(--sans); font-size: var(--fs-meta); font-weight: 400; color: var(--muted); }
+  .now-head .quiet { display: none; } /* the places are at the top of the page, and this strip has to stay short */
+  /* Keep focused controls and jump targets clear of the pinned view and step */
+  html { scroll-padding-top: calc(var(--stage-h, 30vh) + var(--now-h, 0px) + var(--space-4)); }
+}
+
+/* The tour: one row in the page, or a bar at the bottom edge on phones */
+.tour { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-5); padding: var(--space-2) var(--space-4); margin-bottom: var(--space-3); background: var(--surface); border: 1px solid var(--accent-line); border-radius: var(--radius); }
+.tour-actions { display: flex; flex: none; gap: var(--space-2); }
+.tour-target { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lever.tour-target { outline-color: var(--scene-accent); outline-offset: 0; }
+.lever.tour-target .tag-name { display: block; }
+@media (max-width: 959.98px) {
+  .tour { position: fixed; inset: auto 0 0; z-index: 4; margin: 0; border-width: 1px 0 0; border-radius: 0; line-height: 1.4; }
+  .touring body { padding-bottom: var(--space-11); }
+  .stage.tour-target, .now.tour-target { outline-offset: -2px; }
+}
+
+/* The screen panel. A panel inside it would only draw a second box. These classes are shared by every screen */
+.screen { container-type: inline-size; }
+.screen-root { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.screen-root > * { min-width: 0; }
+.screen-root > .primary, .screen-root > .secondary { align-self: flex-start; }
+.screen .panel { border: 0; padding: 0; background: none; }
+.screen-message { color: var(--muted); max-width: var(--measure); }
+.screen p, .screen li { max-width: var(--measure); }
+.list { list-style: none; border-top: 1px solid var(--border); }
+.item { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-1) var(--space-3); min-height: var(--tap); padding: var(--space-3) 0; border-bottom: 1px solid var(--border); }
+.screen .item { max-width: none; }
+.status { font-size: var(--fs-meta); font-weight: 500; color: var(--muted); white-space: nowrap; }
+.status[data-state="done"] { color: var(--ok); }
+.status[data-state="changed"] { color: var(--warn); }
+.choices { border: 0; display: flex; flex-direction: column; min-width: 0; }
+.choices legend { font-weight: 500; color: var(--heading); margin-bottom: var(--space-1); }
+.choices label { display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap); padding: var(--space-2) 0; border-bottom: 1px solid var(--border); cursor: pointer; }
+.choices label:hover { color: var(--heading); }
+.choices-row { flex-direction: row; flex-wrap: wrap; gap: 0 var(--space-6); }
+.choices-row label { border: 0; }
+input[type="radio"], input[type="checkbox"] { flex: none; width: var(--space-5); height: var(--space-5); accent-color: var(--accent); }
+.meta { font-size: var(--fs-meta); color: var(--subtle); }
+.sources { font-size: var(--fs-meta); color: var(--muted); list-style: none; }
+.sources ul { list-style: none; }
+.sources li { padding: var(--space-1) 0; overflow-wrap: anywhere; }
+.screen summary { min-height: var(--tap); display: flex; align-items: center; cursor: pointer; color: var(--accent); }
+.screen summary::-webkit-details-marker { display: none; }
+.screen summary::before { content: "+"; width: var(--space-4); }
+.screen details[open] > summary::before { content: "−"; }
+select, .screen input[type="text"], .screen input[type="number"], .screen textarea {
+  width: 100%;
+  max-width: 100%;
   min-height: var(--tap);
   padding: 0 var(--space-3);
   font: inherit;
@@ -261,54 +356,81 @@ select {
   background: var(--bg);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius);
-  max-width: 100%;
 }
+.screen textarea { padding-block: var(--space-2); }
 select[aria-invalid="true"] { border-color: var(--risk); }
-select { width: 100%; }
 
-.feedback { color: var(--heading); }
-.feedback:empty { display: none; }
+.same-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* The button to press next stays in sight at the bottom of a long panel */
+.next-action:has(.primary) { position: sticky; bottom: 0; z-index: 1; margin-inline: calc(-1 * var(--space-4)); padding: var(--space-3) var(--space-4); background: var(--surface); border-top: 1px solid var(--border); }
+@media (max-width: 959.98px) { .next-action:has(.primary) { gap: var(--space-2); } .next-action:has(.primary) button { padding-inline: var(--space-3); } }
+@media (min-width: 1280px) { .next-action:has(.primary) { bottom: calc(-1 * var(--space-6)); } }
+[data-place="procedures"][data-layout="do"] #keyBtn { display: none; } /* the healthy eye's key does not fit an eye with a tool or a laser in front of it */
+
+/* Free practice */
+.practice-dye { display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap); cursor: pointer; }
+.practice-about { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--border); }
+
+/* Lesson steps and the naming quiz */
+.progress { font-size: var(--fs-meta); color: var(--subtle); }
+.steps { list-style: none; counter-reset: step; border-top: 1px solid var(--border); }
+.step { counter-increment: step; padding: var(--space-3) 0; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: var(--space-2); }
+.screen .step { max-width: none; }
+.step-head { display: flex; justify-content: space-between; gap: var(--space-3); }
+.step-text::before { content: counter(step) ". "; color: var(--subtle); font-variant-numeric: tabular-nums; }
+.step-state { font-size: var(--fs-meta); font-weight: 500; white-space: nowrap; }
+.step[data-state="current"] .step-state { color: var(--heading); }
+.step[data-state="done"] .step-state { color: var(--ok); }
+.step[data-state="changed"] .step-state { color: var(--warn); }
+.step[data-state="locked"] .step-text { color: var(--subtle); }
+.step[data-state="current"] .step-text { color: var(--heading); font-weight: 500; }
+.step-note { font-size: var(--fs-meta); color: var(--muted); }
+.step-note:empty { display: none; }
+.step[data-state="changed"] .step-note { color: var(--warn); }
+.quiz { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); align-items: end; gap: var(--space-3); }
+.quiz-field { display: flex; flex-direction: column; gap: var(--space-1); }
+.quiz-field label { font-size: var(--fs-meta); font-weight: 500; color: var(--heading); }
 .lesson-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
-
+.next { display: flex; flex-direction: column; gap: var(--space-2); }
+.next .rules li { padding: var(--space-3) 0; font-size: var(--fs-meta); }
 .ref { display: flex; flex-direction: column; gap: var(--space-2); padding-top: var(--space-4); border-top: 1px solid var(--border); }
-.ref svg { width: 100%; height: auto; display: block; border-radius: var(--radius); }
-.meta { font-size: var(--fs-meta); color: var(--subtle); }
+.ref svg { width: 100%; max-width: 480px; height: auto; display: block; border-radius: var(--radius); }
 
-/* About: a ruled list, not cards */
-.about { max-width: var(--measure); padding-top: var(--space-10); display: flex; flex-direction: column; gap: var(--space-4); }
-.about h2 { font-size: var(--fs-h2); font-weight: 400; }
 .rules { list-style: none; border-top: 1px solid var(--border); }
-.rules li { padding: var(--space-4) 0; border-bottom: 1px solid var(--border); color: var(--muted); }
+.rules li { padding: var(--space-3) 0; border-bottom: 1px solid var(--border); color: var(--muted); }
+
+/* Help */
+.help-panel { width: min(100% - 2 * var(--space-4), 640px); max-height: calc(100dvh - 2 * var(--space-4)); margin: auto; padding: var(--space-6); overflow: auto; overscroll-behavior: contain; background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.help-panel::backdrop { background: var(--scene); opacity: 0.6; }
+.help-panel h3 { font-size: var(--fs-h3); padding-top: var(--space-6); padding-bottom: var(--space-2); }
+.help-panel .note { padding-bottom: var(--space-2); }
+.help-panel > .secondary { margin-top: var(--space-3); }
+.help-head { display: flex; align-items: center; justify-content: space-between; }
+.help-head h2 { font-size: var(--fs-h2); font-weight: 400; }
+.keys { border-top: 1px solid var(--border); }
+.keys div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--border); }
+.keys dt { font-weight: 500; color: var(--heading); }
+.keys dd { color: var(--muted); }
+.confirm { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-3); padding: var(--space-4); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.confirm p { flex: 1 1 100%; }
 
 .foot { margin-top: var(--space-10); padding-top: var(--space-5); border-top: 1px solid var(--border); font-size: var(--fs-meta); color: var(--subtle); display: flex; flex-direction: column; gap: var(--space-1); }
 
+/* Print: the screen panel alone, on white */
+.print-only { display: none; }
+@page { margin: 16mm; }
 @media print {
-  .stage, .room, .sliders, .now, .coach, .skip-link { display: none !important; }
-  .panel { border: 0; padding: 0; }
-}
-
-/* Without JavaScript the lesson can't check anything, so only its intro and the reference figure show */
-.progress, .steps, .lesson-actions { display: none; }
-.js .progress, .js .steps { display: block; }
-.js .lesson-actions { display: flex; }
-.step[data-state="current"] .step-state { color: var(--heading); }
-
-/* The current lesson step */
-.now { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-5); padding: var(--space-3) var(--space-4); border-left: 2px solid var(--accent); background: var(--surface); }
-.now-text { min-width: 0; }
-.now-step { color: var(--heading); font-weight: 500; }
-.now-count { color: var(--subtle); font-weight: 400; font-size: var(--fs-meta); font-variant-numeric: tabular-nums; }
-.now-hint { color: var(--muted); font-size: var(--fs-meta); }
-.now .lesson-actions { flex: none; }
-
-.next { display: flex; flex-direction: column; gap: var(--space-2); }
-.next h3 { font-family: var(--serif); font-weight: 500; font-size: var(--fs-ui); color: var(--heading); }
-.next .rules li { padding: var(--space-3) 0; font-size: var(--fs-meta); }
-
-@media (max-width: 959.98px) {
-  .now { position: sticky; top: var(--stage-h, 0); z-index: 2; margin-inline: calc(-1 * var(--space-4)); margin-top: calc(-1 * var(--space-4)); border-bottom: 1px solid var(--border); padding-block: var(--space-2); line-height: 1.4; }
-  .now-hint { display: none; }
-  .feedback { font-size: var(--fs-meta); }
-  /* Keep focused controls and jump targets clear of the pinned view and step */
-  html { scroll-padding-top: calc(var(--stage-h, 30vh) + var(--space-12)); }
+  .top, .tour, .stage, .room, .sliders, .now, .foot, .help-panel, .skip-link, .no-print, .screen button { display: none !important; }
+  .print-only { display: block; }
+  .print-title { font-family: var(--serif); font-size: var(--fs-h2); color: var(--heading); margin-bottom: var(--space-4); }
+  .wrap { max-width: none; padding: 0; }
+  .js .sim { display: block; }
+  .js .sim > * { margin: 0; }
+  .panel { border: 0; padding: 0; background: none; }
+  .screen { container-type: normal; max-height: none !important; overflow: visible !important; }
+  .screen a { color: inherit; }
+  .screen details:not([open]) { display: none; }
+  .item, .step, .rules li { break-inside: avoid; }
+  .print-note { margin-top: var(--space-6); font-size: var(--fs-meta); color: var(--subtle); }
 }

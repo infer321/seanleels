@@ -4,151 +4,49 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Slit Lamp Simulator · Sean Lee</title>
-  <meta name="description" content="Practice the slit lamp exam in a browser: move the controls and watch the view through the oculars change. A guided lesson on the optic section of the cornea. Work in progress by Sean Lee.">
+  <meta name="description" content="Practice the slit lamp exam in a browser: work the lamp, watch the view change, and learn with guided lessons, cases and procedures. Work in progress by Sean Lee.">
   <meta name="robots" content="noindex">
   <link rel="canonical" href="https://seanleels.com/slitlamp/">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://seanleels.com/slitlamp/">
   <meta property="og:title" content="Slit Lamp Simulator">
   <meta property="og:image" content="https://seanleels.com/images/og-card.jpg">
-  <meta property="og:description" content="Practice the slit lamp exam in a browser, with a guided lesson on the optic section.">
+  <meta property="og:description" content="Practice the slit lamp exam in a browser, with guided lessons, cases and procedures.">
   <link rel="icon" href="/images/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
-  <script>document.documentElement.classList.add('js');</script>
+  <script>document.documentElement.classList.add('js'); document.documentElement.dataset.layout = /^#\w+\/./.test(location.hash) ? 'do' : 'choose';</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=Newsreader:opsz,wght@6..72,400;6..72,500&amp;display=swap">
   <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="css/lessons.css">
+  <link rel="stylesheet" href="css/cases.css">
+  <link rel="stylesheet" href="css/procedures.css">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to the simulator</a>
 
 <div class="wrap">
   <header class="top">
-    <a class="quiet" href="https://seanleels.com/">← seanleels.com</a>
+    <div class="top-row">
+      <a class="quiet" href="https://seanleels.com/">← seanleels.com</a>
+      <button type="button" class="quietbtn" id="helpBtn" aria-haspopup="dialog">Help</button>
+    </div>
     <div class="title-row"><h1>Slit Lamp Simulator</h1><span class="badge">Work in progress</span></div>
-    <p class="tag">Work the lamp by its own levers and watch the view through the oculars change, as if you were examining a right eye. Then follow the lesson to make an optic section of the cornea.</p>
-    <p class="limit">The optics are simplified and a clinician has not checked them yet. Practice here before a real slit lamp, not instead of one.</p>
+    <nav class="places-nav" id="places" aria-label="Places">
+      <a href="#learn">Learn</a>
+      <a href="#cases">Cases</a>
+      <a href="#procedures">Procedures</a>
+      <a href="#practice">Free practice</a>
+    </nav>
+    <p class="limit">Not yet checked by a clinician: the optics, cases and procedures.</p>
   </header>
 
   <main id="main">
     <noscript>
-      <p class="noscript">The simulator draws the view as you move the controls, so it needs JavaScript. Turn it on to use the controls. The figure below shows what a good optic section looks like.</p>
-    </noscript>
-
-    <div class="sim">
-      <section class="stage panel" aria-labelledby="viewHeading">
-        <h2 id="viewHeading" class="vh">View through the oculars</h2>
-        <div class="eyepiece">
-          <canvas id="ocular" role="img" aria-label="View through the oculars" aria-describedby="viewCaption"></canvas>
-        </div>
-        <p class="caption" id="viewCaption">View through the oculars</p>
-        <div class="view-tools">
-          <button type="button" class="quietbtn" id="keyBtn" aria-pressed="false">Show anatomy key</button>
-        </div>
-        <p class="note" id="keyNote" hidden>At routine magnification you see two bright surfaces with grey stroma between. The thin layers (epithelium, Bowman layer, Descemet membrane, endothelium) are mostly not seen one by one.</p>
-        <p class="note" id="markerNote" hidden>Letters A, B and C mark parts of the section for the naming step.</p>
-      </section>
-
-      <section class="now" id="now" aria-labelledby="nowHeading" hidden>
-        <h2 id="nowHeading" class="vh">Current step</h2>
-        <div class="now-text" role="status" aria-live="polite">
-          <p class="feedback" id="feedback"></p>
-          <p class="now-step"><span class="now-count" id="nowCount"></span> <span id="nowText"></span></p>
-          <p class="now-hint" id="nowHint"></p>
-        </div>
-        <div class="lesson-actions">
-          <button type="button" class="primary" id="showMe">Show me</button>
-          <button type="button" class="secondary" id="restart" hidden>Restart lesson</button>
-        </div>
-      </section>
-
-      <section class="coach" id="coach" aria-label="Name the parts" hidden></section>
-
-      <section class="room" aria-labelledby="roomHeading">
-        <h2 id="roomHeading" class="vh">The slit lamp</h2>
-        <div class="scene" id="scene" hidden>
-          <div class="stand" id="stand">
-            <canvas id="lamp3d" aria-hidden="true"></canvas>
-            <div class="levers" id="levers" role="group" aria-label="Levers and knobs"></div>
-          </div>
-          <div class="scene-tools">
-            <div class="places" role="group" aria-label="Where you stand">
-              <button type="button" class="scenebtn" data-place="seat" aria-pressed="true">Whole lamp</button>
-              <button type="button" class="scenebtn" data-place="eye" aria-pressed="false">Eye</button>
-              <button type="button" class="scenebtn" data-place="above" aria-pressed="false">Above</button>
-            </div>
-            <button type="button" class="scenebtn" id="namesBtn" aria-pressed="false">Names</button>
-          </div>
-        </div>
-        <figure class="lamp-fig">
-          <svg id="lamp" class="lamp" viewBox="-24 -4 344 214" role="img" aria-labelledby="lampTitle" aria-describedby="lampDesc"></svg>
-          <figcaption>Top view. The light arm swings around the eye; the joystick moves the light and the microscope in and out together.</figcaption>
-        </figure>
-        <p class="note" id="roomNote">Drag a part or its ring. Drag the empty room to walk around the lamp.</p>
-      </section>
-
-      <details class="panel sliders" id="sliders">
-        <summary><h2 id="controlsHeading">Use sliders instead</h2></summary>
-          <div class="controls">
-            <div class="field">
-              <div class="field-head"><label for="cWidth">Slit width</label><output id="cWidthOut" for="cWidth">1.00 mm</output></div>
-              <input type="range" id="cWidth" aria-describedby="cWidthHelp" min="0" max="100" step="0.5" value="59">
-              <p class="help" id="cWidthHelp">The width knob. Thin for a section, wide to light an area.</p>
-            </div>
-            <div class="field">
-              <div class="field-head"><label for="cHeight">Slit height</label><output id="cHeightOut" for="cHeight">2.0 mm</output></div>
-              <input type="range" id="cHeight" aria-describedby="cHeightHelp" min="1" max="8" step="0.5" value="2">
-              <p class="help" id="cHeightHelp">The length knob on the slit head.</p>
-            </div>
-            <div class="field">
-              <div class="field-head"><label for="cAngle">Light arm angle</label><output id="cAngleOut" for="cAngle">30°</output></div>
-              <input type="range" id="cAngle" aria-describedby="cAngleHelp" min="0" max="60" step="1" value="30">
-              <p class="help" id="cAngleHelp">Degrees between the light and the microscope. The light comes from the temporal side, which is your left for this right eye.</p>
-            </div>
-            <div class="field">
-              <div class="field-head"><label for="cFocus">Joystick, toward or away</label><output id="cFocusOut" for="cFocus">+1.2</output></div>
-              <input type="range" id="cFocus" aria-describedby="cFocusHelp" min="-5" max="5" step="0.1" value="1.2">
-              <p class="help" id="cFocusHelp">Moves the light and the microscope together, and with them the depth that is in focus. Left is toward the patient, which focuses deeper.</p>
-            </div>
-            <div class="field">
-              <div class="field-head"><label for="cMag">Magnification</label><output id="cMagOut" for="cMag">6×</output></div>
-              <input type="range" id="cMag" aria-describedby="cMagHelp" min="0" max="4" step="1" value="0">
-              <p class="help" id="cMagHelp">A five-step drum, here 6×, 10×, 16×, 25× and 40×.</p>
-            </div>
-            <div class="field">
-              <div class="field-head"><label for="cAimX">Joystick, side to side</label><output id="cAimXOut" for="cAimX">Centered</output></div>
-              <input type="range" id="cAimX" aria-describedby="cAimXHelp" min="-6" max="6" step="0.1" value="0">
-              <p class="help" id="cAimXHelp">Slides the whole lamp across the eye. Off center the cornea curves away, so refocus.</p>
-            </div>
-            <div class="field">
-              <div class="field-head"><label for="cAimY">Joystick ring, up or down</label><output id="cAimYOut" for="cAimY">Centered</output></div>
-              <input type="range" id="cAimY" aria-describedby="cAimYHelp" min="-6" max="6" step="0.1" value="0">
-              <p class="help" id="cAimYHelp">Turning the joystick raises or lowers the light and the microscope together.</p>
-            </div>
-            <div class="field">
-              <div class="field-head"><label for="cFilter">Filter lever</label><output id="cFilterOut" for="cFilter">Open</output></div>
-              <input type="range" id="cFilter" aria-describedby="cFilterHelp" min="0" max="3" step="1" value="0">
-              <p class="help" id="cFilterHelp">Open, grey, red-free or cobalt blue. The colors are drawn by eye.</p>
-            </div>
-          </div>
-          <button type="button" class="secondary" id="resetBtn">Reset controls</button>
-      </details>
-
-        <section class="panel lesson" aria-labelledby="lessonTitle">
-          <h2 id="lessonTitle">Optic section of the cornea</h2>
-          <p class="lesson-intro" id="lessonIntro">An optic section is a thin slice of light through the cornea, seen from the side. Because the light comes in at an angle, the front and back of the cornea show up as two separate bright lines, with the grey stroma between them.</p>
-          <p class="progress" id="progress"></p>
-          <ol class="steps" id="steps"></ol>
-          <div class="next" id="tryNext" hidden>
-            <h3>Try on your own</h3>
-            <ul class="rules">
-              <li>Widen the slit to 1–2 mm: the section becomes a block of cornea (a parallelepiped), which shows the surface and depth together.</li>
-              <li>Go up to 25× or 40× and refocus: depth of field shrinks, so focus is less forgiving.</li>
-              <li>Pull the joystick back slowly from the lens to the cornea and watch each structure sharpen in turn.</li>
-            </ul>
-          </div>
+      <div class="noscript">
+        <p>The simulator draws the view as you move the controls, so it needs JavaScript. Turn it on to use the lamp, the lessons and the cases. Until then, this figure shows what the first lesson teaches: an optic section, a thin slice of light through the cornea seen from the side.</p>
           <figure class="ref">
             <svg viewBox="0 0 320 200" role="img" aria-labelledby="refTitle">
               <title id="refTitle">What a good optic section looks like: two thin bright curved lines close together with grey between them, then darkness, then a soft brown line where the beam lands on the iris, further to the right.</title>
@@ -175,28 +73,186 @@
             </svg>
             <figcaption>What you should see: narrow beam, light from the left at about 45°, cornea in focus (the iris behind it is softer). Drawn for teaching, not traced from a photograph.</figcaption>
           </figure>
-          <p class="meta">Content last updated <span id="lessonUpdated">Dec 2026</span></p>
-        </section>
-    </div>
+      </div>
+    </noscript>
 
-    <section class="about" aria-labelledby="aboutHeading">
-      <h2 id="aboutHeading">About this simulator</h2>
-      <ul class="rules">
-        <li><b>What it models.</b> How the slit width, height, light angle, joystick, filter and magnification change what you see in a normal eye. The lamp's layout follows the Haag-Streit BM 900 and BQ 900 manuals.</li>
-        <li><b>What it leaves out.</b> The full optics of the eye (the beam bends at the cornea and aqueous, but the cornea does not magnify what is behind it), the lens's real shape, reflections and any disease. The main eye sizes come from published model eyes. The pupil size, the blur and the lesson targets are teaching values that a clinician has not checked yet.</li>
-        <li><b>What the lamp leaves out.</b> Turning or tilting the slit, brightness, the locking screws, and light from the nasal side. The base and the joystick are one control here. On many lamps the blue filter has its own control; here it shares the filter lever. No dye is on this eye, so blue light shows only a blue beam.</li>
-        <li><b>What a browser can't teach.</b> Positioning the patient, the feel of the joystick, and working with both hands. Learn those at a real slit lamp with supervision.</li>
-        <li><b>Privacy.</b> Nothing you do here is saved or sent anywhere.</li>
-      </ul>
+    <section class="tour" id="tour" aria-label="Tour" hidden>
+      <p role="status"><span class="now-count" id="tourCount"></span> <span id="tourText"></span></p>
+      <div class="tour-actions">
+        <button type="button" class="quietbtn" id="tourSkip">Skip</button>
+        <button type="button" class="secondary" id="tourNext">Next</button>
+      </div>
     </section>
+
+    <p class="print-only print-title" id="printTitle" aria-hidden="true"></p>
+    <div class="sim">
+      <section class="stage panel" aria-labelledby="viewHeading">
+        <h2 id="viewHeading" class="vh">View through the oculars</h2>
+        <div class="eyepiece">
+          <canvas id="ocular" role="img" aria-label="View through the oculars" aria-describedby="viewCaption"></canvas>
+        </div>
+        <p class="caption" id="viewCaption">View through the oculars</p>
+        <div class="view-tools">
+          <span class="eye-name" id="eyeName">Right eye</span>
+          <button type="button" class="quietbtn" id="keyBtn" aria-pressed="false">Show anatomy key</button>
+        </div>
+        <p class="note" id="keyNote" hidden>At routine magnification you see two bright surfaces with grey stroma between. The thin layers (epithelium, Bowman layer, Descemet membrane, endothelium) are mostly not seen one by one.</p>
+        <p class="note" id="markerNote" hidden>Letters A, B and C mark parts of the section for the naming step.</p>
+      </section>
+
+      <section class="now" id="now" aria-label="What to do now">
+        <div class="now-text">
+          <div class="now-head"><h2 id="screenTitle" tabindex="-1">Learn</h2><a class="quiet" id="backLink" href="#learn" hidden>All lessons</a></div>
+          <div role="status" aria-live="polite">
+            <p class="feedback" id="feedback"></p>
+            <p class="now-step"><span class="now-count" id="nowCount"></span> <span id="nowText"></span></p>
+            <p class="now-hint" id="nowHint"></p>
+          </div>
+        </div>
+        <div class="now-actions" id="nowActions"></div>
+      </section>
+
+      <section class="panel screen" id="screen" aria-label="Current screen"></section>
+
+      <section class="room" aria-labelledby="roomHeading">
+        <h2 id="roomHeading" class="vh">The slit lamp</h2>
+        <div class="scene" id="scene" hidden>
+          <div class="stand" id="stand">
+            <canvas id="lamp3d" aria-hidden="true"></canvas>
+            <div class="levers" id="levers" role="group" aria-label="Levers and knobs"></div>
+          </div>
+          <div class="scene-tools">
+            <div class="places" role="group" aria-label="Where you stand">
+              <button type="button" class="scenebtn" data-place="seat" aria-pressed="true">Whole lamp</button>
+              <button type="button" class="scenebtn" data-place="eye" aria-pressed="false">Eye</button>
+              <button type="button" class="scenebtn" data-place="above" aria-pressed="false">Above</button>
+            </div>
+            <button type="button" class="scenebtn" id="namesBtn" aria-pressed="false">Names</button>
+          </div>
+        </div>
+        <figure class="lamp-fig">
+          <svg id="lamp" class="lamp" viewBox="-24 -4 344 220" role="img" aria-labelledby="lampTitle" aria-describedby="lampDesc"></svg>
+          <figcaption>Top view. The light arm swings around the eye; the joystick moves the light and the microscope in and out together.</figcaption>
+        </figure>
+        <p class="note" id="roomNote">Drag a part or its ring. Drag the empty room to walk around the lamp.</p>
+      </section>
+
+      <details class="panel sliders" id="sliders">
+        <summary><h2 id="controlsHeading">Use sliders instead</h2></summary>
+          <div class="controls">
+            <div class="field">
+              <div class="field-head"><label for="cWidth">Slit width</label><output id="cWidthOut" for="cWidth">1.00 mm</output></div>
+              <input type="range" id="cWidth" aria-describedby="cWidthHelp" min="0" max="100" step="0.5" value="59">
+              <p class="help" id="cWidthHelp">The width knob. Thin for a section, wide to light an area.</p>
+            </div>
+            <div class="field">
+              <div class="field-head"><label for="cHeight">Slit height</label><output id="cHeightOut" for="cHeight">2.0 mm</output></div>
+              <input type="range" id="cHeight" aria-describedby="cHeightHelp" min="1" max="8" step="0.5" value="2">
+              <p class="help" id="cHeightHelp">The length knob on the slit head.</p>
+            </div>
+            <div class="field">
+              <div class="field-head"><label for="cAngle">Light arm angle</label><output id="cAngleOut" for="cAngle">30 degrees, from the left</output></div>
+              <input type="range" id="cAngle" aria-describedby="cAngleHelp" min="-60" max="60" step="1" value="30">
+              <p class="help" id="cAngleHelp">Degrees between the light and the microscope. Zero is straight on. The light can come from your left or your right.</p>
+            </div>
+            <div class="field">
+              <div class="field-head"><label for="cFocus">Joystick, toward or away</label><output id="cFocusOut" for="cFocus">+1.2</output></div>
+              <input type="range" id="cFocus" aria-describedby="cFocusHelp" min="-5" max="5" step="0.1" value="1.2">
+              <p class="help" id="cFocusHelp">Moves the light and the microscope together, and with them the depth that is in focus. Slide left to push toward the patient, which focuses deeper.</p>
+            </div>
+            <div class="field">
+              <div class="field-head"><label for="cMag">Magnification</label><output id="cMagOut" for="cMag">6×</output></div>
+              <input type="range" id="cMag" aria-describedby="cMagHelp" min="0" max="4" step="1" value="0">
+              <p class="help" id="cMagHelp">A five-step drum, here 6×, 10×, 16×, 25× and 40×.</p>
+            </div>
+            <div class="field">
+              <div class="field-head"><label for="cAimX">Joystick, side to side</label><output id="cAimXOut" for="cAimX">Centered</output></div>
+              <input type="range" id="cAimX" aria-describedby="cAimXHelp" min="-6" max="6" step="0.1" value="0">
+              <p class="help" id="cAimXHelp">Slides the whole lamp across the eye. Off center the cornea curves away, so refocus.</p>
+            </div>
+            <div class="field">
+              <div class="field-head"><label for="cAimY">Joystick ring, up or down</label><output id="cAimYOut" for="cAimY">Centered</output></div>
+              <input type="range" id="cAimY" aria-describedby="cAimYHelp" min="-6" max="6" step="0.1" value="0">
+              <p class="help" id="cAimYHelp">Turning the joystick raises or lowers the light and the microscope together.</p>
+            </div>
+            <div class="field">
+              <div class="field-head"><label for="cBright">Brightness</label><output id="cBrightOut" for="cBright">100%</output></div>
+              <input type="range" id="cBright" aria-describedby="cBrightHelp" min="0.1" max="1" step="0.05" value="1">
+              <p class="help" id="cBrightHelp">How bright the lamp is. The scale is drawn by eye, not measured.</p>
+            </div>
+            <div class="field">
+              <div class="field-head"><label for="cFilter">Filter lever</label><output id="cFilterOut" for="cFilter">Open</output></div>
+              <input type="range" id="cFilter" aria-describedby="cFilterHelp" min="0" max="3" step="1" value="0">
+              <p class="help" id="cFilterHelp">Open, grey, red-free or cobalt blue. The colors are drawn by eye.</p>
+            </div>
+          </div>
+          <button type="button" class="secondary" id="resetBtn">Reset controls</button>
+      </details>
+    </div>
   </main>
 
+  <p class="print-only print-note">From the Slit Lamp Simulator at seanleels.com/slitlamp. For learning. Any patient here is made up. Not a medical record.</p>
+
   <footer class="foot">
-    <p>Educational simulation. Not a substitute for supervised practice or medical advice.</p>
+    <p>For learning. Not medical advice, and not a substitute for supervised practice.</p>
     <p>Drawn from a simple optics model, not from photographs or other simulators.</p>
     <p>Content last updated Dec 2026 · <a href="https://seanleels.com/">Sean Lee</a></p>
   </footer>
 </div>
+
+<dialog class="help-panel" id="help" aria-labelledby="helpTitle">
+  <div class="help-head"><h2 id="helpTitle">Help</h2><button type="button" class="secondary" id="helpClose">Close</button></div>
+
+  <h3>Work the lamp</h3>
+  <ul class="rules">
+    <li><b>Drag.</b> Drag a part of the lamp, or the ring on it. Tap the magnification drum or the filter lever to click it on by one.</li>
+    <li><b>Look around.</b> Drag the empty room. "Whole lamp", "Eye" and "Above" move you to a set place.</li>
+    <li><b>Phone.</b> A finger on a part works that part. Anywhere else, it scrolls the page.</li>
+    <li><b>Prefer sliders?</b> Open "Use sliders instead" under the lamp. They do the same things.</li>
+  </ul>
+  <button type="button" class="secondary" id="tourAgain">Show the tour again</button>
+
+  <h3>Keyboard</h3>
+  <dl class="keys">
+    <div><dt>Tab</dt><dd>Go to the next part of the lamp</dd></div>
+    <div><dt>Arrow keys</dt><dd>Move the part that has the focus</dd></div>
+    <div><dt>Shift + arrow</dt><dd>Move it in bigger steps</dd></div>
+    <div><dt>Page Up, Page Down</dt><dd>Also bigger steps</dd></div>
+    <div><dt>Home, End</dt><dd>Go to one end of its travel</dd></div>
+    <div><dt>Up arrow on the joystick</dt><dd>Push toward the patient, to focus deeper</dd></div>
+    <div><dt>Esc</dt><dd>Close this panel or the tour</dd></div>
+  </dl>
+
+  <h3>What it does not show</h3>
+  <ul class="rules">
+    <li><b>Optics.</b> The beam bends at the cornea and the aqueous, but the cornea does not magnify what is behind it. The lens has a simple shape. Of the reflections, only the lamp's own spot on the cornea is drawn.</li>
+    <li><b>Signs.</b> Every sign is a drawing for teaching, not a photograph. Real ones vary much more.</li>
+    <li><b>The lamp.</b> The slit does not turn or tilt, and there are no locking screws. On many lamps the blue filter has its own control. Here it shares the filter lever.</li>
+    <li><b>Your hands.</b> A browser can't teach how to position a patient, the feel of the joystick, or working with both hands. Learn those at a real slit lamp, with supervision.</li>
+  </ul>
+
+  <h3>Sources</h3>
+  <ul class="sources">
+    <li><a href="https://wp.optics.arizona.edu/visualopticslab/wp-content/uploads/sites/52/2021/08/Class02_21-Schematic-Eyes-Ametropia.pdf">Gullstrand-Le Grand model eye, University of Arizona</a>: curves, depths and how much light bends</li>
+    <li><a href="https://pubmed.ncbi.nlm.nih.gov/29380756/">Sridhar, Indian J Ophthalmol 2018</a>: size and thickness of the cornea</li>
+    <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7490226">Transl Vis Sci Technol 2020;9(10):15</a>: depth of the anterior chamber</li>
+    <li><a href="https://cdn.shopify.com/s/files/1/0579/5374/7139/files/Haag_-_Streit_BM_900_user_manual.pdf">Haag-Streit BM 900 manual</a>: slit size, filters, magnification and the lamp's layout</li>
+  </ul>
+  <p class="note">Lessons, signs, cases and procedures list their own sources.</p>
+  <p class="note"><b>No source yet.</b> These are teaching values that a clinician has not checked: pupil size, the lid opening, how fast things blur, depth of focus, the widest slit that counts as an optic section, the brightness scale, and the green and blue colors.</p>
+
+  <h3>About</h3>
+  <p class="note">For learning. Not medical advice. Practice here before a real slit lamp, not instead of one.</p>
+  <p class="note">Your progress is saved on this device only. Nothing is sent anywhere. Patients are made up.</p>
+  <p class="note">Content last updated Dec 2026.</p>
+  <button type="button" class="secondary" id="clearBtn">Clear my progress</button>
+  <div class="confirm" id="clearAsk" hidden>
+    <p>Clear finished lessons, cases, procedures and your eye choice? This can't be undone.</p>
+    <button type="button" class="secondary" id="clearNo">Keep it</button>
+    <button type="button" class="danger" id="clearYes">Clear it</button>
+  </div>
+  <p class="note" id="clearDone" role="status"></p>
+</dialog>
 
 <script type="module" src="js/ui.js"></script>
 </body>

@@ -47,7 +47,7 @@ function page(name, fn, options = {}) {
     p.on('pageerror', (e) => errors.push(String(e)));
     await p.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
     // The flat diagram has the same controls and is quicker to check. The 3D lamp has its own tests in lamp3d.test.js
-    await p.goto(`${base}?flat`);
+    await p.goto(`${base}?flat#learn/optic-section`);
     await p.waitForSelector('.flat');
     await p.waitForSelector('.step');
     const h = {
@@ -267,7 +267,7 @@ page('every corner of every control draws without errors', async (h) => {
     const out = [];
     for (const slitWidth of [L.slitWidth.min, L.slitWidth.max])
       for (const slitHeight of [L.slitHeight.min, L.slitHeight.max])
-        for (const illumAngle of [0, L.illumAngle.max])
+        for (const illumAngle of [L.illumAngle.min, 0, L.illumAngle.max])
           for (const focus of [L.focus.min, 0, L.focus.max])
             for (let magIndex = 0; magIndex <= L.magIndex.max; magIndex++) {
               set({ slitWidth, slitHeight, illumAngle, focus, magIndex });
@@ -295,7 +295,8 @@ page('fast random slider changes leave the page and the state in step', async (h
   await h.p.waitForTimeout(400);
   const s = await h.get();
   assert.ok(Object.values(s).every(Number.isFinite));
-  assert.equal(await h.p.textContent('#cAngleOut'), `${s.illumAngle}°`);
+  const side = s.illumAngle ? `from the ${s.illumAngle > 0 ? 'left' : 'right'}` : 'straight on';
+  assert.match(await h.p.textContent('#cAngleOut'), new RegExp(`^${Math.abs(s.illumAngle)} degrees?, ${side}$`));
 });
 
 page('undoing and redoing every earlier step blocks, then frees, the quiz', async (h) => {
@@ -379,10 +380,12 @@ page('on a phone, the current step stays in sight at every slider', async (h) =>
 }, { viewport: { width: 390, height: 844 } });
 
 page('the "Light" label is never cut off', async (h) => {
-  for (const illumAngle of [0, 30, 45, 60]) {
+  for (const illumAngle of [-60, -30, 0, 30, 45, 60]) {
     await h.set({ illumAngle });
     const [label, frame] = await h.p.evaluate(() => [lampLight, lamp].map((e) => e.getBoundingClientRect().left));
     assert.ok(label >= frame, `${illumAngle}°`);
+    const [end, edge] = await h.p.evaluate(() => [lampLight, lamp].map((e) => e.getBoundingClientRect().right));
+    assert.ok(end <= edge, `${illumAngle}°, right side`);
   }
 });
 
@@ -401,3 +404,31 @@ page('on a phone, the page does not shift while a slider moves', async (h) => {
   });
   assert.equal(heights.length, 1, `view panel heights: ${heights}`);
 }, { viewport: { width: 390, height: 844 } });
+
+page('a reload goes back to the same step, and Restart begins again', async (h) => {
+  for (let i = 0; i < 3; i++) {
+    await h.p.click('#showMe');
+    await h.p.waitForTimeout(50);
+  }
+  const at = await h.p.textContent('#nowCount');
+  assert.doesNotMatch(at, /Step 1 /);
+  const lamp = await h.get();
+  await h.p.reload();
+  await h.p.waitForSelector('.step');
+  assert.equal(await h.p.textContent('#nowCount'), at);
+  assert.match(await h.p.textContent('#feedback'), /back where you left off/);
+  assert.equal((await h.get()).illumAngle, lamp.illumAngle);
+  await h.p.click('#restart');
+  assert.match(await h.p.textContent('#nowCount'), /Step 1 /);
+});
+
+page('one main button at a time, counting the strip and the panel together', async (h) => {
+  const count = () => h.p.$$eval('.primary', (els) => els.filter((e) => e.checkVisibility()).length);
+  assert.equal(await count(), 1, 'a lesson');
+  for (const hash of ['#learn', '#cases', '#cases/case-1', '#procedures/tonometry', '#procedures/foreign-body', '#procedures/yag-capsulotomy']) {
+    await h.p.evaluate((x) => { location.hash = x; }, hash);
+    await h.p.waitForSelector(`${hash.includes('/') ? '#backLink:not([hidden])' : '.item'}`);
+    await h.p.waitForFunction(() => document.querySelector('.primary')?.checkVisibility());
+    assert.equal(await count(), 1, hash);
+  }
+});

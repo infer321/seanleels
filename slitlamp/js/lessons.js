@@ -1,149 +1,353 @@
-// Draws the lesson panel. The rules for passing a step are in lesson-core.js.
-import { get, set, reset, subscribe, onSettle, setFlags, getFlags } from './state.js';
-import { createProgress, failure } from './lesson-core.js';
+// The Learn screen: the list of lessons, or one lesson. The rules for passing a step are in lesson-core.js.
+import { ORDER, createProgress, failure, grade, isQuestion, nextUndone, sceneAt } from './lesson-core.js';
 
 export { failure };
 
-export function createLesson(lesson, els) {
-  const steps = lesson.steps;
-  const progress = createProgress(steps);
-  const items = [];
-  let quiz = null;
+const cache = new Map();
+async function loadLesson(id) {
+  if (!cache.has(id)) {
+    const res = await fetch(new URL(`../lessons/${id}.json`, import.meta.url));
+    if (!res.ok) throw new Error(`Lesson ${id}: ${res.status}`);
+    cache.set(id, await res.json());
+  }
+  return cache.get(id);
+}
 
-  els.title.textContent = lesson.title;
-  els.intro.textContent = lesson.intro;
-  els.updated.textContent = lesson.updated;
+const el = (tag, props = {}, ...kids) => {
+  const { data, ...rest } = props;
+  const node = Object.assign(document.createElement(tag), rest);
+  Object.assign(node.dataset, data);
+  node.append(...kids);
+  return node;
+};
+const EMPTY = { count: '', text: '', hint: '', feedback: '', actions: [] };
 
-  steps.forEach((step, i) => {
-    const li = document.createElement('li');
-    li.className = 'step';
-    li.innerHTML = `<div class="step-head"><p class="step-text"></p><span class="step-state"></span></div>
-      <p class="step-note"></p>`;
-    li.querySelector('.step-text').textContent = step.text;
-    if (step.type === 'quiz') {
-      quiz = buildQuiz(step, i);
-      els.coach.append(quiz);
-    }
-    els.list.append(li);
-    items.push(li);
+/** `id` picks a lesson; without one this shows the list. Resolves to {destroy()}; if a file won't load it rejects, and the page offers a retry. */
+export async function mount(root, api, id) {
+  const known = ORDER.includes(id);
+  const lessons = await Promise.all((known ? [id] : ORDER).map(loadLesson));
+  // Healthy-eye lessons don't wait for the disease drawings
+  const signs = known && (lessons[0].scene?.length || lessons[0].steps.some((s) => s.scene?.length));
+  const findings = signs ? await import('./findings/index.js') : null;
+  // The learner may have moved on while this loaded. Then leave the lamp alone
+  if (!root.isConnected) return { destroy() {} };
+  const screen = known ? showLesson(root, api, lessons[0], findings) : showList(root, api, lessons, id);
+  return {
+    destroy() {
+      screen.destroy();
+      root.replaceChildren();
+    },
+  };
+}
+
+// The list
+
+function showList(root, api, lessons, asked) {
+  const done = api.load('lessons', {}) || {};
+  const nextId = nextUndone(done);
+  const count = lessons.filter((l) => done[l.id]?.done).length;
+  const next = lessons.find((l) => l.id === nextId);
+
+  const list = el('ol', { className: 'list lesson-list' });
+  for (const l of lessons) {
+    const isDone = !!done[l.id]?.done;
+    list.append(
+      el('li', { className: 'item lesson-item' },
+        el('div', { className: 'lesson-row' },
+          el('a', { className: 'lesson-link', href: `#learn/${l.id}`, textContent: l.title }),
+          el('span', { className: 'status', data: { state: isDone ? 'done' : 'todo' }, textContent: isDone ? 'Done' : l.id === nextId ? 'Next' : '' })),
+        el('p', { className: 'help', textContent: l.purpose }),
+        el('p', { className: 'meta', textContent: `About ${l.minutes} minutes` })),
+    );
+  }
+  root.replaceChildren(
+    el('p', { className: 'progress', textContent: `${count} of ${lessons.length} done` }),
+    ...(next ? [] : [el('p', { textContent: 'You have done every lesson. Open any of them to do it again.' })]),
+    list,
+  );
+  const go = next && { label: count ? 'Continue' : 'Start', onClick: () => { location.hash = `#learn/${next.id}`; }, primary: true, id: 'startLesson' };
+  api.setNow({ ...EMPTY, actions: go ? [go] : [], text: next ? `Next lesson: ${next.title}.` : 'Every lesson is done.', hint: next ? next.purpose : '', feedback: asked ? 'There is no lesson at that address. Here is the full list.' : '' });
+  return { destroy: () => api.setNow(EMPTY) };
+}
+
+// One lesson
+
+function showLesson(root, api, lesson, findings) {
+  const { steps } = lesson;
+  const context = () => ({ flags: api.getFlags(), sees: (sign) => !!findings?.isVisible(sign, api.get(), api.getFlags()) });
+  const progress = createProgress(steps, context);
+  const SHOW_ME = { label: 'Show me', onClick: showMe, primary: true, id: 'showMe' };
+  const RESTART = { label: 'Restart', onClick: restart, id: 'restart' };
+  const before = { eye: api.getFlags().eye, dye: api.getFlags().dye };
+  const following = ORDER[ORDER.indexOf(lesson.id) + 1];
+  const nextHref = following ? `#learn/${following}` : '#cases';
+  const nextLabel = following ? 'Next lesson' : 'Try a case';
+  let feedback = '';
+  let shownAt = 0;
+  let shownScene = null;
+  let ready = false;
+  let saved = false;
+
+  const count = el('p', { className: 'progress', id: 'progress' });
+  const list = el('ol', { className: 'steps', id: 'steps' });
+  const items = steps.map((step, i) => {
+    const badge = el('span', { className: 'step-state' });
+    const note = el('p', { className: 'step-note' });
+    const extra = buildExtra(step, i);
+    const li = el('li', { className: 'step', tabIndex: -1 }, el('div', { className: 'step-head' }, el('p', { className: 'step-text', textContent: step.text }), badge), note, ...(extra ? [extra.node] : []));
+    list.append(li);
+    return { li, badge, note, extra };
   });
+  const figure = lesson.figure === 'optic-section' ? sectionFigure() : null;
+  const end = buildEnd();
 
-  function buildQuiz(step, i) {
-    const wrap = document.createElement('div');
-    wrap.className = 'quiz';
-    step.markers.forEach((m) => {
-      const field = document.createElement('div');
-      field.className = 'quiz-field';
-      const id = `quiz-${m.id}`;
-      field.innerHTML = `<label for="${id}">Marker ${m.id}</label><select id="${id}" data-marker="${m.id}"><option value="">Choose…</option></select>`;
-      const sel = field.querySelector('select');
-      step.options.forEach((o) => sel.add(new Option(o.label, o.value)));
-      wrap.append(field);
+  root.replaceChildren(
+    el('p', { className: 'lesson-intro', textContent: lesson.intro }),
+    count,
+    list,
+    end,
+    ...(figure ? [figure] : []),
+    sourceList(lesson),
+    el('p', { className: 'meta', textContent: `Content last updated ${lesson.updated}` }),
+  );
+
+  /** What a step has besides its words: a question to answer or a button to press. */
+  function buildExtra(step, i) {
+    if (step.action) {
+      const btn = el('button', { type: 'button', className: 'secondary', textContent: step.action });
+      btn.addEventListener('click', () => act(step, i));
+      return { node: el('div', { className: 'lesson-actions' }, btn), clear() {} };
+    }
+    if (!isQuestion(step)) return null;
+    const check = el('button', { type: 'button', className: 'secondary', textContent: step.type === 'quiz' ? 'Check answers' : 'Check answer' });
+    check.addEventListener('click', () => submit(step, i));
+    if (step.type === 'choice') {
+      const radios = step.options.map((o) => el('input', { type: 'radio', name: `${lesson.id}-${step.id}`, value: o.value }));
+      const set = el('fieldset', { className: 'choices' }, el('legend', { className: 'vh', textContent: step.text }),
+        ...step.options.map((o, k) => el('label', {}, radios[k], ` ${o.label}`)));
+      return {
+        node: el('div', { className: 'lesson-question' }, set, check),
+        given: () => radios.find((r) => r.checked)?.value,
+        solve: () => radios.forEach((r) => { r.checked = r.value === step.answer; }),
+        clear: () => radios.forEach((r) => { r.checked = false; }),
+      };
+    }
+    const selects = step.markers.map((m) => {
+      const sel = el('select', { id: `quiz-${m.id}` }, new Option('Choose…', ''), ...step.options.map((o) => new Option(o.label, o.value)));
+      sel.dataset.marker = m.id;
+      return sel;
     });
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'secondary';
-    btn.textContent = 'Check answers';
-    btn.addEventListener('click', () => checkQuiz(step, i));
-    wrap.append(btn);
-    return wrap;
+    const mark = (bad) => selects.forEach((s) => s.setAttribute('aria-invalid', String(bad && s.value !== '' && s.value !== step.markers.find((m) => m.id === s.dataset.marker).answer)));
+    return {
+      node: el('div', { className: 'quiz' }, ...selects.map((s) => el('div', { className: 'quiz-field' }, el('label', { htmlFor: s.id, textContent: `Marker ${s.dataset.marker}` }), s)), check),
+      given: () => Object.fromEntries(selects.map((s) => [s.dataset.marker, s.value])),
+      solve: () => selects.forEach((s) => { s.value = step.markers.find((m) => m.id === s.dataset.marker).answer; }),
+      clear: () => { selects.forEach((s) => { s.value = ''; }); mark(false); },
+      mark,
+    };
   }
 
-  function checkQuiz(step, i) {
-    const sels = quiz.querySelectorAll('select');
-    const wrong = [];
-    sels.forEach((sel) => {
-      const m = step.markers.find((x) => x.id === sel.dataset.marker);
-      const ok = sel.value === m.answer;
-      sel.setAttribute('aria-invalid', String(!ok && sel.value !== ''));
-      if (!ok) wrong.push(m.id);
-    });
-    if (!wrong.length) {
-      announce(progress.answer(get()).say);
-      render(get());
-    } else announce(`Not yet: check marker${wrong.length > 1 ? 's' : ''} ${wrong.join(', ')}. ${step.hint}`);
+  function buildEnd() {
+    const link = el('a', { className: 'lesson-link', href: nextHref, textContent: nextLabel });
+    if (following) loadLesson(following).then((l) => { link.textContent = `Next lesson: ${l.title}`; }, () => {});
+    return el('div', { className: 'next', id: 'tryNext', hidden: true },
+      el('h3', { textContent: 'Lesson complete' }),
+      el('p', {}, link),
+      el('h3', { textContent: 'Try on your own' }),
+      el('ul', { className: 'rules' }, ...lesson.next.map((t) => el('li', { textContent: t }))));
   }
 
-  function announce(text) {
-    els.feedback.textContent = text;
+  function submit(step, i) {
+    if (i !== progress.current()) return;
+    const { extra } = items[i];
+    const problem = grade(step, extra.given());
+    extra.mark?.(!!problem);
+    feedback = problem || progress.answer(api.get()).say;
+    render(api.get());
+  }
+
+  /** Judges the lamp as it stands. The lesson moves on only when a control has stopped. */
+  function judge() {
+    if (!ready) return;
+    const say = progress.evaluate(api.get());
+    if (say) feedback = say;
+    render(api.get());
+  }
+
+  /** Puts the signs this step needs on the eye. */
+  function dress(i) {
+    const scene = sceneAt(lesson, i);
+    if (!findings || scene === shownScene) return;
+    shownScene = scene;
+    findings.applyFindings(scene);
+    api.view?.redraw?.();
   }
 
   function render(state) {
+    if (!ready) return;
     const cur = progress.current();
+    const finished = cur >= steps.length;
+    dress(cur);
     const undone = new Map(progress.broken(state).map((b) => [b.index, b.why]));
+    const hadFocus = root.contains(document.activeElement) ? document.activeElement : null;
     steps.forEach((step, i) => {
-      const li = items[i];
-      const note = li.querySelector('.step-note');
-      const badge = li.querySelector('.step-state');
-      li.classList.toggle('is-current', i === cur);
-      li.classList.toggle('is-locked', i > cur);
-      if (progress.isDone(i)) {
-        if (undone.has(i)) {
-          li.dataset.state = 'changed';
-          badge.textContent = 'Changed';
-          note.textContent = undone.get(i);
-        } else {
-          li.dataset.state = 'done';
-          badge.textContent = 'Done';
-          note.textContent = '';
-        }
-      } else if (i === cur) {
-        li.dataset.state = 'current';
-        badge.textContent = 'Now';
-        note.textContent = step.type === 'collapse' ? (progress.sawCollapse() ? step.hintAfter : step.hintBefore) : step.hint;
-      } else {
-        li.dataset.state = 'locked';
-        badge.textContent = '';
-        note.textContent = '';
-      }
+      const { li, badge, note, extra } = items[i];
+      let [stateName, word, text] = ['locked', '', ''];
+      if (progress.isDone(i)) [stateName, word, text] = undone.has(i) ? ['changed', 'Changed', undone.get(i)] : ['done', 'Done', ''];
+      else if (i === cur) [stateName, word, text] = ['current', 'Now', step.type === 'collapse' ? (progress.sawCollapse() ? step.hintAfter : step.hintBefore) : step.hint];
+      li.dataset.state = stateName;
+      if (badge.textContent !== word) badge.textContent = word;
+      // A question keeps its hint for a wrong answer, so the hint can't give it away
+      note.textContent = i === cur && step.type === 'choice' ? '' : text;
+      if (extra) extra.node.hidden = i !== cur;
       if (i === cur) li.setAttribute('aria-current', 'step');
       else li.removeAttribute('aria-current');
     });
-    const finished = cur >= steps.length;
-    // Never hide the button that has focus without handing focus on
-    const hadFocus = document.activeElement === (finished ? els.showMe : els.restart);
-    els.showMe.hidden = finished;
-    els.restart.hidden = !finished;
-    if (hadFocus) (finished ? els.restart : els.showMe).focus();
-    els.progress.textContent = finished ? `All ${steps.length} steps done` : `Step ${cur + 1} of ${steps.length}`;
-    els.now.hidden = false;
-    els.nowCount.textContent = finished ? 'Lesson complete.' : `Step ${cur + 1} of ${steps.length}:`;
-    els.nowText.textContent = finished ? 'Try the ideas at the end of the lesson.' : steps[cur].text;
-    els.tryNext.hidden = !finished;
-    const wantMarkers = steps[cur]?.type === 'quiz';
-    els.coach.hidden = !wantMarkers;
-    els.nowHint.textContent = finished ? '' : items[cur].querySelector('.step-note').textContent;
-    const control = steps[cur]?.control || null;
-    if (getFlags().markers !== wantMarkers || getFlags().control !== control) setFlags({ markers: wantMarkers, control });
+    end.hidden = !finished;
+    count.textContent = finished ? `All ${steps.length} steps done` : `Step ${cur + 1} of ${steps.length}`;
+    // Never hide what has focus without handing focus on
+    if (hadFocus && !hadFocus.checkVisibility()) (finished ? end.querySelector('a') : items[cur].li).focus({ preventScroll: true });
+
+    if (cur !== shownAt) {
+      shownAt = cur;
+      api.save('lesson', finished ? null : { id: lesson.id, step: cur });
+      api.reveal?.(finished ? end : items[cur].li);
+    }
+
+    if (finished && !saved) {
+      saved = true;
+      api.save('lessons', { ...api.load('lessons', {}), [lesson.id]: { done: true, at: new Date().toISOString() } });
+    }
+    const step = steps[cur];
+    const markers = step?.type === 'quiz';
+    figure?.querySelector('.lesson-labels').toggleAttribute('hidden', markers); // naming the parts is a test
+    const control = step?.control || null;
+    const flags = api.getFlags();
+    if (flags.markers !== markers || flags.control !== control) api.setFlags({ markers, control });
+    api.setNow({
+      count: finished ? '' : `Step ${cur + 1} of ${steps.length}:`,
+      text: finished ? 'Go on, or try the ideas below the steps.' : step.text,
+      hint: finished ? '' : step.type === 'choice' ? 'Pick your answer in the list of steps.' : items[cur].note.textContent,
+      feedback,
+      actions: finished ? [{ label: nextLabel, onClick: () => { location.hash = nextHref; }, primary: true, id: 'goNext' }, RESTART] : actionsFor(step, cur),
+    });
+  }
+
+  /** The strip's two buttons. A question sits below the lamp, so the strip takes you to it. */
+  function actionsFor(step, i) {
+    if (step.action) return [{ label: step.action, onClick: () => act(step, i), primary: true, id: 'doIt' }, { ...SHOW_ME, primary: false }];
+    if (!isQuestion(step)) return [SHOW_ME, RESTART];
+    const go = () => {
+      const { li, extra } = items[i];
+      li.scrollIntoView({ block: 'nearest' });
+      extra.node.querySelector('input, select').focus({ preventScroll: true });
+    };
+    return [{ label: 'Answer', onClick: go, primary: true, id: 'goAnswer' }, { ...SHOW_ME, primary: false }];
+  }
+
+  function act(step, i) {
+    if (i !== progress.current()) return;
+    api.setFlags(step.flags);
+    judge();
+  }
+
+  function begin() {
+    // Hold the judging until the lamp, the dye and the eye are all where the lesson starts
+    ready = false;
+    progress.restart();
+    items.forEach(({ extra }) => extra?.clear());
+    api.setFlags({ eye: 'OD', dye: false });
+    api.reset();
+    if (lesson.start) api.set(lesson.start);
+    ready = true;
+    render(api.get());
+  }
+
+  /** After a reload, or a look at something else: the same step, with the lamp as the steps before it left it. */
+  function resume() {
+    const left = api.load('lesson', null);
+    if (left?.id !== lesson.id || !(left.step > 0 && left.step < steps.length)) return;
+    ready = false;
+    const { patch, flags } = progress.resume(left.step);
+    api.setFlags(flags);
+    api.set(patch);
+    feedback = 'You are back where you left off.';
+    ready = true;
+    render(api.get());
   }
 
   function showMe() {
     const i = progress.current();
     const step = steps[i];
     if (!step) return;
-    set(progress.solution());
-    if (step.type === 'quiz') {
-      quiz.querySelectorAll('select').forEach((sel) => {
-        sel.value = step.markers.find((m) => m.id === sel.dataset.marker).answer;
-      });
-      checkQuiz(step, i);
-    }
+    const patch = progress.solution();
+    const flags = progress.solutionFlags();
+    if (Object.keys(flags).length) api.setFlags(flags);
+    api.set(patch); // settles at once, which judges the step
+    if (isQuestion(step)) {
+      items[i].extra.solve();
+      submit(step, i);
+    } else if (step.action) judge();
   }
 
   function restart() {
-    progress.restart();
-    quiz?.querySelectorAll('select').forEach((s) => { s.value = ''; s.removeAttribute('aria-invalid'); });
-    reset();
-    announce(`Restarted, with the controls back where they began. ${steps[0].text}`);
+    feedback = 'Restarted. The lamp is back where the lesson begins.';
+    begin();
   }
 
-  els.showMe.addEventListener('click', showMe);
-  els.restart.addEventListener('click', restart);
+  let dye = false;
+  api.setTitle?.(lesson.title);
+  begin();
+  resume();
+  const offs = [
+    api.subscribe((state) => render(state)),
+    api.onSettle(() => judge()),
+    api.subscribeFlags((f) => {
+      if (!!f.dye === dye) return;
+      dye = !!f.dye;
+      judge();
+    }),
+  ];
 
-  subscribe(render);
-  onSettle((state) => {
-    const say = progress.evaluate(state);
-    if (say) announce(say);
-    render(state);
-  });
+  return {
+    destroy() {
+      ready = false;
+      offs.forEach((off) => off());
+      findings?.applyFindings([]);
+      api.setFlags({ ...before, markers: false, control: null });
+      api.setNow(EMPTY);
+    },
+  };
+}
+
+function sourceList(lesson) {
+  const box = el('details', { className: 'sources' }, el('summary', { textContent: 'Sources' }),
+    el('ul', {}, ...lesson.sources.map((s) => el('li', {}, el('a', { href: s.url, textContent: s.label })))));
+  if (lesson.unsourced?.length) box.append(el('p', { className: 'note', textContent: `No source yet: ${lesson.unsourced.join(' ')}` }));
+  return box;
+}
+
+/** A labelled drawing of a good optic section. An illustration, so raw colors are allowed (see DESIGN.md). */
+function sectionFigure() {
+  const fig = el('figure', { className: 'ref' });
+  fig.innerHTML = `
+    <svg viewBox="0 0 320 200" role="img" aria-labelledby="lessonRefTitle">
+      <title id="lessonRefTitle">A good optic section: two thin bright curved lines close together with grey between them, then darkness, then a soft brown line where the beam lands on the iris, further to the right.</title>
+      <defs><filter id="lessonSoft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2"/></filter></defs>
+      <rect width="320" height="200" rx="2" fill="#000"/>
+      <path d="M 120 24 Q 98 100 120 176 L 138 176 Q 116 100 138 24 Z" fill="#8f8f88" fill-opacity="0.45"/>
+      <path d="M 120 24 Q 98 100 120 176" fill="none" stroke="#fff7e2" stroke-width="3"/>
+      <path d="M 138 24 Q 116 100 138 176" fill="none" stroke="#fff7e2" stroke-opacity="0.7" stroke-width="2.2"/>
+      <path d="M 222 24 Q 200 100 222 176" fill="none" stroke="#d6965c" stroke-opacity="0.8" stroke-width="4" filter="url(#lessonSoft)"/>
+      <g class="lesson-labels" fill="#f1efe9" stroke="none" font-size="12">
+        <g stroke="#f1efe9" stroke-opacity="0.7"><path d="M108 60 50 40M117 140 62 170M132 60 170 30M168 110 170 180M215 70 250 56"/></g>
+        <text x="12" y="34">Front surface</text>
+        <text x="26" y="186">Stroma</text>
+        <text x="148" y="22">Back surface</text>
+        <text x="140" y="194">Aqueous (dark)</text>
+        <text x="254" y="52">Iris</text>
+      </g>
+    </svg>
+    <figcaption>What you should see: narrow beam, light from the left at about 45°, cornea in focus. The iris behind it is softer. Drawn for teaching, not traced from a photograph.</figcaption>`;
+  return fig;
 }

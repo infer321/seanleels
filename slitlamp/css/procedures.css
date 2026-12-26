@@ -1,0 +1,44 @@
+/* Procedures screens (js/procedures/). Values come from tokens.css. */
+.proc-work, .proc-body { display: flex; flex-direction: column; gap: var(--space-4); }
+.proc-item > div { min-width: 0; }
+.proc-title { font-family: var(--serif); font-weight: 500; font-size: var(--fs-h3); line-height: 1.25; color: var(--heading); }
+.proc-title:focus { outline: none; }
+.proc h4 { font-weight: 600; font-size: var(--fs-ui); color: var(--heading); margin-bottom: var(--space-1); }
+.proc-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+
+.proc-steps { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); font-size: var(--fs-meta); color: var(--subtle); border-block: 1px solid var(--border); padding-block: var(--space-2); }
+.proc-steps [data-state="done"] { color: var(--ok); }
+.proc-steps [data-state="now"] { color: var(--heading); font-weight: 600; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 6px; }
+
+.proc-choices { border: 0; min-width: 0; }
+.proc-choices legend { font-weight: 500; color: var(--heading); margin-bottom: var(--space-1); }
+.proc-choices label { display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap); padding-block: var(--space-1); border-top: 1px solid var(--border); cursor: pointer; }
+.proc-choices label:last-child { border-bottom: 1px solid var(--border); }
+.proc-choices input { flex: none; width: var(--space-5); height: var(--space-5); accent-color: var(--accent); }
+
+.proc-notes { padding-left: var(--space-5); display: flex; flex-direction: column; gap: var(--space-1); }
+.proc-verdict { font-weight: 600; color: var(--risk); }
+.proc-verdict[data-ok="true"] { color: var(--ok); }
+.proc-stop { border-left: 2px solid var(--risk); padding-left: var(--space-4); color: var(--heading); }
+
+.proc-read { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--space-2) var(--space-4); }
+.proc-read dt { font-size: var(--fs-meta); color: var(--muted); }
+.proc-read dd { font-size: var(--fs-h3); color: var(--heading); font-variant-numeric: tabular-nums; }
+.proc-read [data-warn="true"] dd { color: var(--risk); }
+
+.proc-entry { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3); }
+.proc-entry label { display: block; font-weight: 500; color: var(--heading); }
+.proc-entry input { width: 7ch; min-height: var(--tap); padding: 0 var(--space-3); font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+
+.proc-side { width: 100%; max-width: 440px; height: auto; display: block; }
+.proc-side text { font-family: var(--sans); font-size: 12px; fill: var(--muted); }
+.proc-side .cornea { fill: var(--border); stroke: var(--subtle); stroke-width: 1.5; }
+.proc-side .stop { stroke: var(--risk); stroke-width: 1.5; stroke-dasharray: 5 4; fill: none; }
+.proc-side .stop-label { fill: var(--risk); }
+.proc-side .particle { fill: var(--heading); }
+.proc-side .tool { stroke: var(--accent); stroke-width: 4; stroke-linecap: butt; }
+.proc-side .jump { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 2 4; }
+
+.proc-more summary { min-height: var(--tap); display: flex; align-items: center; color: var(--accent); cursor: pointer; }
+.proc-more > * + * { margin-top: var(--space-2); }
+

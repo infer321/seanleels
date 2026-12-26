@@ -29,3 +29,15 @@ test('magnification passes smoothly between drum steps', () => {
     last = m;
   }
 });
+
+test('the arm swings through straight on to the other side without overshoot', () => {
+  let s = { x: 30, v: 0 };
+  let crossed = false;
+  for (let i = 0; i < 240; i++) {
+    const next = spring(s.x, s.v, -60, 12, 1 / 60);
+    assert.ok(next.x <= s.x && next.x >= -60);
+    crossed ||= Math.abs(next.x) < 5;
+    s = next;
+  }
+  assert.ok(crossed && Math.abs(s.x + 60) < 0.01);
+});

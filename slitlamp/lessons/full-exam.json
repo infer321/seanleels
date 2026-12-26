@@ -1,0 +1,248 @@
+{
+  "id": "full-exam",
+  "title": "The full exam, front to back",
+  "purpose": "Put it together in the same order every time.",
+  "minutes": 5,
+  "updated": "Dec 2026",
+  "intro": "Use the same order for every eye, so you miss nothing: lids, conjunctiva, cornea, anterior chamber, iris, lens. Start with the right eye. This eye is healthy.",
+  "introSrc": [
+    0,
+    1,
+    2
+  ],
+  "scene": [],
+  "steps": [
+    {
+      "id": "lids",
+      "control": "twist",
+      "text": "Lids. Stay at low power and lower the lamp to the lower lid.",
+      "hint": "Twist the joystick down until you see the edge of the lid. Look along the lashes. Check the upper lid too.",
+      "done": "Good. Lids and lashes come first.",
+      "check": {
+        "aimY": {
+          "max": -5
+        },
+        "magIndex": {
+          "max": 1
+        }
+      },
+      "target": {
+        "aimY": -5.8,
+        "magIndex": 0,
+        "focus": -2.4
+      },
+      "requires": [],
+      "src": [
+        0,
+        2
+      ]
+    },
+    {
+      "id": "white",
+      "control": "joystick",
+      "text": "Conjunctiva. Move all the way to the left, onto the white of the eye, and focus.",
+      "hint": "Come back up to pupil level. The white sits deeper than the center of the cornea, so push in.",
+      "done": "Good. Look for redness and growths. Check the other side too.",
+      "check": {
+        "aimX": {
+          "max": -5.8
+        },
+        "aimY": {
+          "min": -2,
+          "max": 2
+        },
+        "focusOn": "white"
+      },
+      "target": {
+        "aimX": -6,
+        "focus": -2.4
+      },
+      "requires": [],
+      "src": [
+        0,
+        2
+      ]
+    },
+    {
+      "id": "cornea",
+      "control": "joystick",
+      "text": "Cornea. Come back to the center. Make a thin beam at about 45° and focus.",
+      "hint": "Slit 0.2 mm or less, arm at 35° to 55°, then sharpen the two lines.",
+      "done": "Good. That is your optic section. Sweep across the whole cornea.",
+      "check": {
+        "aimX": {
+          "min": -2,
+          "max": 2
+        },
+        "aimY": {
+          "min": -2,
+          "max": 2
+        },
+        "slitWidth": {
+          "max": 0.2
+        },
+        "illumAngle": {
+          "min": 35,
+          "max": 55
+        },
+        "inFocus": "cornea"
+      },
+      "target": {
+        "slitWidth": 0.1,
+        "slitHeight": 8,
+        "illumAngle": 45,
+        "focus": 0,
+        "magIndex": 2
+      },
+      "requires": [],
+      "src": [
+        0,
+        2
+      ]
+    },
+    {
+      "id": "chamber",
+      "control": "height",
+      "text": "Anterior chamber. Make a 1 by 1 mm beam at 16× or 25×. Focus in the dark space.",
+      "hint": "Slit height 1 mm, width about 1 mm. Then push in past the cornea.",
+      "done": "Good. The space is dark and clear: no cells and no flare.",
+      "check": {
+        "slitHeight": {
+          "max": 1
+        },
+        "slitWidth": {
+          "min": 0.8,
+          "max": 1.2
+        },
+        "magIndex": {
+          "min": 2,
+          "max": 3
+        },
+        "focusOn": "chamber"
+      },
+      "target": {
+        "slitHeight": 1,
+        "slitWidth": 1,
+        "magIndex": 2,
+        "illumAngle": 45,
+        "focus": -2.9
+      },
+      "requires": [],
+      "src": [
+        1,
+        3,
+        4
+      ]
+    },
+    {
+      "id": "iris",
+      "control": "joystick",
+      "text": "Iris. Move 3 to 5 mm to the left of the pupil center and focus on the iris.",
+      "hint": "Push in until the brown fibers are sharp.",
+      "done": "Good. Look at the iris surface and the edge of the pupil.",
+      "check": {
+        "aimX": {
+          "min": -5,
+          "max": -3
+        },
+        "focusOn": "iris"
+      },
+      "target": {
+        "aimX": -3.5,
+        "focus": -3.5,
+        "slitWidth": 1,
+        "slitHeight": 4,
+        "magIndex": 1,
+        "illumAngle": 30
+      },
+      "requires": [],
+      "src": [
+        0,
+        2
+      ]
+    },
+    {
+      "id": "lens",
+      "control": "joystick",
+      "text": "Lens. Come back to the pupil. Make a thin beam and focus on the front of the lens.",
+      "hint": "Slit 0.2 mm or less. Then push in until the lens is sharp.",
+      "done": "Good. The lens is clear.",
+      "check": {
+        "slitWidth": {
+          "max": 0.2
+        },
+        "inFocus": "lens"
+      },
+      "target": {
+        "slitWidth": 0.1,
+        "slitHeight": 8,
+        "magIndex": 1,
+        "illumAngle": 30,
+        "focus": -3.3
+      },
+      "requires": [],
+      "src": [
+        0,
+        2
+      ]
+    },
+    {
+      "id": "order",
+      "type": "choice",
+      "text": "You have just finished the cornea. What comes next?",
+      "hint": "Work from front to back.",
+      "done": "Right. Cornea, anterior chamber, iris, lens. Then do the other eye in the same order.",
+      "requires": [],
+      "answer": "chamber",
+      "options": [
+        {
+          "value": "lens",
+          "label": "The lens",
+          "why": "Two parts sit in front of it."
+        },
+        {
+          "value": "chamber",
+          "label": "The anterior chamber"
+        },
+        {
+          "value": "lids",
+          "label": "The lids",
+          "why": "Those came first."
+        }
+      ],
+      "src": [
+        0,
+        2
+      ]
+    }
+  ],
+  "next": [
+    "Do it again without reading the hints.",
+    "Then try a case. The signs will not be named for you."
+  ],
+  "unsourced": [
+    "The aim limits and the minutes shown are teaching values."
+  ],
+  "sources": [
+    {
+      "label": "EyeWiki (AAO): Slit lamp examination",
+      "url": "https://eyewiki.aao.org/Slit_Lamp_Examination"
+    },
+    {
+      "label": "AAO Young Ophthalmologists: Slit lamp 101",
+      "url": "https://aao.org/young-ophthalmologists/yo-info/article/slit-lamp-101"
+    },
+    {
+      "label": "Dalhousie Medical Journal: slit lamp exam",
+      "url": "https://ojs.library.dal.ca/DMJ/article/view/11641/10403"
+    },
+    {
+      "label": "SUN Working Group: Standardization of uveitis nomenclature. Am J Ophthalmol 2005;140:509-16",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8935739"
+    },
+    {
+      "label": "King Saud University, Optometry 314: slit lamp lecture",
+      "url": "https://faculty.ksu.edu.sa/sites/default/files/opto_314_lecture_3_4.pdf"
+    }
+  ]
+}

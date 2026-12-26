@@ -70,3 +70,68 @@ test('aiming the joystick off center moves the beam with the lamp, and the corne
   assert.equal(o.inFocus({ ...s, aimX: 4, focus: -3.3 }, 'lens'), false, 'the iris hides the lens there');
   assert.equal(o.hitsCornea({ ...s, slitHeight: 1, aimX: 6, aimY: 6 }), false);
 });
+
+test('light from the right mirrors light from the left', async () => {
+  const o = await import('../js/optics.js');
+  const s = { ...o.DEFAULTS, slitWidth: 0.1, focus: 0 };
+  for (const a of [5, 30, 60]) {
+    for (const depth of [0, 0.4, 2, 4]) close(o.lateralShift(depth, -a, 1), -o.lateralShift(depth, a, 1));
+    close(o.beamCenter(3, { ...s, illumAngle: -a, aimX: -2 }), -o.beamCenter(3, { ...s, illumAngle: a, aimX: 2 }));
+    close(o.sectionSeparationPx(-a, 10), o.sectionSeparationPx(a, 10));
+    assert.equal(o.isOpticSection({ ...s, illumAngle: -a }), o.isOpticSection({ ...s, illumAngle: a }), `${a}`);
+    const [l, r] = [o.viewModel({ ...s, illumAngle: a }), o.viewModel({ ...s, illumAngle: -a })];
+    assert.ok(l.reflexX < 0 && r.reflexX > 0, 'the reflection sits on the side of the light');
+    close(l.slope, -r.slope);
+  }
+  assert.equal(o.clamp('illumAngle', -90), -60);
+  assert.equal(o.DEFAULTS.illumAngle, 30);
+});
+
+test('brightness dims the light like the grey filter, and never to nothing', async () => {
+  const o = await import('../js/optics.js');
+  assert.equal(o.lightGain(1), 1);
+  close(o.lightGain(0.1), o.FILTERS[1].tint[0]);
+  assert.equal(o.clamp('brightness', 0), 0.1);
+  let last = 0;
+  for (let b = 0.1; b <= 1; b += 0.05) assert.ok(o.lightGain(b) > last && (last = o.lightGain(b)));
+});
+
+test('the cornea thickens to its measured edge, and stays the published curve in the middle', async () => {
+  const o = await import('../js/optics.js');
+  const across = (r) => (o.corneaBackAt(r) - o.sag(r, EYE.corneaRadiusFront)) * Math.sqrt(1 - (r / EYE.corneaRadiusFront) ** 2);
+  close(across(0), 0.55);
+  close(across(EYE.irisRadius), EYE.corneaEdgeThickness);
+  close(o.corneaBackAt(1), 0.55 + o.sag(1, 6.5), 1e-3);
+  for (let r = 0; r < EYE.irisRadius; r += 0.1) assert.ok(across(r) > 0.54 && across(r) < 0.67, `${r}: ${across(r)}`);
+});
+
+test('the peripheral gap: open in the normal eye, narrow when set, and the iris never crosses the cornea', async () => {
+  const o = await import('../js/optics.js');
+  assert.ok(o.vanHerickRatio() >= 1 && o.vanHerickRatio() < 1.3, `${o.vanHerickRatio()}`);
+  close(o.irisDepthAt(0), EYE.irisDepth);
+  close(o.irisDepthAt(-4), o.irisDepthAt(4));
+  let last = o.vanHerickRatio();
+  try {
+    for (const limbalGap of [0.4, 0.2, 0.1, 0]) {
+      o.setEye({ limbalGap });
+      assert.ok(o.vanHerickRatio() < last);
+      last = o.vanHerickRatio();
+      for (let r = 0; r <= EYE.irisRadius; r += 0.1) assert.ok(o.irisDepthAt(r) >= o.corneaBackAt(r) - 1e-9);
+    }
+    close(last, 0);
+  } finally {
+    o.setEye();
+  }
+  assert.ok(o.vanHerickRatio() >= 1, 'back to normal');
+});
+
+test('state keeps brightness tidy and in range', async () => {
+  const { set, get, reset } = await import('../js/state.js');
+  set({ brightness: 0.1 + 0.2 });
+  assert.equal(get().brightness, 0.3);
+  set({ brightness: 7, illumAngle: -75 });
+  assert.equal(get().brightness, 1);
+  assert.equal(get().illumAngle, -60);
+  reset();
+  assert.equal(get().illumAngle, 30);
+});

@@ -37,7 +37,7 @@ after(async () => {
   server?.close();
 });
 
-function page(name, fn, { setup, ...options } = {}) {
+function page(name, fn, { setup, at = '#practice', ...options } = {}) {
   test(name, { skip: !chromium && 'Playwright not installed' }, async () => {
     const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 }, reducedMotion: 'reduce', ...options });
     const p = await ctx.newPage();
@@ -46,8 +46,8 @@ function page(name, fn, { setup, ...options } = {}) {
     p.on('pageerror', (e) => errors.push(String(e)));
     await p.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
     if (setup) await p.addInitScript(setup);
-    await p.goto(base);
-    await p.waitForSelector('.step');
+    await p.goto(base + at);
+    await p.waitForSelector('#ocular');
     if (!setup) await p.waitForSelector('#lever-mag');
     await p.evaluate(() => document.getElementById('scene').scrollIntoView({ block: 'end' }));
     await p.waitForTimeout(200);
@@ -87,6 +87,8 @@ for (const [lever, dx, dy, key, sign] of [
   ['filter', 90, 0, 'filter', 1],
   ['twist', 0, -50, 'aimY', 1],
   ['twist', 0, 50, 'aimY', -1],
+  ['brightness', 0, 60, 'brightness', -1],
+  ['brightness', -60, 0, 'brightness', -1],
 ]) {
   page(`dragging ${lever} by ${dx}, ${dy} moves only ${key}, and the view follows`, async (h) => {
     const [before, seen] = [await h.get(), await h.view()];
@@ -105,8 +107,16 @@ page('the light arm stays under the hand', async (h) => {
   assert.ok(s.illumAngle > 32, `swung out to ${s.illumAngle}`);
   const [x1] = await h.center('#lever-angle');
   assert.ok(Math.abs(x1 - (x0 - 60)) < 12, `hand at ${x0 - 60}, arm at ${x1}`);
-  await h.drag('#lever-angle', 400, 0);
-  assert.equal((await h.get()).illumAngle, 0, 'stops at the end of its travel');
+  // Across to the other side, seen from above so the arm stays in sight
+  await h.p.click('[data-place="above"]');
+  await h.p.waitForTimeout(200);
+  await h.p.evaluate(async () => (await import('/slitlamp/js/state.js')).set({ illumAngle: 30 }));
+  await h.p.waitForTimeout(100);
+  await h.drag('#lever-angle', 90, 0);
+  const across = (await h.get()).illumAngle;
+  assert.ok(across < 10, `swung across to ${across}`);
+  await h.drag('#lever-angle', 260, -60);
+  assert.equal((await h.get()).illumAngle, -60, 'stops at the end of its travel');
 });
 
 page('the joystick goes the way it is pushed', async (h) => {
@@ -153,8 +163,9 @@ page('the parts themselves can be dragged, not only their rings', async (h) => {
 });
 
 page('every lever works from the keyboard', async (h) => {
-  for (const [lever, key] of [['angle', 'illumAngle'], ['width', 'slitWidth'], ['height', 'slitHeight'], ['filter', 'filter'], ['mag', 'magIndex'], ['twist', 'aimY']]) {
+  for (const [lever, key] of [['angle', 'illumAngle'], ['width', 'slitWidth'], ['height', 'slitHeight'], ['filter', 'filter'], ['mag', 'magIndex'], ['twist', 'aimY'], ['brightness', 'brightness']]) {
     const el = h.p.locator(`#lever-${lever}`);
+    if (lever === 'brightness') await h.p.evaluate(async () => (await import('/slitlamp/js/state.js')).set({ brightness: 0.5 }));
     await el.focus();
     const a = await h.get();
     await h.p.keyboard.press('ArrowUp');
@@ -199,7 +210,7 @@ page('the whole lesson can be done with the levers alone', async (h) => {
   await h.p.selectOption('#quiz-C', 'stroma');
   await h.p.click('.quiz button');
   assert.match(await step(), /^Step 7/);
-});
+}, { at: '#learn/optic-section' });
 
 page('filters color the light', async (h) => {
   const mean = (filter) =>
@@ -216,6 +227,61 @@ page('filters color the light', async (h) => {
   assert.ok(grey[0] < open[0] * 0.75, 'grey is dimmer');
   assert.ok(green[1] > green[0] && green[1] > green[2], `green ${green}`);
   assert.ok(blue[2] > blue[0] && blue[2] > blue[1], `blue ${blue}`);
+});
+
+page('light from the right mirrors the view and the arm', async (h) => {
+  const r = await h.p.evaluate(async () => {
+    const { set } = await import('/slitlamp/js/state.js');
+    const c = document.getElementById('ocular');
+    const lit = () => {
+      const { data } = c.getContext('2d').getImageData(0, 0, c.width, c.height);
+      let sum = 0, all = 0;
+      for (let y = Math.round(c.height * 0.45); y < c.height * 0.55; y++) for (let x = Math.round(c.width * 0.25); x < c.width * 0.75; x++) {
+        const v = data[(y * c.width + x) * 4]; // only over the iris, where the room light is dimmer than the beam
+        if (v > 60) (sum += v * (x / c.width - 0.5)), (all += v);
+      }
+      return sum / all;
+    };
+    const out = [];
+    for (const illumAngle of [40, -40]) {
+      set({ illumAngle, slitWidth: 0.3, slitHeight: 8, focus: -3.3, magIndex: 1 });
+      await new Promise((r) => setTimeout(r, 150));
+      out.push({ x: lit(), text: document.getElementById('viewCaption').textContent, lever: document.getElementById('lever-angle').getAttribute('aria-valuenow') });
+    }
+    return out;
+  });
+  assert.ok(r[0].x < -0.01 && Math.abs(r[0].x + r[1].x) < 0.02, JSON.stringify(r));
+  assert.match(r[1].text, /light from the right/);
+  assert.doesNotMatch(r[0].text, /from the right/);
+  assert.equal(r[1].lever, '-40');
+});
+
+page('brightness, dye and the other eye show in the view', async (h) => {
+  const look = (state, flags) =>
+    h.p.evaluate(async ([s, f]) => {
+      const m = await import('/slitlamp/js/state.js');
+      m.set({ slitWidth: 4, slitHeight: 8, focus: 0, magIndex: 1, filter: 0, brightness: 1, aimX: 0, ...s });
+      m.setFlags({ dye: false, eye: 'OD', ...f });
+      await new Promise((r) => setTimeout(r, 150));
+      const c = document.getElementById('ocular');
+      const mean = (x, y, w, hh) => {
+        const d = c.getContext('2d').getImageData(c.width * x, c.height * y, c.width * w, c.height * hh).data;
+        const t = [0, 0, 0];
+        for (let i = 0; i < d.length; i += 4) for (let n = 0; n < 3; n++) t[n] += d[i + n] / (d.length / 4);
+        return t;
+      };
+      return { mid: mean(0.4, 0.4, 0.1, 0.2), corners: [mean(0.1, 0.45, 0.06, 0.08), mean(0.84, 0.45, 0.06, 0.08)] };
+    }, [state, flags]);
+  const [full, half, low] = [await look({}), await look({ brightness: 0.5 }), await look({ brightness: 0.1 })];
+  assert.ok(full.mid[1] > half.mid[1] + 10 && half.mid[1] > low.mid[1] + 10, `${full.mid} / ${half.mid} / ${low.mid}`);
+  const [dry, wet] = [await look({ filter: 3 }), await look({ filter: 3 }, { dye: true })];
+  assert.ok(wet.mid[1] / wet.mid[2] > (dry.mid[1] / dry.mid[2]) * 1.3, `greener: ${dry.mid} to ${wet.mid}`);
+  // The pink corner is on the side of the nose: the viewer's right for a right eye
+  const red = ([r, g]) => r / g;
+  const at = { magIndex: 0, focus: -2.4, slitWidth: 0.1 };
+  const [od, os] = [await look(at), await look(at, { eye: 'OS' })];
+  assert.ok(red(od.corners[1]) > red(od.corners[0]) + 0.1, JSON.stringify(od.corners));
+  assert.ok(red(os.corners[0]) > red(os.corners[1]) + 0.1, JSON.stringify(os.corners));
 });
 
 page('every corner of every control draws the lamp without errors', async (h) => {
@@ -287,3 +353,22 @@ page('on a touch screen, a finger on a part works it and a finger beside the lam
   assert.deepEqual(await h.get(), state);
   assert.ok((await scroll()) > y0, 'the page scrolls');
 }, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+page('pushing the joystick straight up only focuses, even when the hand drifts a little', async (h) => {
+  const a = await h.get();
+  await h.drag('#lever-joystick', 8, -60);
+  const b = await h.get();
+  assert.ok(b.focus < a.focus - 1);
+  assert.equal(b.aimX, a.aimX);
+});
+
+for (const [width, height] of [[390, 844], [375, 667]]) {
+  for (const at of ['#learn', '#learn/optic-section', '#practice']) {
+    page(`at ${width} px, ${at} shows all eight levers, 44 px apart`, async (h) => {
+      const levers = await h.p.$$eval('.lever', (els) => els.map((e) => { const r = e.getBoundingClientRect(); return { id: e.id, hidden: 'hidden' in e.dataset, x: r.x, y: r.y }; }));
+      assert.equal(levers.length, 8);
+      for (const l of levers) assert.equal(l.hidden, false, l.id);
+      for (const a of levers) for (const b of levers) if (a.id < b.id) assert.ok(Math.abs(a.x - b.x) >= 43.5 || Math.abs(a.y - b.y) >= 43.5, `${a.id} and ${b.id}`);
+    }, { at, viewport: { width, height } });
+  }
+}
