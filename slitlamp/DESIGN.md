@@ -68,12 +68,12 @@ The 4px scale (`--space-1` … `--space-13`), no off-scale values.
 
 The lamp and the ocular view are the instrument. They stay on the page and never reload; only the screen panel changes. From 1280px the page is one arrangement everywhere, so nothing moves between places:
 
-- **Wide (from 1280px):** the step strip across the top, then the screen panel, the lamp and the view side by side. The sliders are last, under the lamp. For one lesson, case or procedure the lamp is the widest of the three columns, so its parts sit apart, and the panel is as tall as the lamp and scrolls by itself, so the text, the next button, the lamp and the view are in sight together at 1440 × 900 and 1280 × 720. A list scrolls with the page. The panel must work at 320px wide.
+- **Wide (from 1280px):** the step strip across the top, then the screen panel, the lamp and the view side by side. The sliders are last, under the lamp. The lamp is the widest of the three columns everywhere, about half the page, and as tall as the window allows, because its parts are what the hand works. For one lesson, case or procedure the panel is as tall as the lamp and scrolls by itself, so the text, the next button, the lamp and the view are in sight together at 1440 × 900 and 1280 × 720. A list scrolls with the page. The panel must work at 320px wide.
 - **Middle (960 to 1279px):** the strip, then the lamp beside the view, then the screen panel, then the sliders. The strip and the view stay in sight while the page scrolls, here and on a wide page.
 - **Phone (< 960px):** the view and the step strip stay pinned; the lamp, the screen panel and the sliders follow. On a list the lamp is shorter, so the list starts on the first screen.
 - **Where the hand works next (below 1280px).** The panel and the lamp are one above the other there, so the one this step needs comes first. A screen says which with `setNow({ work: 'panel' })` or `'lamp'` (the default). Reading a history, answering and every procedure put the panel first; examining an eye puts the lamp first.
 - **The panel follows the step.** When a step changes, the panel scrolls itself so the current step is in sight. The page never moves for it.
-- Max width `--w-sim` 1360px. Text lines stay within `--measure`.
+- Max width `--w-sim` 1760px, so a big monitor makes the lamp and the view bigger. Text lines stay within `--measure`.
 - Panel padding `--space-6` (`--space-4` on phones); gap between panels `--space-6`.
 
 ## Shape and depth
@@ -90,6 +90,7 @@ The lamp and the ocular view are the instrument. They stay on the page and never
 - **The button to press next** stays at the bottom edge of a long panel (`next-action`), and what happened after a press is said in the strip.
 - **Places.** A plain row of four links under the title, on the page background. The current one has `aria-current="page"`, heading color and a 2px `--accent` underline. No tabs, no icons, no menu to open.
 - **Step strip.** One strip, `--accent` left edge, that always says where you are and what to do now: the screen's title, the count, the step, a hint, feedback, and at most two buttons. Every screen fills the same strip. On a change of place, focus goes to the title in it, which is always in sight.
+- **Coach.** One line right under the eye, in `--heading` at weight 500: what is off, then what to do ("You are too far left. Push the joystick right."). Only the first thing to fix, in the order an examiner would: light, position, beam, focus. It waits until the controls stop, and it uses the same tests that pass a step or count a sign, so the two can't disagree. A native checkbox (`role="switch"`) beside the eye's name turns it on or off: on in lessons, off in Free practice, each remembered, and not there in cases and procedures. After a case, a missed sign says what the closest look still needed. Its space is kept, so nothing moves when it speaks. On a phone it takes the caption's place.
 - **Lists.** Lessons, cases, procedures: hairline-ruled rows (`list`, `item`), a title, one line of text, and a `status` at the end in words ("Done", "Not started"). Never cards.
 - **Choices.** Radio rows with hairlines (`choices`), whole row ≥ 44px and clickable, the native radio in `--accent`.
 - **Tour.** Four short steps for a first visit. One row in the page (a bar at the bottom edge on phones) with the step, "Next" and "Skip". The part it talks about gets a 2px `--accent` outline. It covers nothing you need, takes no focus on its own, and can be ignored. Replay from Help.
@@ -112,6 +113,10 @@ The lamp and the ocular view are the instrument. They stay on the page and never
 ## Print
 
 Printing gives only the screen panel, on white: no lamp, view, header, buttons, or form controls. The page keeps a small line that says it came from a simulator. Use `no-print` to leave something out and `print-only` for something that appears only on paper.
+
+## Versions
+
+Browsers keep old copies of scripts and styles for hours. `index.html` asks for each of them with `?v=` and a number made from their contents, through an import map, so a change always loads and all the files match. After changing any JS or CSS, run `node slitlamp/tests/stamp.mjs`; a test fails if it was forgotten. The site still has no build step: the files are served as they are.
 
 ## Motion
 

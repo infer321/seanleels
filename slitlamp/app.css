@@ -45,6 +45,7 @@ b { font-weight: 600; color: var(--heading); }
   .places-nav { order: 2; margin-left: auto; }
   .limit { order: 5; width: 100%; }
 }
+@media (min-width: 1536px) { .limit { order: 1; width: auto; } }
 h1 { font-family: var(--serif); font-weight: 400; font-size: var(--fs-h2); line-height: 1.2; color: var(--heading); }
 h3 { font-family: var(--serif); font-weight: 500; font-size: var(--fs-ui); line-height: 1.3; color: var(--heading); }
 h2 { font-family: var(--serif); font-weight: 500; font-size: var(--fs-h3); line-height: 1.25; color: var(--heading); }
@@ -87,13 +88,13 @@ h2 { font-family: var(--serif); font-weight: 500; font-size: var(--fs-h3); line-
     row-gap: 0;
   }
   .js .sim > * { margin-bottom: var(--space-5); }
-  .now { grid-area: now; position: sticky; top: 0; z-index: 2; min-height: 128px; border-bottom: 1px solid var(--border); } /* room for every line it can hold, so the lamp doesn't move under the hand */
+  .now { grid-area: now; position: sticky; top: 0; z-index: 2; min-height: 132px; border-bottom: 1px solid var(--border); } /* room for every line it can hold, so the lamp doesn't move under the hand */
   .room { grid-area: room; }
   .sliders { grid-area: sliders; }
   .screen { grid-area: screen; }
   .stage { grid-area: stage; position: sticky; top: calc(var(--now-h, 0px) + var(--space-5)); }
   html { scroll-padding-top: calc(var(--now-h, 0px) + var(--space-5)); }
-  .eyepiece { width: min(100%, calc(100vh - 400px), 460px); min-width: 240px; }
+  .eyepiece { width: min(100%, calc(100vh - 400px), 520px); min-width: 240px; }
   [data-layout="choose"] .now { min-height: 0; }
 }
 @media (min-width: 960px) and (max-width: 1279.98px) {
@@ -101,10 +102,10 @@ h2 { font-family: var(--serif); font-weight: 500; font-size: var(--fs-h3); line-
 }
 /* Wide: the panel, the lamp and the view side by side, the sliders last */
 @media (min-width: 1280px) {
-  .js .sim { grid-template: "now now now" auto "screen room stage" auto "screen sliders stage" 1fr / minmax(0, 7fr) minmax(0, 9fr) minmax(0, 6fr); }
+  .js .sim { grid-template: "now now now" auto "screen room stage" auto "screen sliders stage" 1fr / minmax(320px, 5fr) minmax(0, 12fr) minmax(0, 8fr); }
+  .stage { padding-inline: var(--space-4); }
   /* One lesson, case or procedure: the panel is as tall as the lamp and scrolls by itself */
-  [data-layout="do"] .sim { grid-template-columns: minmax(320px, 6fr) minmax(0, 9fr) minmax(0, 7fr); }
-  [data-layout="do"] .screen { position: sticky; top: calc(var(--now-h, 0px) + var(--space-5)); max-height: max(400px, calc(100vh - 264px)); overflow-y: auto; scrollbar-gutter: stable; scrollbar-width: thin; }
+  [data-layout="do"] .screen { position: sticky; top: calc(var(--now-h, 0px) + var(--space-5)); max-height: max(440px, calc(100vh - 262px)); overflow-y: auto; scrollbar-gutter: stable; scrollbar-width: thin; }
 }
 
 /* Phone: the view and the current step stay pinned, so the hand, the step and the result are in sight together */
@@ -133,7 +134,10 @@ h2 { font-family: var(--serif); font-weight: 500; font-size: var(--fs-h3); line-
   }
   .eyepiece { grid-row: 1 / 3; width: max(184px, min(50vw, 26vh)); } /* tall enough for the longest caption, so nothing shifts */
   .stage .note { display: none !important; }
-  .js .stage .caption { align-self: end; text-align: left; line-height: 1.35; }
+  .js .stage .caption { align-self: end; min-height: 6.75em; text-align: left; line-height: 1.35; } /* five lines, its longest, so the page never shifts under a finger */
+  /* The coach takes the caption's place: there is room for one of them. The caption still describes the view to a screen reader */
+  .stage.coached .caption { display: none; }
+  .stage .coach { align-self: end; min-height: 6.75em; text-align: left; font-size: var(--fs-meta); line-height: 1.35; text-wrap: wrap; }
   .stage .eye-name { line-height: 1.35; }
   .stage .view-tools { align-self: start; justify-content: flex-start; }
   .stage .quietbtn { padding-inline: 0; }
@@ -141,10 +145,16 @@ h2 { font-family: var(--serif); font-weight: 500; font-size: var(--fs-h3); line-
 
 /* The ocular view */
 .stage { display: none; }
-@media (min-width: 960px) { .js .stage { display: flex; align-items: center; } }
+@media (min-width: 960px) {
+  .js .stage { display: flex; align-items: center; }
+  .caption { order: 1; } /* it runs from one line to three, so it goes last and moves nothing */
+}
 .eyepiece { aspect-ratio: 1; margin: 0 auto; }
 .eyepiece canvas { display: block; width: 100%; height: 100%; border-radius: 50%; }
 .caption { text-align: center; font-size: var(--fs-meta); color: var(--muted); font-variant-numeric: tabular-nums; min-height: 1.6em; }
+/* The coach: one line on what is off and which way to move. Room for two lines, so nothing shifts when it speaks */
+.coach { min-height: 3.2em; text-align: center; color: var(--heading); font-weight: 500; text-wrap: balance; }
+.coach-field { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap); font-size: var(--fs-meta); color: var(--heading); cursor: pointer; }
 .view-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 var(--space-3); }
 .eye-name { font-size: var(--fs-meta); color: var(--heading); }
 .note { font-size: var(--fs-meta); color: var(--muted); max-width: var(--measure); }
@@ -171,7 +181,7 @@ button { font: inherit; cursor: pointer; }
 /* The lamp, in a dim room. The room is part of the illustration, so it looks the same in both themes */
 .room { display: none; flex-direction: column; gap: var(--space-2); }
 .js .room { display: flex; }
-.scene { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; height: clamp(400px, calc(100vh - 328px - var(--tour-h, 0px)), 660px); overflow: hidden; background: var(--scene); border-radius: var(--radius); touch-action: pan-y; }
+.scene { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; height: clamp(440px, calc(100vh - 262px - var(--tour-h, 0px)), 860px); overflow: hidden; background: var(--scene); border-radius: var(--radius); touch-action: pan-y; }
 .scene canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
 .stand { position: relative; min-height: 0; overflow: hidden; }
 .scene.on-part canvas { cursor: pointer; }

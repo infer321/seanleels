@@ -42,7 +42,7 @@
   --space-8: 40px; --space-9: 48px; --space-10: 64px; --space-11: 80px; --space-12: 96px; --space-13: 128px;
 
   /* Layout and shape */
-  --w-sim: 1360px;
+  --w-sim: 1760px;
   --radius: 2px;
   --tap: 2.75rem; /* 44px */
 }

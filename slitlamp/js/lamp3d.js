@@ -437,7 +437,7 @@ function buildLamp(m) {
 }
 
 const PLACES = {
-  seat: { at: [-62, 34, 112], to: [0, -5.6, 8], fov: 27 },
+  seat: { at: [-62, 34, 112], to: [2.5, -5.6, 8], fov: 26 },
   eye: { at: [30, 11, 24], to: [-1.6, 0, 1.4], fov: 15 },
   above: { at: [0, 120, 40], to: [0, -10, 9], fov: 22 },
 };
@@ -522,7 +522,7 @@ export function createLamp3D(canvas, { reduced, onRender }) {
   function aimCamera() {
     camera.aspect = w / h;
     // Keep the whole lamp in frame when the panel is narrow
-    const need = place === 'eye' ? 1 : 1.12;
+    const need = place === 'eye' ? 1 : place === 'seat' ? 0.94 : 1.12;
     const t = Math.tan((cam.fov * RAD) / 2) * Math.max(1, need / camera.aspect);
     camera.fov = (2 * Math.atan(t)) / RAD;
     camera.position.copy(cam.at);

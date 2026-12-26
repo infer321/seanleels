@@ -1,4 +1,5 @@
 // Case logic with no page in it: what was looked at, what was seen, and how an answer is judged. cases.js draws it.
+import { changesForSign } from './coach.js';
 import { EYE, inFocus, focalDepth, hitsCornea, corneaBackAt, irisDepthAt } from './optics.js';
 
 export const PARTS = ['conjunctiva', 'cornea', 'chamber', 'iris', 'lens'];
@@ -44,16 +45,24 @@ export function lookAt(part) {
 
 /** Every value has one home: the parts looked at, the signs seen, the answers. Plain data, so it can be saved as it is. */
 export function createCase(data, saved = null) {
-  let s = { stage: 'history', parts: [], seen: [], dye: false, note: {}, dx: '', plan: '', reason: '', ...(saved || {}) };
+  let s = { stage: 'history', parts: [], seen: [], near: {}, dye: false, note: {}, dx: '', plan: '', reason: '', ...(saved || {}) };
 
   const canAnswer = () => NEEDED.every((p) => s.parts.includes(p));
 
-  /** Records one settled view. Returns true when something new was added. */
-  function look(state, flags, isVisible) {
+  /** Records one settled view, and for each sign not seen yet the closest look so far. Returns true when something new was added. */
+  function look(state, flags, isVisible, howToSee) {
     const parts = PARTS.filter((p) => s.parts.includes(p) || partsInView(state).includes(p));
     const seen = data.signs.map((x) => x.id).filter((id) => s.seen.includes(id) || isVisible(id, state, flags));
-    const fresh = parts.length > s.parts.length || seen.length > s.seen.length;
-    s = { ...s, parts, seen };
+    const near = { ...s.near };
+    let closer = false;
+    for (const { id } of howToSee ? data.signs : []) {
+      const lacks = !seen.includes(id) && changesForSign(id, state, flags, isVisible, howToSee(id));
+      if (!lacks || lacks.length > (near[id]?.length ?? Infinity)) continue;
+      closer ||= lacks.length < (near[id]?.length ?? Infinity);
+      near[id] = lacks;
+    }
+    const fresh = closer || parts.length > s.parts.length || seen.length > s.seen.length;
+    s = { ...s, parts, seen, near };
     return fresh;
   }
 

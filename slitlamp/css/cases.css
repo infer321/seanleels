@@ -19,6 +19,8 @@
 
 .case-answer { flex-wrap: nowrap; }
 .case-answer-text { min-width: 0; }
+.case-sign { flex: 1 1 200px; min-width: 0; }
+.case-why { display: block; font-size: var(--fs-meta); color: var(--muted); }
 .case-fix { display: block; font-size: var(--fs-meta); color: var(--muted); }
 .case-note { padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius); font-family: var(--sans); font-size: var(--fs-meta); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); background: var(--bg); }
 .case-sources { padding-left: var(--space-5); }

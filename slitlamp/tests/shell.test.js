@@ -5,10 +5,12 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
+import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { parse, address, pageTitle } from '../js/router.js';
+import { stamped } from './stamp.mjs';
 
 test('addresses: every place, one item, and anything unknown', () => {
   assert.deepEqual(parse(''), { place: 'learn', id: null, known: true });
@@ -479,3 +481,27 @@ page('on a phone, the panel comes before the sliders, and before the lamp when t
   await p.evaluate(() => window.__api.setNow({ work: 'panel' }));
   assert.deepEqual(await order(), ['screen', 'room', 'sliders']);
 }, { hash: '#learn/one', viewport: { width: 390, height: 844 } });
+
+test('new code never loses to an old saved copy: the version in index.html matches the files', () => {
+  assert.equal(stamped(), stamped(stamped()), 'stamping twice changes nothing');
+  assert.ok(readFileSync(new URL('../index.html', import.meta.url), 'utf8') === stamped(), 'run: node slitlamp/tests/stamp.mjs');
+});
+
+test('every script and style sheet is asked for by its version, and once', { skip: !chromium && 'Playwright not installed' }, async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 }, reducedMotion: 'reduce' });
+  const p = await ctx.newPage();
+  await p.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
+  const asked = [];
+  p.on('request', (r) => /\/slitlamp\/.*\.(js|css)(\?|$)/.test(r.url()) && asked.push(r.url()));
+  await p.goto(`${base}#learn/lens`);
+  await p.waitForSelector('.step');
+  for (const at of ['cases/case-1', 'cases', 'procedures', 'practice']) {
+    await p.evaluate((h) => { location.hash = h; }, at);
+    await p.waitForFunction(() => !/Loading/.test(document.getElementById('nowText').textContent));
+  }
+  await p.waitForTimeout(300);
+  assert.ok(asked.length > 20, `${asked.length} files`);
+  assert.deepEqual(asked.filter((u) => !/\?v=\w{8}$/.test(u)), []);
+  assert.equal(new Set(asked).size, asked.length, 'nothing twice');
+  await ctx.close();
+});

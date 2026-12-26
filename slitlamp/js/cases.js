@@ -1,4 +1,5 @@
 // The cases screen: a list named by complaint, and one case at a time. The rules for what counts are in case-core.js.
+import { whyMissed } from './coach.js';
 import { EYE, setEye, sag } from './optics.js';
 import { PARTS, PART_NAMES, STATUS, NEEDED, createCase, lookAt, statusOf, finish, nextCase, noteText } from './case-core.js';
 
@@ -9,7 +10,7 @@ const WIDE_PUPIL = 3.2; // mm radius, the same as the lens signs use (js/finding
 const STEPS = STAGES.length - 1; // the feedback isn't a step
 
 function addStyles() {
-  if ([...document.styleSheets].some((s) => s.href === CSS_URL) || document.querySelector(`link[href="${CSS_URL}"]`)) return;
+  if ([...document.styleSheets].some((s) => s.href?.split('?')[0] === CSS_URL) || document.querySelector('link[href*="css/cases.css"]')) return;
   const link = document.createElement('link');
   link.rel = 'stylesheet';
   link.href = CSS_URL;
@@ -34,7 +35,7 @@ const button = (label, onclick, cls = 'secondary', id = null) => el('button', { 
 export async function mount(root, api, id = null) {
   addStyles();
   root.classList.add('case-root');
-  const res = await fetch(DATA_URL);
+  const res = await fetch(DATA_URL, { cache: 'no-cache' });
   if (!res.ok) throw new Error(`cases.json: ${res.status}`);
   const data = await res.json();
   const item = id && data.cases.find((c) => c.id === id);
@@ -98,7 +99,7 @@ function openCase(root, api, data, item, { applyFindings, isVisible, howToSee, F
 
   function look() {
     if (!live || done()) return;
-    if (!run.look(api.get(), api.getFlags(), isVisible)) return;
+    if (!run.look(api.get(), api.getFlags(), isVisible, howToSee)) return;
     saveDraft();
     drawLooked();
   }
@@ -142,7 +143,8 @@ function openCase(root, api, data, item, { applyFindings, isVisible, howToSee, F
     const out = root.querySelector('#caseLooked');
     const { parts } = run.get();
     const left = PARTS.filter((p) => !parts.includes(p)).map((p) => PART_NAMES[p].toLowerCase());
-    if (out) out.textContent = `Parts looked at: ${parts.length} of ${PARTS.length}.${left.length ? ` Left: ${left.join(', ')}.` : ''}`;
+    const text = `Parts looked at: ${parts.length} of ${PARTS.length}.${left.length ? ` Left: ${left.join(', ')}.` : ''}`;
+    if (out && out.textContent !== text) out.textContent = text;
   }
 
   // ---- The parts of a case ----
@@ -268,8 +270,9 @@ function openCase(root, api, data, item, { applyFindings, isVisible, howToSee, F
     api.setNow({ text: nameOf(signId), hint: how.hint, feedback: '', actions: [{ label: 'Back to feedback', primary: true, onClick: () => { strip(); from.focus(); } }] });
     document.querySelector('.stage')?.scrollIntoView({ block: 'nearest' });
   }
-  function signList(ids) {
-    return el('ul', { class: 'list' }, ids.map((sign) => el('li', { class: 'item' }, el('span', { text: nameOf(sign) }), el('button', { type: 'button', class: 'secondary', text: 'Show me', 'aria-label': `Show me: ${nameOf(sign)}`, onclick: (e) => showMe(sign, e.currentTarget) }))));
+  /** `why` adds, under each name, what the closest look still lacked. */
+  function signList(ids, why) {
+    return el('ul', { class: 'list' }, ids.map((sign) => el('li', { class: 'item' }, el('span', { class: 'case-sign' }, nameOf(sign), why ? el('span', { class: 'case-why', text: why(sign) }) : ''), el('button', { type: 'button', class: 'secondary', text: 'Show me', 'aria-label': `Show me: ${nameOf(sign)}`, onclick: (e) => showMe(sign, e.currentTarget) }))));
   }
 
   function feedbackView() {
@@ -292,7 +295,7 @@ function openCase(root, api, data, item, { applyFindings, isVisible, howToSee, F
         : el('p', { text: 'There was no disease to find.' }),
       r.seen.length ? signList(r.seen) : '',
       r.missed.length ? el('h3', { text: 'What you missed' }) : '',
-      r.missed.length ? signList(r.missed) : '',
+      r.missed.length ? signList(r.missed, (sign) => whyMissed(s.near[sign])) : '',
       r.skipped.length ? el('p', { class: 'note', text: `Parts you did not look at: ${r.skipped.map((p) => PART_NAMES[p].toLowerCase()).join(', ')}.` }) : '',
       el('h3', { text: `Your exam note: ${r.noteRight} of ${PARTS.length} right` }),
       el('ul', { class: 'list' }, r.note.map((n) => el('li', { class: 'item case-answer' }, el('span', { class: 'case-answer-text' }, el('b', { text: `${PART_NAMES[n.part]}. ` }), labelOf(n.part, n.given), n.right ? '' : el('span', { class: 'case-fix', text: `Look for: ${labelOf(n.part, n.answer).toLowerCase()}.` })), right(n.right)))),
@@ -323,7 +326,7 @@ function openCase(root, api, data, item, { applyFindings, isVisible, howToSee, F
   }
 
   function again() {
-    run.put({ stage: 'history', parts: [], seen: [], dye: false, note: {}, dx: '', plan: '', reason: '' });
+    run.put({ stage: 'history', parts: [], seen: [], near: {}, dye: false, note: {}, dx: '', plan: '', reason: '' });
     live = false;
     putEye();
     live = true;
