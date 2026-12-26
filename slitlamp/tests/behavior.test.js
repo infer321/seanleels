@@ -478,3 +478,89 @@ page('the YAG aiming dots are drawn as soon as their step opens', async (h) => {
   });
   assert.ok(red > 40, `${red} red pixels`);
 });
+
+// ---- The coach: one line under the eye ----
+
+const coachLine = (p) => p.textContent('#coach');
+
+page('the coach says what is off and which way to move, once the control stops', async ({ p, drag }) => {
+  assert.ok(await p.isChecked('#coachSwitch'), 'on in a lesson');
+  assert.equal(await coachLine(p), 'You need a closer look. Turn the magnification up to 10×.');
+  await p.click('#showMe');
+  assert.equal(await coachLine(p), 'Step done. The light is too close to the microscope. Swing the light arm out a little.');
+  await drag('cAngle', [20, 10], false);
+  assert.match(await coachLine(p), /a little\.$/, 'still moving: it waits');
+  await drag('cAngle', [5]);
+  assert.equal(await coachLine(p), 'The light is too close to the microscope. Swing the light arm out.');
+  await drag('cAngle', [60]);
+  assert.equal(await coachLine(p), 'The light is too far to the side. Swing the light arm in a little.');
+  await drag('cMag', [4]);
+  assert.match(await coachLine(p), /in too close\. Turn the magnification down to 16×/, 'an earlier step that came undone goes first');
+});
+
+page('the coach follows a whole lesson, there and back, and hands over to the question', async ({ p, show, answer, set }) => {
+  await show(5);
+  assert.equal(await coachLine(p), 'Step done. Now answer the question.');
+  await set({ focus: 2 });
+  assert.equal(await coachLine(p), 'The cornea is blurry. Push the joystick in.');
+  await set({ focus: 0 });
+  await answer();
+  assert.equal(await coachLine(p), 'Step done. The light is too far to the side. Swing the light arm in.');
+  await set({ illumAngle: 0 });
+  assert.match(await coachLine(p), /too close to the microscope\. Swing the light arm out\./, 'now the way back');
+  await show(2);
+  assert.equal(await coachLine(p), 'Good. That was the last step.');
+  await p.click('#restart');
+  assert.match(await coachLine(p), /^You need a closer look/);
+});
+
+page('the coach stays off once turned off, and has its own switch in Free practice', async ({ p, set }) => {
+  await p.uncheck('#coachSwitch');
+  assert.ok(await p.isHidden('#coach'));
+  await p.reload();
+  await p.waitForSelector('.step');
+  assert.ok(!(await p.isChecked('#coachSwitch')) && (await p.isHidden('#coach')), 'remembered');
+  await p.evaluate(() => { location.hash = 'practice'; });
+  await p.waitForSelector('#practiceFinding');
+  assert.ok(!(await p.isChecked('#coachSwitch')), 'off at first in Free practice');
+  await p.check('#coachSwitch');
+  await set({ aimX: 4, focus: 0 });
+  assert.equal(await coachLine(p), 'You are too far right. Push the joystick left.');
+  await set({ aimX: 0 });
+  assert.equal(await coachLine(p), 'Centered, and the cornea is sharp.');
+  await p.selectOption('#practiceFinding', 'abrasion');
+  assert.equal(await coachLine(p), 'There is no dye in the eye. Add fluorescein.');
+  await p.click('#practiceShow');
+  assert.equal(await coachLine(p), 'Got it. It is in view.');
+  await p.evaluate(() => { location.hash = 'learn/optic-section'; });
+  await p.waitForSelector('.step');
+  assert.ok(!(await p.isChecked('#coachSwitch')), 'each place keeps its own');
+});
+
+page('there is no coach in a case, a procedure or a list', async ({ p }) => {
+  for (const at of ['cases/case-1', 'procedures/tonometry', 'learn']) {
+    await p.evaluate((h) => { location.hash = h; }, at);
+    await p.waitForFunction(() => !/Loading/.test(document.getElementById('nowText').textContent));
+    assert.ok((await p.isHidden('#coach')) && (await p.isHidden('#coachField')), at);
+  }
+});
+
+for (const width of [1440, 1280, 1000, 390]) {
+  page(`the coach moves nothing when it speaks (${width}px)`, async ({ p, set }) => {
+    await p.evaluate(() => { location.hash = 'practice'; });
+    await p.waitForSelector('#practiceFinding');
+    await p.check('#coachSwitch');
+    const seen = new Set();
+    const said = new Set();
+    for (const o of [{ focus: 0 }, { aimX: 5 }, { aimX: 0, focus: 0.7 }, { focus: -2.6, slitWidth: 0.1 }, { aimY: -1.5 }, { aimY: 0, brightness: 0.1 }]) {
+      await set(o);
+      said.add(await coachLine(p));
+      seen.add(await p.evaluate(() => {
+        const stage = document.querySelector('.stage').getBoundingClientRect();
+        return JSON.stringify(['#ocular', '.view-tools'].map((q) => Math.round(document.querySelector(q).getBoundingClientRect().top - stage.top)));
+      }));
+    }
+    assert.equal(said.size, 6);
+    assert.equal(seen.size, 1, [...seen].join(' '));
+  }, { viewport: { width, height: 860 } });
+}

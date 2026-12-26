@@ -1,4 +1,5 @@
 // The Learn screen: the list of lessons, or one lesson. The rules for passing a step are in lesson-core.js.
+import { advise } from './coach.js';
 import { ORDER, createProgress, failure, grade, isQuestion, nextUndone, sceneAt } from './lesson-core.js';
 
 export { failure };
@@ -6,7 +7,7 @@ export { failure };
 const cache = new Map();
 async function loadLesson(id) {
   if (!cache.has(id)) {
-    const res = await fetch(new URL(`../lessons/${id}.json`, import.meta.url));
+    const res = await fetch(new URL(`../lessons/${id}.json`, import.meta.url), { cache: 'no-cache' }); // never an old saved copy
     if (!res.ok) throw new Error(`Lesson ${id}: ${res.status}`);
     cache.set(id, await res.json());
   }
@@ -74,7 +75,7 @@ function showList(root, api, lessons, asked) {
 
 function showLesson(root, api, lesson, findings) {
   const { steps } = lesson;
-  const context = () => ({ flags: api.getFlags(), sees: (sign) => !!findings?.isVisible(sign, api.get(), api.getFlags()) });
+  const context = () => ({ flags: api.getFlags(), sees: (sign, state) => !!findings?.isVisible(sign, state, api.getFlags()) });
   const progress = createProgress(steps, context);
   const SHOW_ME = { label: 'Show me', onClick: showMe, primary: true, id: 'showMe' };
   const RESTART = { label: 'Restart', onClick: restart, id: 'restart' };
@@ -87,6 +88,7 @@ function showLesson(root, api, lesson, findings) {
   let shownScene = null;
   let ready = false;
   let saved = false;
+  let coachedAt = 0; // the step the coach last spoke about
 
   const count = el('p', { className: 'progress', id: 'progress' });
   const list = el('ol', { className: 'steps', id: 'steps' });
@@ -164,6 +166,7 @@ function showLesson(root, api, lesson, findings) {
     extra.mark?.(!!problem);
     feedback = problem || progress.answer(api.get()).say;
     render(api.get());
+    coach();
   }
 
   /** Judges the lamp as it stands. The lesson moves on only when a control has stopped. */
@@ -172,6 +175,20 @@ function showLesson(root, api, lesson, findings) {
     const say = progress.evaluate(api.get());
     if (say) feedback = say;
     render(api.get());
+    coach();
+  }
+
+  /** The line under the eye. Like the judging, it waits until a control has stopped. */
+  function coach() {
+    const cur = progress.current();
+    const good = cur > coachedAt ? 'Step done. ' : '';
+    coachedAt = cur;
+    const step = steps[cur];
+    if (!step) return api.setCoach('Good. That was the last step.');
+    const noDye = progress.solutionFlags().dye && !api.getFlags().dye;
+    const done = isQuestion(step) ? 'Now answer the question.' : '';
+    const say = noDye ? 'There is no dye in the eye. Put it in.' : advise(api.get(), progress.solution(), progress.passes, { place: progress.place(), done });
+    api.setCoach(say && good + say);
   }
 
   /** Puts the signs this step needs on the eye. */
@@ -260,7 +277,9 @@ function showLesson(root, api, lesson, findings) {
     api.reset();
     if (lesson.start) api.set(lesson.start);
     ready = true;
+    coachedAt = 0;
     render(api.get());
+    coach();
   }
 
   /** After a reload, or a look at something else: the same step, with the lamp as the steps before it left it. */
@@ -273,7 +292,9 @@ function showLesson(root, api, lesson, findings) {
     api.set(patch);
     feedback = 'You are back where you left off.';
     ready = true;
+    coachedAt = left.step;
     render(api.get());
+    coach();
   }
 
   function showMe() {

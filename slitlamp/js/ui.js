@@ -187,6 +187,20 @@ function bring(el) {
   if (top < Math.max(0, pinned) || top > innerHeight * 0.7) scrollBy(0, top - pinned - 16);
 }
 
+/** The coach's line under the eye. A screen gives its words, or null where there is no coach. Lessons start with it on, Free practice with it off. */
+let coachText = null;
+const coachOn = (place) => load('coach', {})[place] ?? place === 'learn';
+function setCoach(text) {
+  coachText = text;
+  const on = text !== null && coachOn(route.place);
+  $('coachField').hidden = text === null;
+  $('coachSwitch').checked = on;
+  $('coach').hidden = !on;
+  $('stage').classList.toggle('coached', on);
+  const say = on ? text : '';
+  if ($('coach').textContent !== say) $('coach').textContent = say;
+}
+
 function drawActions(actions) {
   const box = $('nowActions');
   const at = [...box.children].indexOf(document.activeElement);
@@ -234,6 +248,7 @@ function createApi(route, view) {
     onSettle: own(onSettle),
     subscribeFlags: own(subscribeFlags),
     setNow: (patch) => live && setNow(patch),
+    setCoach: (text) => live && setCoach(text),
     reveal: (node) => live && reveal(node),
     bring: (node) => live && bring(node),
     setTitle: (name) => live && setTitle(route, name),
@@ -296,6 +311,7 @@ async function show(route, view) {
   $('backLink').textContent = route.place === 'learn' ? 'All lessons' : `All ${PLACES[route.place].toLowerCase()}`;
   setTitle(route, name);
   setNow({ count: '', text: route.id ? 'Loading…' : CHOOSE[route.place], hint: '', feedback: '', actions: [], work: 'lamp' });
+  setCoach(null);
   root.scrollTop = 0;
   message('Loading…');
 
@@ -339,6 +355,7 @@ async function show(route, view) {
     session?.close();
     if (mine !== visit) return;
     restInstrument();
+    setCoach(null);
     setNow({ count: '', text: 'This screen did not load.', hint: 'The lamp still works.', feedback: '', actions: [], work: 'panel' });
     message('This part could not load. Check your connection, then try again. Your progress is safe.', {
       label: 'Try again',
@@ -408,6 +425,10 @@ bindControls();
 const view = bindView();
 const tour = createTour();
 let route = null;
+$('coachSwitch').addEventListener('change', (e) => {
+  save('coach', { ...load('coach', {}), [route.place]: e.target.checked });
+  setCoach(coachText);
+});
 const closeHelp = bindHelp(tour, () => show(route, view));
 
 // "Skip to" links must not change the address, which says which screen is open

@@ -57,24 +57,32 @@ function rangeText(key, r) {
   return `${r.min}${u} or more`;
 }
 
-/** Is the plane of focus on this part, where the lamp is aimed? The cornea and the lens front are judged by optics.inFocus. */
-export function focusOn(state, where) {
+/** The depths, in mm, where the plane of focus is on this part of the eye, where the lamp is aimed. */
+export function focusBand(state, where) {
   const off = Math.min(Math.hypot(state.aimX || 0, state.aimY || 0), EYE.irisRadius);
-  const f = focalDepth(state.focus);
-  const slack = dofHalf(MAG_STEPS[state.magIndex]) + 0.1;
-  if (where === 'chamber') {
-    const back = optics.corneaBackAt ? optics.corneaBackAt(off) : EYE.corneaThickness + sag(off, EYE.corneaRadiusBack);
-    return f > back + 0.3 && f < EYE.chamberDepth + sag(off, EYE.lensRadiusFront) - 0.1;
+  if (where === 'chamber') return { min: optics.corneaBackAt(off) + 0.3, max: EYE.chamberDepth + sag(off, EYE.lensRadiusFront) - 0.1 };
+  if (where === 'cornea' || where === 'lens') {
+    const depth = optics.depthOf(where, state);
+    const slack = dofHalf(MAG_STEPS[state.magIndex]) + optics.FOCUS_MARGIN;
+    return { min: depth - slack, max: depth + slack };
   }
-  const depth = where === 'iris' ? (optics.irisDepthAt ? optics.irisDepthAt(off) : EYE.irisDepth) : EYE.limbusDepth;
-  return Math.abs(f - depth) <= slack;
+  const depth = where === 'iris' ? optics.irisDepthAt(off) : EYE.limbusDepth;
+  const slack = dofHalf(MAG_STEPS[state.magIndex]) + 0.1;
+  return { min: depth - slack, max: depth + slack };
+}
+
+/** Is the plane of focus on the chamber, the iris or the white? The cornea and the lens front are judged by optics.inFocus. */
+export function focusOn(state, where) {
+  const { min, max } = focusBand(state, where);
+  const f = focalDepth(state.focus);
+  return where === 'chamber' ? f > min && f < max : f >= min && f <= max;
 }
 
 const PLACE_NAMES = { chamber: 'space between the cornea and the lens', iris: 'iris', white: 'white of the eye' };
 
 /**
  * Returns null if the state passes, or a sentence saying what is off.
- * `ctx` is what the controls don't hold: {flags, sees(id)}, where sees says whether a sign can be seen with the lamp as it is.
+ * `ctx` is what the controls don't hold: {flags, sees(id, state)}, where sees says whether a sign can be seen with the lamp set like that.
  */
 export function failure(check, state, ctx = {}) {
   for (const [key, r] of Object.entries(check)) {
@@ -89,7 +97,7 @@ export function failure(check, state, ctx = {}) {
       const temporal = ctx.flags?.eye === 'OS' ? -1 : 1;
       if (Math.sign(state.illumAngle) !== (r === 'temporal' ? temporal : -temporal)) return `The light is not coming from the ${r} side.`;
     } else if (key === 'sees') {
-      if (!ctx.sees?.(r)) return 'You cannot see the sign with the lamp set this way.';
+      if (!ctx.sees?.(r, state)) return 'You cannot see the sign with the lamp set this way.';
     } else {
       // The arm swings to either side. How far it is from the microscope is what matters
       const v = key === 'illumAngle' ? Math.abs(state[key]) : state[key];
@@ -137,6 +145,9 @@ export function createProgress(steps, context = () => ({})) {
   // The earlier steps that step i depends on: the ones it lists, or every setup step before it
   const needed = (i) =>
     steps.map((s, j) => j).filter((j) => j < i && (steps[i]?.requires ? steps[i].requires.includes(steps[j].id) : steps[j].setup));
+
+  // And the steps those depend on, in order: what the lamp has to be set to, not only what is checked
+  const leading = (i) => [...new Set(needed(i).flatMap((j) => [...leading(j), j]))].sort((a, b) => a - b);
 
   /** Earlier steps the current one depends on that have since been undone. */
   function broken(state) {
@@ -197,25 +208,38 @@ export function createProgress(steps, context = () => ({})) {
   /** Control values that meet the current step and the earlier ones it depends on. */
   function solution() {
     const i = current();
-    // Aim back at the pupil with no filter, so the lesson's targets show what they should
-    const patch = { aimX: 0, aimY: 0, filter: 0 };
+    // Aim back at the pupil in full white light, so the lesson's targets show what they should
+    const patch = { aimX: 0, aimY: 0, filter: 0, brightness: 1 };
     for (const k of steps[i].keep || []) delete patch[k]; // the aim is what this lesson is about, so leave it where it is
-    for (const j of needed(i)) Object.assign(patch, steps[j].target);
+    for (const j of leading(i)) Object.assign(patch, steps[j].target);
     Object.assign(patch, steps[i].target);
     if (steps[i].type === 'collapse') patch.illumAngle = sawCollapse ? 45 : 0;
     return patch;
   }
 
+  /** For the coach: would the current step pass with the lamp like this? And what it has to be sharp on. */
+  function passes(state) {
+    const step = steps[current()];
+    if (broken(state).length) return false;
+    if (step.type === 'collapse') return sawCollapse ? !fails(step.restore, state) : Math.abs(state.illumAngle) <= step.collapseMax;
+    return !step.check || !fails(step.check, state);
+  }
+  function place() {
+    const i = current();
+    const checks = [i, ...needed(i).reverse()].map((j) => steps[j].check).filter((c) => c?.inFocus || c?.focusOn);
+    return checks[0]?.inFocus || checks[0]?.focusOn || null;
+  }
+
   /** What else has to be true for the current step: {dye: true} once the dye is in. */
   function solutionFlags() {
     const i = current();
-    return Object.assign({}, ...needed(i).map((j) => steps[j].flags), steps[i].flags);
+    return Object.assign({}, ...leading(i).map((j) => steps[j].flags), steps[i].flags);
   }
 
   /** Goes back to where the learner left off: the first `n` steps are done. Returns the lamp settings and flags those steps left. */
   function resume(n) {
     done.fill(false).fill(true, 0, n);
-    const before = needed(n).map((j) => steps[j]);
+    const before = leading(n).map((j) => steps[j]);
     return { patch: Object.assign({}, ...before.map((s) => s.target)), flags: Object.assign({}, ...steps.slice(0, n).map((s) => s.flags)) };
   }
 
@@ -224,5 +248,5 @@ export function createProgress(steps, context = () => ({})) {
     sawCollapse = false;
   }
 
-  return { current, broken, evaluate, answer, solution, solutionFlags, resume, restart, isDone: (i) => done[i], sawCollapse: () => sawCollapse };
+  return { current, broken, passes, place, evaluate, answer, solution, solutionFlags, resume, restart, isDone: (i) => done[i], sawCollapse: () => sawCollapse };
 }

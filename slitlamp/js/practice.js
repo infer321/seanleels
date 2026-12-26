@@ -1,4 +1,5 @@
 // Free practice: either eye, dye or no dye, and any sign to look for.
+import { adviseHealthy, adviseSign } from './coach.js';
 import { FINDINGS, applyFindings, isVisible, howToSee } from './findings/index.js';
 
 const HEALTHY = '';
@@ -49,6 +50,7 @@ export function mount(root, api) {
 
   /** What the strip says: whether the sign can be seen right now. Judged when the controls stop. */
   function judge(feedback = '') {
+    api.setCoach(id ? adviseSign(id, api.get(), api.getFlags(), isVisible, howToSee(id)) : adviseHealthy(api.get()));
     if (!id) {
       api.setNow({ count: '', text: 'Move any part of the lamp. Pick a sign to look for when you are ready.', hint: '', feedback });
       return;

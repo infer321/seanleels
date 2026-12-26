@@ -67,7 +67,7 @@ export const DEFAULTS = { slitWidth: 1.0, slitHeight: 2, illumAngle: 30, focus: 
 const BASE_SCALE = 24; // px per mm at 10x for a 480px field (the view rescales to its real size)
 const DEFOCUS_GAIN = 2.4; // px of blur per mm out of focus at 10x, for a 480px field (UNSOURCED)
 const DOF_10X = 0.5; // total depth of field at 10x, in mm; it shrinks as magnification rises (UNSOURCED)
-const FOCUS_MARGIN = 0.1; // mm of softness that still counts as in focus, too little to see (UNSOURCED)
+export const FOCUS_MARGIN = 0.1; // mm of softness that still counts as in focus, too little to see (UNSOURCED)
 
 /** Magnification at a drum position. Between two steps (while the view is moving) it is evenly scaled between them. */
 export function magOf(state) {
@@ -194,7 +194,7 @@ export function blurAt(depth, state, fieldPx = 480) {
 }
 
 /** Depth of a structure where the lamp is aimed. Off center the cornea and lens curve away, so you have to push in to refocus. */
-function depthOf(where, state) {
+export function depthOf(where, state) {
   const off = aimOff(state);
   return where === 'cornea' ? EYE.corneaThickness / 2 + sag(off, EYE.corneaRadiusFront) : EYE.chamberDepth + sag(off, EYE.lensRadiusFront);
 }

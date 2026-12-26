@@ -18,11 +18,48 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=Newsreader:opsz,wght@6..72,400;6..72,500&amp;display=swap">
-  <link rel="stylesheet" href="tokens.css">
-  <link rel="stylesheet" href="app.css">
-  <link rel="stylesheet" href="css/lessons.css">
-  <link rel="stylesheet" href="css/cases.css">
-  <link rel="stylesheet" href="css/procedures.css">
+  <!-- The ?v= numbers make browsers fetch new code after a change. Written by tests/stamp.mjs -->
+  <script type="importmap">{ "imports": {
+  "./js/case-core.js": "./js/case-core.js?v=7ff7e12b",
+  "./js/cases.js": "./js/cases.js?v=7ff7e12b",
+  "./js/coach.js": "./js/coach.js?v=7ff7e12b",
+  "./js/dial.js": "./js/dial.js?v=7ff7e12b",
+  "./js/eye-texture.js": "./js/eye-texture.js?v=7ff7e12b",
+  "./js/findings/data.js": "./js/findings/data.js?v=7ff7e12b",
+  "./js/findings/index.js": "./js/findings/index.js?v=7ff7e12b",
+  "./js/findings/model.js": "./js/findings/model.js?v=7ff7e12b",
+  "./js/findings/painters.js": "./js/findings/painters.js?v=7ff7e12b",
+  "./js/findings/visibility.js": "./js/findings/visibility.js?v=7ff7e12b",
+  "./js/lamp.js": "./js/lamp.js?v=7ff7e12b",
+  "./js/lamp3d.js": "./js/lamp3d.js?v=7ff7e12b",
+  "./js/lesson-core.js": "./js/lesson-core.js?v=7ff7e12b",
+  "./js/lessons.js": "./js/lessons.js?v=7ff7e12b",
+  "./js/levers.js": "./js/levers.js?v=7ff7e12b",
+  "./js/motion.js": "./js/motion.js?v=7ff7e12b",
+  "./js/optics.js": "./js/optics.js?v=7ff7e12b",
+  "./js/practice.js": "./js/practice.js?v=7ff7e12b",
+  "./js/procedures/data.js": "./js/procedures/data.js?v=7ff7e12b",
+  "./js/procedures/dom.js": "./js/procedures/dom.js?v=7ff7e12b",
+  "./js/procedures/foreign-body-view.js": "./js/procedures/foreign-body-view.js?v=7ff7e12b",
+  "./js/procedures/foreign-body.js": "./js/procedures/foreign-body.js?v=7ff7e12b",
+  "./js/procedures/index.js": "./js/procedures/index.js?v=7ff7e12b",
+  "./js/procedures/tonometry-view.js": "./js/procedures/tonometry-view.js?v=7ff7e12b",
+  "./js/procedures/tonometry.js": "./js/procedures/tonometry.js?v=7ff7e12b",
+  "./js/procedures/yag-view.js": "./js/procedures/yag-view.js?v=7ff7e12b",
+  "./js/procedures/yag.js": "./js/procedures/yag.js?v=7ff7e12b",
+  "./js/router.js": "./js/router.js?v=7ff7e12b",
+  "./js/state.js": "./js/state.js?v=7ff7e12b",
+  "./js/store.js": "./js/store.js?v=7ff7e12b",
+  "./js/tour.js": "./js/tour.js?v=7ff7e12b",
+  "./js/ui.js": "./js/ui.js?v=7ff7e12b",
+  "./js/view2d.js": "./js/view2d.js?v=7ff7e12b",
+  "./vendor/three.min.js": "./vendor/three.min.js?v=7ff7e12b"
+} }</script>
+  <link rel="stylesheet" href="tokens.css?v=7ff7e12b">
+  <link rel="stylesheet" href="app.css?v=7ff7e12b">
+  <link rel="stylesheet" href="css/lessons.css?v=7ff7e12b">
+  <link rel="stylesheet" href="css/cases.css?v=7ff7e12b">
+  <link rel="stylesheet" href="css/procedures.css?v=7ff7e12b">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to the simulator</a>
@@ -86,15 +123,17 @@
 
     <p class="print-only print-title" id="printTitle" aria-hidden="true"></p>
     <div class="sim">
-      <section class="stage panel" aria-labelledby="viewHeading">
+      <section class="stage panel" id="stage" aria-labelledby="viewHeading">
         <h2 id="viewHeading" class="vh">View through the oculars</h2>
         <div class="eyepiece">
           <canvas id="ocular" role="img" aria-label="View through the oculars" aria-describedby="viewCaption"></canvas>
         </div>
+        <p class="coach" id="coach" role="status" hidden></p>
         <p class="caption" id="viewCaption">View through the oculars</p>
         <div class="view-tools">
           <span class="eye-name" id="eyeName">Right eye</span>
           <button type="button" class="quietbtn" id="keyBtn" aria-pressed="false">Show anatomy key</button>
+          <label class="coach-field" id="coachField" hidden><input type="checkbox" role="switch" id="coachSwitch"> Coach</label>
         </div>
         <p class="note" id="keyNote" hidden>At routine magnification you see two bright surfaces with grey stroma between. The thin layers (epithelium, Bowman layer, Descemet membrane, endothelium) are mostly not seen one by one.</p>
         <p class="note" id="markerNote" hidden>Letters A, B and C mark parts of the section for the naming step.</p>
@@ -249,13 +288,13 @@
   <p class="note">Content last updated Dec 2026.</p>
   <button type="button" class="secondary" id="clearBtn">Clear my progress</button>
   <div class="confirm" id="clearAsk" hidden>
-    <p>Clear finished lessons, cases, procedures and your eye choice? This can't be undone.</p>
+    <p>Clear finished lessons, cases, procedures, and your eye and coach choices? This can't be undone.</p>
     <button type="button" class="secondary" id="clearNo">Keep it</button>
     <button type="button" class="danger" id="clearYes">Clear it</button>
   </div>
   <p class="note" id="clearDone" role="status"></p>
 </dialog>
 
-<script type="module" src="js/ui.js"></script>
+<script type="module" src="js/ui.js?v=7ff7e12b"></script>
 </body>
 </html>
