@@ -75,6 +75,7 @@ export function stage(root, names, api) {
         api?.bring?.(bar);
       }
       first = false;
+      api?.view?.redraw?.(); // what a step draws on the eye shows at once, not at the next move
     },
   };
 }

@@ -16,15 +16,8 @@ export const setPainter = (fn) => { painter = fn; };
 let overlay = null;
 export const setOverlay = (fn) => { overlay = fn; };
 
-let filterOK = null;
-function supportsFilter(ctx) {
-  if (filterOK === null) {
-    ctx.filter = 'blur(1px)';
-    filterOK = ctx.filter === 'blur(1px)';
-    ctx.filter = 'none';
-  }
-  return filterOK;
-}
+// Safari has no canvas filter. Setting it there still reads back, so ask whether the property exists at all
+const supportsFilter = () => 'filter' in CanvasRenderingContext2D.prototype;
 
 // The lit iris and sclera are put together here, so the filter can tint them before they join the eye
 const surface = document.createElement('canvas');
@@ -40,7 +33,7 @@ function drawBlurred(ctx, layer, size, blur) {
   const src = layer.c;
   if (blur < 0.3) {
     ctx.drawImage(src, 0, 0, size, size);
-  } else if (supportsFilter(ctx)) {
+  } else if (supportsFilter()) {
     // Blur at the layer's own size, then enlarge: far fewer pixels to blur
     tmp.width = src.width;
     tmp.height = src.height;

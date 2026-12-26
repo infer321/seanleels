@@ -329,7 +329,8 @@ async function show(route, view) {
       setTitle(list);
       return;
     }
-    const heading = box.querySelector('h1, h2, h3');
+    // A heading still hidden ("Lesson complete") is not the name of the screen
+    const heading = [...box.querySelectorAll('h1, h2, h3')].find((el) => !el.closest('[hidden]'));
     if (route.id && $('screenTitle').textContent === name && heading) setTitle(route, heading.textContent.trim());
     // The strip already shows the title, so the same words in the panel are for screen readers only
     heading?.classList.toggle('same-title', heading.textContent.trim() === $('screenTitle').textContent);
