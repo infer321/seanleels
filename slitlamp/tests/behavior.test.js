@@ -432,3 +432,49 @@ page('one main button at a time, counting the strip and the panel together', asy
     assert.equal(await count(), 1, hash);
   }
 });
+
+// Safari has no canvas filter. Taking the property away imitates it
+page('without canvas filters (Safari), an eye out of focus still looks blurred', async (h) => {
+  // How much neighboring pixels differ across the middle of the view: high when sharp
+  const detail = () => h.p.evaluate(() => {
+    const c = document.getElementById('ocular');
+    const [w, rows] = [c.width, Math.floor(c.height * 0.4)];
+    const px = c.getContext('2d').getImageData(0, c.height * 0.3, w, rows).data;
+    let sum = 0;
+    for (let y = 0; y < rows; y++) for (let x = 1; x < w; x++) sum += Math.abs(px[(y * w + x) * 4] - px[(y * w + x - 1) * 4]);
+    return sum / (rows * (w - 1));
+  });
+  const outOfFocus = { slitWidth: 4, slitHeight: 8, illumAngle: 45, focus: 5, magIndex: 2 };
+  await h.set(outOfFocus);
+  const filtered = await detail();
+  await h.p.addInitScript(() => { delete CanvasRenderingContext2D.prototype.filter; });
+  await h.p.reload();
+  await h.p.waitForSelector('#showMe');
+  await h.set(outOfFocus);
+  const fallback = await detail();
+  assert.ok(fallback < filtered * 1.6, `with filters ${filtered.toFixed(2)}, without ${fallback.toFixed(2)}`);
+});
+
+page('a lesson opens under its own name, not "Lesson complete"', async (h) => {
+  await h.p.goto(h.p.url().replace(/#.*/, '#learn/cells-and-flare'));
+  await h.p.waitForSelector('#showMe');
+  await h.p.waitForTimeout(300);
+  assert.doesNotMatch(await h.p.textContent('#screenTitle'), /complete/i);
+  assert.doesNotMatch(await h.p.title(), /complete/i);
+});
+
+page('the YAG aiming dots are drawn as soon as their step opens', async (h) => {
+  await h.p.goto(h.p.url().replace(/#.*/, '#procedures/yag-capsulotomy'));
+  await h.p.waitForSelector('.proc-body input[type="checkbox"]');
+  for (const box of await h.p.locator('.proc-body input[type="checkbox"]').all()) await box.check();
+  await h.p.click('text=Next: aim and set');
+  await h.p.waitForTimeout(500);
+  const red = await h.p.evaluate(() => {
+    const c = document.getElementById('ocular');
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let n = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] < 90 && d[i + 2] < 90) n++;
+    return n;
+  });
+  assert.ok(red > 40, `${red} red pixels`);
+});
