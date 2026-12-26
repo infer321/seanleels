@@ -400,10 +400,11 @@ page('brightness, dye and the other eye show in the view', async (h) => {
         for (let i = 0; i < d.length; i += 4) for (let n = 0; n < 3; n++) t[n] += d[i + n] / (d.length / 4);
         return t;
       };
-      return { mid: mean(0.4, 0.4, 0.1, 0.2), corners: [mean(0.1, 0.45, 0.06, 0.08), mean(0.84, 0.45, 0.06, 0.08)] };
+      return { mid: mean(0.4, 0.4, 0.1, 0.2), iris: mean(0.62, 0.4, 0.05, 0.2), corners: [mean(0.1, 0.45, 0.06, 0.08), mean(0.84, 0.45, 0.06, 0.08)] };
     }, [state, flags]);
   const [full, half, low] = [await look({}), await look({ brightness: 0.5 }), await look({ brightness: 0.1 })];
-  assert.ok(full.mid[1] > half.mid[1] + 10 && half.mid[1] > low.mid[1] + 10, `${full.mid} / ${half.mid} / ${low.mid}`);
+  // On the iris, because the clear pupil is meant to stay dark in a wide beam
+  assert.ok(full.iris[1] > half.iris[1] + 10 && half.iris[1] > low.iris[1] + 10, `${full.iris} / ${half.iris} / ${low.iris}`);
   const [dry, wet] = [await look({ filter: 3 }), await look({ filter: 3 }, { dye: true })];
   assert.ok(wet.mid[1] / wet.mid[2] > (dry.mid[1] / dry.mid[2]) * 1.3, `greener: ${dry.mid} to ${wet.mid}`);
   // The pink corner is on the side of the nose: the viewer's right for a right eye
