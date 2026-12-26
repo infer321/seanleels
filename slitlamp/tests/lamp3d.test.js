@@ -87,6 +87,7 @@ for (const [lever, dx, dy, key, sign] of [
   ['filter', 90, 0, 'filter', 1],
   ['twist', 0, -50, 'aimY', 1],
   ['twist', 0, 50, 'aimY', -1],
+  ['twist', 50, 0, 'aimY', 1],
   ['brightness', 0, 60, 'brightness', -1],
   ['brightness', -60, 0, 'brightness', -1],
 ]) {
@@ -216,7 +217,10 @@ page('a lesson opens the dial its step needs', async (h) => {
   await h.p.locator('.dial-keys button').last().click();
   await h.p.waitForTimeout(500);
   assert.equal(await h.p.textContent('.dial-name'), 'Magnification', 'not under the hand');
-  await h.p.waitForTimeout(1200);
+  await h.p.waitForTimeout(1500);
+  assert.equal(await h.p.textContent('.dial-name'), 'Magnification', 'nor under a mouse that rests on it');
+  await h.p.mouse.move(5, 5);
+  await h.p.waitForTimeout(100);
   assert.equal(await h.p.textContent('.dial-name'), 'Light arm');
 }, { at: '#learn/optic-section' });
 

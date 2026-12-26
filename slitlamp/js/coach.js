@@ -65,6 +65,12 @@ function focusFirst(keys, state, goal) {
   return blurry ? keys.filter((k) => k !== 'focus').flatMap((k) => (k === 'magIndex' ? ['focus', k] : [k])) : keys;
 }
 
+/** The part of the lamp that each control is worked with (see levers.js), so the lit part and the dial can match what the coach says. */
+export const PART = {
+  brightness: 'brightness', filter: 'filter', aimX: 'joystick', aimY: 'twist', magIndex: 'mag',
+  illumAngle: 'angle', slitWidth: 'width', slitHeight: 'height', focus: 'joystick',
+};
+
 const SHARP = { cornea: 'cornea', lens: 'front of the lens', lensBack: 'back of the lens', iris: 'iris', white: 'white of the eye' };
 const filterName = (v) => (v === 0 ? 'open' : FILTERS[v].name.toLowerCase());
 
@@ -76,7 +82,7 @@ export function line(change, state, place = null) {
     case 'brightness': return up ? `The light is too dim. Turn the brightness up${little}.` : `The light is too bright. Turn the brightness down${little}.`;
     case 'filter': return `This needs a different light. Turn the filter to ${filterName(to)}.`;
     case 'aimX': return up ? `You are too far left. Push the joystick right${little}.` : `You are too far right. Push the joystick left${little}.`;
-    case 'aimY': return up ? `You are too low. Turn the height ring up${little}.` : `You are too high. Turn the height ring down${little}.`;
+    case 'aimY': return up ? `You are too low. Turn the joystick ring up${little}.` : `You are too high. Turn the joystick ring down${little}.`;
     case 'magIndex': return up ? `You need a closer look. Turn the magnification up to ${MAG_STEPS[to]}×.` : `You are in too close. Turn the magnification down to ${MAG_STEPS[to]}×.`;
     case 'illumAngle':
       if (state.illumAngle * to < 0) return `The light is on the wrong side. Swing the light arm to your ${to > 0 ? 'left' : 'right'}.`;

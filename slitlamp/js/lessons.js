@@ -1,5 +1,5 @@
 // The Learn screen: the list of lessons, or one lesson. The rules for passing a step are in lesson-core.js.
-import { advise } from './coach.js';
+import { PART, changes, line } from './coach.js';
 import { ORDER, createProgress, failure, grade, isQuestion, nextUndone, sceneAt } from './lesson-core.js';
 
 export { failure };
@@ -89,6 +89,7 @@ function showLesson(root, api, lesson, findings) {
   let ready = false;
   let saved = false;
   let coachedAt = 0; // the step the coach last spoke about
+  let fixes = null; // what the lamp still needs for this step, the first thing first (see coach.js). Null when there is no telling
 
   const count = el('p', { className: 'progress', id: 'progress' });
   const list = el('ol', { className: 'steps', id: 'steps' });
@@ -165,17 +166,34 @@ function showLesson(root, api, lesson, findings) {
     const problem = grade(step, extra.given());
     extra.mark?.(!!problem);
     feedback = problem || progress.answer(api.get()).say;
-    render(api.get());
-    coach();
+    update();
   }
 
   /** Judges the lamp as it stands. The lesson moves on only when a control has stopped. */
   function judge() {
     if (!ready) return;
     const say = progress.evaluate(api.get());
-    if (say) feedback = say;
+    // "Good" is old news once an earlier step has come undone
+    if (say || progress.broken(api.get()).length) feedback = say;
+    update();
+  }
+
+  /** After a control has stopped: works out the first thing to fix, once. The strip, the lit part, its dial and the coach all go by it. */
+  function update() {
+    dress(progress.current()); // the signs of a new step decide what it needs
+    const step = steps[progress.current()];
+    fixes = step ? changes(api.get(), progress.solution(), progress.passes, progress.place()) : null;
     render(api.get());
     coach();
+  }
+
+  /** The earlier step to put back first, if one has come undone: the one the first fix belongs to. */
+  function toPutBack(undone) {
+    if (!undone.size) return null;
+    const key = fixes?.[0]?.key;
+    const has = (check) => key in check || (key === 'focus' && (check.inFocus || check.focusOn || check.sees));
+    const at = [...undone.keys()];
+    return at.find((i) => key && has(steps[i].check)) ?? (key && has(steps[progress.current()].check || {}) ? null : at[0]);
   }
 
   /** The line under the eye. Like the judging, it waits until a control has stopped. */
@@ -187,7 +205,7 @@ function showLesson(root, api, lesson, findings) {
     if (!step) return api.setCoach('Good. That was the last step.');
     const noDye = progress.solutionFlags().dye && !api.getFlags().dye;
     const done = isQuestion(step) ? 'Now answer the question.' : '';
-    const say = noDye ? 'There is no dye in the eye. Put it in.' : advise(api.get(), progress.solution(), progress.passes, { place: progress.place(), done });
+    const say = noDye ? 'There is no dye in the eye. Put it in.' : !fixes ? '' : fixes.length ? line(fixes[0], api.get(), progress.place()) : done;
     api.setCoach(say && good + say);
   }
 
@@ -238,13 +256,16 @@ function showLesson(root, api, lesson, findings) {
     const step = steps[cur];
     const markers = step?.type === 'quiz';
     figure?.querySelector('.lesson-labels').toggleAttribute('hidden', markers); // naming the parts is a test
-    const control = step?.control || null;
+    // The part the coach is talking about. The step's own part when the coach has nothing to say
+    const control = (step && (fixes?.length ? PART[fixes[0].key] : step.control)) || null;
+    const back = step ? toPutBack(undone) : null;
+    const hint = step?.type === 'choice' ? 'Pick your answer in the list of steps.' : step && items[cur].note.textContent;
     const flags = api.getFlags();
     if (flags.markers !== markers || flags.control !== control) api.setFlags({ markers, control });
     api.setNow({
       count: finished ? '' : `Step ${cur + 1} of ${steps.length}:`,
-      text: finished ? 'Go on, or try the ideas below the steps.' : step.text,
-      hint: finished ? '' : step.type === 'choice' ? 'Pick your answer in the list of steps.' : items[cur].note.textContent,
+      text: finished ? 'Go on, or try the ideas below the steps.' : back !== null ? `Put step ${back + 1} back first. ${steps[back].text}` : step.text,
+      hint: finished || back !== null || feedback.includes(hint) ? '' : hint, // never the same words twice
       feedback,
       actions: finished ? [{ label: nextLabel, onClick: () => { location.hash = nextHref; }, primary: true, id: 'goNext' }, RESTART] : actionsFor(step, cur),
     });
@@ -278,8 +299,7 @@ function showLesson(root, api, lesson, findings) {
     if (lesson.start) api.set(lesson.start);
     ready = true;
     coachedAt = 0;
-    render(api.get());
-    coach();
+    update();
   }
 
   /** After a reload, or a look at something else: the same step, with the lamp as the steps before it left it. */
@@ -293,8 +313,7 @@ function showLesson(root, api, lesson, findings) {
     feedback = 'You are back where you left off.';
     ready = true;
     coachedAt = left.step;
-    render(api.get());
-    coach();
+    update();
   }
 
   function showMe() {

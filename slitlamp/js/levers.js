@@ -39,7 +39,7 @@ const LEVERS = [
       return { focus: snap('focus', s.focus - (forward / PX) * FOCUS_SPAN), aimX: snap('aimX', s.aimX + (right / PX) * range('aimX')) };
     },
   },
-  { name: 'twist', label: 'Height ring', key: 'aimY', keys: 0.1, move: (s, dx, dy) => ({ aimY: snap('aimY', s.aimY - (dy / PX) * range('aimY')) }) },
+  { name: 'twist', label: 'Joystick ring', key: 'aimY', keys: 0.1, move: (s, dx, dy) => ({ aimY: snap('aimY', s.aimY + ((dx - dy) / PX) * range('aimY')) }) },
   {
     name: 'brightness', label: 'Brightness', key: 'brightness', keys: 0.05, text: (v) => `${Math.round(v * 100)}%`,
     move: (s, dx, dy) => ({ brightness: snap('brightness', s.brightness + ((dx - dy) / PX) * range('brightness')) }),
@@ -144,6 +144,7 @@ export async function createLevers({ getText }) {
     outline();
   }
   function close() {
+    over = false;
     dial.close();
     outline();
   }
@@ -163,8 +164,17 @@ export async function createLevers({ getText }) {
   let worked = -Infinity; // when a part or the dial was last worked
   const PAUSE = 1200;
   box.addEventListener('pointerup', () => { worked = performance.now(); });
+  // Nor under a mouse that rests on it: the next click would work a different part
+  let over = false;
+  box.addEventListener('pointerenter', (e) => { over = e.pointerType === 'mouse'; });
+  box.addEventListener('pointerleave', () => {
+    if (!over) return;
+    over = false;
+    if (asked && dial.lever() !== byName[asked]) { clearTimeout(swap); follow(); }
+  });
   const follow = () => {
     const wait = scene.querySelector('.is-held') ? PAUSE : dial.lever() ? worked + PAUSE - performance.now() : 0;
+    if (over && dial.lever()) return; // it goes on when the mouse leaves
     if (wait > 0) swap = setTimeout(follow, wait);
     else if (asked) open(byName[asked]);
   };
