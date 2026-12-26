@@ -104,7 +104,7 @@ const list = [
     id: 'psc', name: 'Posterior subcapsular cataract', site: 'lens',
     description: 'A grainy patch lies near the center, just inside the back of the lens. It shows well against light bounced back from the retina.',
     sources: [S.cataract, S.moranCataract, S.iowaCataract],
-    unsourced: ['The size drawn here.', 'The angle at which the glow appears.', 'Real eyes need the focus pushed further back than the front of the lens. This model does not ask for that.'],
+    unsourced: ['The size drawn here.', 'The angle at which the glow appears.'],
   },
   {
     id: 'pterygium', name: 'Pterygium', site: 'conjunctiva',

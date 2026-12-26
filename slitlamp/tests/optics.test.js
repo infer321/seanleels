@@ -40,6 +40,9 @@ test('the joystick moves the plane of focus through the eye', () => {
   assert.ok(blurAt(EYE.corneaThickness / 2, lensSharp) > 5, 'and the other way round');
   assert.equal(focusPlace(corneaSharp), 'cornea in focus');
   assert.equal(focusPlace(lensSharp), 'lens front in focus');
+  assert.equal(focusPlace({ ...lensSharp, focus: -5 }), 'focused inside the lens');
+  assert.equal(focusPlace({ ...lensSharp, focus: -7.3 }), 'lens back in focus');
+  assert.equal(focusPlace({ ...lensSharp, focus: -8 }), 'focused behind the lens');
 });
 
 test('beam width scales linearly', () => {

@@ -4,7 +4,7 @@
   "purpose": "Focus deeper and tell where a cataract sits.",
   "minutes": 5,
   "updated": "Dec 2026",
-  "intro": "The lens sits behind the pupil, about 3.6 mm behind the front of the cornea. A thin beam cuts through it in layers: capsule, cortex, then nucleus. On a real patient, examine the lens after the pupil is dilated.",
+  "intro": "The lens sits behind the pupil, about 3.6 mm behind the front of the cornea, and is about 4 mm thick. A thin beam cuts through it in layers: capsule, cortex, then nucleus. On a real patient, examine the lens after the pupil is dilated.",
   "introSrc": [
     0,
     1,
@@ -137,7 +137,7 @@
       "id": "retro",
       "control": "angle",
       "text": "Another new eye. Bring the light almost in line with the microscope to get a red glow.",
-      "hint": "Set the arm to 2° to 4°. Make the beam 2 mm tall and under 1 mm wide. Aim just beside the middle of the pupil and focus on the lens.",
+      "hint": "Set the arm to 2° to 4°. Make the beam 2 mm tall and under 1 mm wide. Aim just beside the middle of the pupil. Then push in until the back of the lens is sharp.",
       "done": "There. A dark patch against the red glow. This is retroillumination.",
       "scene": [
         {
@@ -154,7 +154,7 @@
         "illumAngle": 2,
         "slitWidth": 0.6,
         "slitHeight": 2,
-        "focus": -3.5,
+        "focus": -7.1,
         "aimX": 1.6
       },
       "requires": [
@@ -169,7 +169,7 @@
     {
       "id": "where",
       "type": "choice",
-      "text": "The patch is at the very back of the lens. What kind of cataract is this?",
+      "text": "You had to push in to the very back of the lens to make the patch sharp. What kind of cataract is this?",
       "hint": "It sits under the back capsule.",
       "done": "Right. Red glow shows this type and cortical cataract well. It shows an opacity only as a shadow, so use the thin beam to judge its depth.",
       "requires": [
@@ -201,7 +201,7 @@
     }
   ],
   "next": [
-    "Pull back slowly from the lens to the cornea. Watch each layer sharpen in turn.",
+    "Pull back slowly from the back of the lens to the cornea. Watch each layer sharpen in turn.",
     "In Free practice, look at a cortical cataract with the thin beam and with the red glow."
   ],
   "unsourced": [

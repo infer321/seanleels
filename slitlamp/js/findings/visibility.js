@@ -1,6 +1,6 @@
 // Can the learner really see this sign with the lamp set like this? And how should the lamp be set? Pure functions.
-import { EYE, MAG_STEPS, magOf, focalDepth, dofHalf, beamCenter, fieldOfView, sag, clamp } from '../optics.js';
-import { paramsOf, eyePatch, nasalSide, hyphemaHeight, corneaFront, corneaBack, redReflex, RETRO_ANGLE, LENS_THICKNESS, DILATED } from './model.js';
+import { EYE, MAG_STEPS, magOf, focalDepth, dofHalf, beamCenter, fieldOfView, sag, clamp, lensBackAt } from '../optics.js';
+import { paramsOf, eyePatch, nasalSide, hyphemaHeight, corneaFront, corneaBack, redReflex, RETRO_ANGLE, DILATED } from './model.js';
 
 const FOCUS_MARGIN = 0.1; // the same softness optics.inFocus lets through
 const WHITE = (state) => Math.round(state.filter) <= 1; // open or grey
@@ -29,6 +29,18 @@ const cornealSign = (state, p, r, slack = 0) => {
 const lensAt = (state, eye) => {
   const at = Math.hypot(state.aimX || 0, state.aimY || 0);
   return at <= eye.pupilRadius && sharp(state, eye.chamberDepth + sag(at, EYE.lensRadiusFront));
+};
+
+/** Is the focus anywhere from the front of the lens to `depth`? The center of the lens is thick, so any of it will do. */
+const lensDownTo = (state, eye, depth) => {
+  const f = focalDepth(state.focus);
+  return Math.hypot(state.aimX || 0, state.aimY || 0) <= eye.pupilRadius && f > eye.chamberDepth && f <= depth + 1e-9;
+};
+
+/** Is the back of the lens sharp where the lamp is aimed? It is 4 mm behind the front, so one focus never shows both. */
+const lensBack = (state, eye) => {
+  const at = Math.hypot(state.aimX || 0, state.aimY || 0);
+  return at <= eye.pupilRadius && sharp(state, lensBackAt(at));
 };
 
 // A chamber sign needs a short, narrow beam from the side. AAO: 45 to 60 degrees at 16x to 20x. SUN: 1 mm by 1 mm. The room allowed around that is UNSOURCED.
@@ -66,10 +78,10 @@ const CHECKS = {
       && sharp(s, corneaFront(at) + EYE.corneaThickness / 2, 0.4);
   },
   nuclear: (s, p, flags, eye) => {
-    const depth = eye.chamberDepth + LENS_THICKNESS / 2;
+    const depth = eye.chamberDepth + EYE.lensThickness / 2;
     const angle = Math.abs(s.illumAngle);
     return p.grade > 0 && Math.round(s.filter) === 0 && bright(s, 0.4) && magOf(s) >= 9.5 && angle >= 15 && angle <= 50 && s.slitWidth <= 1.5
-      && lensAt(s, eye) && lit(s, { x: 0, y: 0, r: 2, depth }) && Math.abs(beamCenter(depth, s)) < eye.pupilRadius;
+      && (lensAt(s, eye) || lensDownTo(s, eye, depth)) && lit(s, { x: 0, y: 0, r: 2, depth }) && Math.abs(beamCenter(depth, s)) < eye.pupilRadius;
   },
   cortical: (s, p, flags, eye) => {
     if (!WHITE(s) || magOf(s) < 9.5 || !lensAt(s, eye)) return false;
@@ -79,9 +91,9 @@ const CHECKS = {
     return bright(s, 0.4) && at > 1.7 && at < eye.pupilRadius + 1;
   },
   psc: (s, p, flags, eye) => {
-    if (!WHITE(s) || magOf(s) < 9.5 || !lensAt(s, eye)) return false;
+    if (!WHITE(s) || magOf(s) < 9.5 || !lensBack(s, eye)) return false;
     if (redReflex(s, eye.pupilRadius) > 0.4 && bright(s, 0.4)) return true;
-    return bright(s, 0.6) && lit(s, { x: 0, y: 0, r: p.size / 2, depth: eye.chamberDepth + LENS_THICKNESS - 0.3 });
+    return bright(s, 0.6) && lit(s, { x: 0, y: 0, r: p.size / 2, depth: lensBackAt(0) - 0.1 });
   },
   pterygium: (s, p, flags) => {
     const x = nasalSide(flags) * (EYE.irisRadius - p.size * 0.3);
@@ -165,8 +177,8 @@ const HOW = {
     setup: { slitWidth: 0.8, slitHeight: 2, illumAngle: 2, aimX: 0.9, focus: focusOn(3.6 + sag(0.9, EYE.lensRadiusFront)) },
   }),
   psc: (p) => ({
-    hint: 'Bring the light almost straight on. Move it just beside the center and focus on the lens. Look for a dark, grainy patch in the red glow.',
-    setup: { slitWidth: 0.6, slitHeight: 2, illumAngle: 2, aimX: Math.min(DILATED - 1, p.size / 2 + 0.6), focus: focusOn(3.6 + 0.17) },
+    hint: 'Bring the light almost straight on. Move it just beside the center and push in until the back of the lens is sharp. Look for a dark, grainy patch in the red glow.',
+    setup: { slitWidth: 0.6, slitHeight: 2, illumAngle: 2, aimX: Math.min(DILATED - 1, p.size / 2 + 0.6), focus: focusOn(lensBackAt(Math.min(DILATED - 1, p.size / 2 + 0.6))) },
   }),
   pterygium: (p, side) => ({
     hint: 'Use a wide beam at low magnification. Aim at the nasal limbus and focus on the surface.',

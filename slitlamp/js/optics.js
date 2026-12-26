@@ -20,6 +20,8 @@ export const EYE = {
   corneaRadiusBack: 6.5, // mm at the center [1], [2]; corneaBackAt flattens it toward the limbus
   chamberDepth: 3.6, // mm, corneal apex to lens front: 0.55 + 3.05 in [1], 3.6 in [4]
   lensRadiusFront: 10.2, // mm [1]
+  lensThickness: 4, // mm, front to back in the middle [1]
+  lensRadiusBack: 6, // mm; the back of the lens bulges away from the examiner [1]
   irisDepth: 3.8, // mm behind the corneal apex: the pupil margin rests on the lens front (chamberDepth plus the lens curve at the pupil edge)
   pupilRadius: 2.0, // mm (UNSOURCED)
   irisRadius: 5.85, // mm, to the limbus: half of 11.71 mm white-to-white [2]
@@ -40,7 +42,7 @@ export const LIMITS = {
   slitWidth: { min: 0.05, max: 8, step: 0.01 }, // max from [3]
   slitHeight: { min: 1, max: 8, step: 0.5 }, // range from [3]
   illumAngle: { min: -60, max: 60, step: 1 }, // positive: light from the viewer's left; negative: from the right. Many lamps go further: the BM 900 manual gives 90 each way
-  focus: { min: -5, max: 5, step: 0.1 },
+  focus: { min: -8, max: 5, step: 0.1 }, // far enough in to reach the back of the lens, 7.6 mm behind the cornea
   magIndex: { min: 0, max: MAG_STEPS.length - 1, step: 1 },
   aimX: { min: -6, max: 6, step: 0.1 }, // mm the joystick has moved the lamp to the examiner's right of the pupil center
   aimY: { min: -6, max: 6, step: 0.1 }, // mm above the pupil center
@@ -196,8 +198,15 @@ export function blurAt(depth, state, fieldPx = 480) {
 /** Depth of a structure where the lamp is aimed. Off center the cornea and lens curve away, so you have to push in to refocus. */
 export function depthOf(where, state) {
   const off = aimOff(state);
+  if (where === 'lensBack') return lensBackAt(off);
   return where === 'cornea' ? EYE.corneaThickness / 2 + sag(off, EYE.corneaRadiusFront) : EYE.chamberDepth + sag(off, EYE.lensRadiusFront);
 }
+
+/** Depth of the back of the lens, `r` mm from the middle. */
+export const lensBackAt = (r) => EYE.chamberDepth + EYE.lensThickness - sag(Math.min(Math.abs(r), EYE.irisRadius), EYE.lensRadiusBack);
+
+/** How far the joystick leans, from -1 (all the way in) to 1 (all the way back). It goes farther in than back. */
+export const focusLean = (focus) => focus / (focus < 0 ? -LIMITS.focus.min : LIMITS.focus.max);
 
 /** Is this structure in focus? The caption and the lesson both ask here, so they can't disagree. */
 export function inFocus(state, where) {
@@ -209,11 +218,12 @@ export function inFocus(state, where) {
 export function focusPlace(state) {
   if (inFocus(state, 'cornea')) return 'cornea in focus';
   if (inFocus(state, 'lens')) return 'lens front in focus';
+  if (inFocus(state, 'lensBack')) return 'lens back in focus';
   const f = focalDepth(state.focus) - sag(aimOff(state), EYE.corneaRadiusFront);
   if (f < 0) return 'focused in front of the cornea';
   if (f <= EYE.corneaThickness) return 'focused near the cornea';
   if (f < EYE.chamberDepth) return 'focused in the anterior chamber';
-  return 'focused behind the lens front';
+  return focalDepth(state.focus) < depthOf('lensBack', state) ? 'focused inside the lens' : 'focused behind the lens';
 }
 
 /** Depth of a spherical surface below its apex at height y (the sagitta). */
@@ -252,6 +262,7 @@ export function viewModel(state, fieldPx = 480) {
     aimY: state.aimY || 0,
     blurCornea: blurAt(depthOf('cornea', state), state, fieldPx),
     blurLens: blurAt(depthOf('lens', state), state, fieldPx),
+    blurLensBack: blurAt(depthOf('lensBack', state), state, fieldPx),
     blurIris: blurAt(irisDepthAt(Math.min(aimOff(state), EYE.irisRadius)), state, fieldPx), // where the lamp is aimed
     opticSection: isOpticSection(state),
     // x position (mm) of the middle of the beam at depth d behind the apex, at height y

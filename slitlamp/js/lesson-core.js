@@ -61,7 +61,7 @@ function rangeText(key, r) {
 export function focusBand(state, where) {
   const off = Math.min(Math.hypot(state.aimX || 0, state.aimY || 0), EYE.irisRadius);
   if (where === 'chamber') return { min: optics.corneaBackAt(off) + 0.3, max: EYE.chamberDepth + sag(off, EYE.lensRadiusFront) - 0.1 };
-  if (where === 'cornea' || where === 'lens') {
+  if (where === 'cornea' || where === 'lens' || where === 'lensBack') {
     const depth = optics.depthOf(where, state);
     const slack = dofHalf(MAG_STEPS[state.magIndex]) + optics.FOCUS_MARGIN;
     return { min: depth - slack, max: depth + slack };
@@ -87,7 +87,7 @@ const PLACE_NAMES = { chamber: 'space between the cornea and the lens', iris: 'i
 export function failure(check, state, ctx = {}) {
   for (const [key, r] of Object.entries(check)) {
     if (key === 'inFocus') {
-      if (!inFocus(state, r)) return `The ${r} is out of focus.`;
+      if (!inFocus(state, r)) return `The ${r === 'lensBack' ? 'back of the lens' : r} is out of focus.`;
     } else if (key === 'focusOn') {
       if (!focusOn(state, r)) return `The focus is not on the ${PLACE_NAMES[r]}.`;
     } else if (key === 'dye') {

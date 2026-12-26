@@ -100,17 +100,29 @@ test('coach: on a healthy eye it centers the pupil, then the focus, and then say
   assert.equal(at({ aimY: -4 }), 'You are too low. Turn the height ring up.');
   assert.equal(at({ focus: 0.7 }), 'The cornea is blurry. Push the joystick in a little.');
   assert.equal(at({ focus: -2.6 }), 'The front of the lens is blurry. Push the joystick in a little.');
+  assert.equal(at({ focus: -6.6 }), 'The back of the lens is blurry. Push the joystick in a little.');
+  assert.equal(at({ focus: -8 }), 'The back of the lens is blurry. Pull the joystick back a little.');
   assert.equal(at({ brightness: 0.1 }), 'The light is too dim. Turn the brightness up a little.');
   for (const lamp of lamps) {
     let s = lamp;
     for (let n = 0; n < 8 && !/^Centered/.test(adviseHealthy(s)); n++) {
       const [, key, way] = SAYS.find(([re]) => re.test(adviseHealthy(s)));
       const goal = key === 'focus' ? null : key === 'brightness' ? 1 : 0;
-      if (goal === null) { while (!/^Centered/.test(adviseHealthy(s)) && Math.abs(s.focus) <= 6) s = { ...s, focus: s.focus + way * 0.05 }; }
+      if (goal === null) { while (!/^Centered/.test(adviseHealthy(s)) && Math.abs(s.focus) <= 9) s = { ...s, focus: s.focus + way * 0.05 }; }
       else s = { ...s, [key]: goal };
     }
     assert.match(adviseHealthy(s), /^Centered/);
   }
+});
+
+test('coach: a blurry view is focused before it is magnified, a sharp one is just magnified', () => {
+  setFlags({ eye: 'OD', dye: false });
+  applyFindings([{ id: 'foreignBody' }]);
+  const { setup } = howToSee('foreignBody');
+  const keys = (patch) => changesForSign('foreignBody', { ...setup, ...patch }, getFlags(), isVisible, howToSee('foreignBody')).map((c) => c.key);
+  assert.deepEqual(keys({ magIndex: 0, focus: 2 }), ['focus', 'magIndex']);
+  assert.deepEqual(keys({ magIndex: 0 }), ['magIndex']);
+  assert.deepEqual(keys({ magIndex: 0, focus: setup.focus + 0.4 }), ['magIndex', 'focus'], 'sharp at low power, so magnify and then touch up the focus');
 });
 
 test('coach: a light that may come from either side is not sent across', () => {

@@ -6,6 +6,7 @@ import { createDial } from './dial.js';
 const $ = (id) => document.getElementById(id);
 const range = (key) => LIMITS[key].max - LIMITS[key].min;
 const PX = 200; // how far a hand moves for a control's whole range
+const FOCUS_SPAN = 10; // mm of focus for that much hand. The whole range is longer, but any coarser and it is hard to stop on a layer
 const CLICK = 44; // and for one click of the drum or the filter lever
 
 // `move(start, dx, dy, tools)` turns a drag into new values. `keys` are the steps for the arrow keys: [across, up].
@@ -35,7 +36,7 @@ const LEVERS = [
       const steady = (v, main) => Math.sign(v) * Math.max(0, Math.abs(v) - 0.35 * Math.abs(main));
       const right = steady(across, along);
       const forward = steady(along, across);
-      return { focus: snap('focus', s.focus - (forward / PX) * range('focus')), aimX: snap('aimX', s.aimX + (right / PX) * range('aimX')) };
+      return { focus: snap('focus', s.focus - (forward / PX) * FOCUS_SPAN), aimX: snap('aimX', s.aimX + (right / PX) * range('aimX')) };
     },
   },
   { name: 'twist', label: 'Height ring', key: 'aimY', keys: 0.1, move: (s, dx, dy) => ({ aimY: snap('aimY', s.aimY - (dy / PX) * range('aimY')) }) },

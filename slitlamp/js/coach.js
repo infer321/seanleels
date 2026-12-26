@@ -1,9 +1,10 @@
 // The coach: one line under the eye that says what is off and which way to move. Pure functions, no page in here.
 // It never has rules of its own. It takes the test that decides (a lesson step, or whether a sign can be seen) and one lamp setting that passes it.
-import { EYE, FILTERS, MAG_STEPS, focalDepth } from './optics.js';
+import { EYE, FILTERS, FOCUS_MARGIN, MAG_STEPS, dofHalf, focalDepth, magOf } from './optics.js';
 import { focusBand } from './lesson-core.js';
 
-// The order to fix things in: enough light, find the spot, set the beam, and focus last, because everything before it can change the focus
+// The order to fix things in: enough light, find the spot, set the beam, and focus last, because everything before it can change the focus.
+// One exception: a blurry view is brought into focus before it is magnified (see focusFirst)
 const ORDER = ['brightness', 'filter', 'aimX', 'aimY', 'magIndex', 'illumAngle', 'slitWidth', 'slitHeight', 'focus'];
 // Closer than this to passing, and it says "a little" (teaching defaults, not clinical values). The drum and the filter click, so they never are
 const LITTLE = { aimX: 0.7, aimY: 0.7, illumAngle: 8, slitWidth: 0.3, slitHeight: 1, focus: 0.5, brightness: 0.15 };
@@ -37,7 +38,7 @@ export function changes(state, target, passes, place = null) {
     if (passes(next)) goal = next; // this one is fine where the learner has it
     else keys.push(key);
   }
-  return keys.map((key) => {
+  return focusFirst(keys, state, goal).map((key) => {
     // `to` is the nearest setting that would do, so "a little" means a little
     let [bad, good] = [state[key], goal[key]];
     const up = good > bad;
@@ -57,7 +58,14 @@ export function changes(state, target, passes, place = null) {
   });
 }
 
-const SHARP = { cornea: 'cornea', lens: 'front of the lens', iris: 'iris', white: 'white of the eye' };
+/** At a real lamp you find the focus at low power, then magnify. Turning up a blurry view only makes a bigger blur. */
+function focusFirst(keys, state, goal) {
+  if (!keys.includes('focus') || !keys.includes('magIndex') || goal.magIndex < state.magIndex) return keys;
+  const blurry = Math.abs(goal.focus - state.focus) > dofHalf(magOf(state)) + FOCUS_MARGIN;
+  return blurry ? keys.filter((k) => k !== 'focus').flatMap((k) => (k === 'magIndex' ? ['focus', k] : [k])) : keys;
+}
+
+const SHARP = { cornea: 'cornea', lens: 'front of the lens', lensBack: 'back of the lens', iris: 'iris', white: 'white of the eye' };
 const filterName = (v) => (v === 0 ? 'open' : FILTERS[v].name.toLowerCase());
 
 /** What is off, then what to do about it. */
@@ -101,7 +109,7 @@ export function adviseHealthy(state) {
     const { min, max } = focusBand(centered, place);
     return Math.max(min - f, f - max, 0);
   };
-  const place = off('lens') < off('cornea') ? 'lens' : 'cornea';
+  const place = ['cornea', 'lens', 'lensBack'].reduce((a, b) => (off(b) < off(a) ? b : a));
   const passes = (s) => {
     const { min, max } = focusBand(s, place);
     const at = focalDepth(s.focus);
