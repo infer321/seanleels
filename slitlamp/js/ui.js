@@ -1,9 +1,10 @@
-// Wires the page together: sliders, view, lamp diagram, anatomy key and the lesson.
+// Wires the page together: the lamp and its levers, sliders, view, anatomy key and the lesson.
 import { get, set, settleSoon, reset, subscribe, getFlags, setFlags, subscribeFlags } from './state.js';
-import { LIMITS, MAG_STEPS } from './optics.js';
+import { LIMITS, MAG_STEPS, FILTERS } from './optics.js';
 import { createView } from './view2d.js';
 import { createLamp } from './lamp.js';
 import { createMotion } from './motion.js';
+import { createLevers } from './levers.js';
 import { createLesson } from './lessons.js';
 
 const $ = (id) => document.getElementById(id);
@@ -12,6 +13,8 @@ const $ = (id) => document.getElementById(id);
 const W = LIMITS.slitWidth;
 const widthFromSlider = (v) => W.min * Math.pow(W.max / W.min, v / 100);
 const sliderFromWidth = (w) => (100 * Math.log(w / W.min)) / Math.log(W.max / W.min);
+
+const shifted = (v, more, less) => (Math.abs(v) < 0.05 ? 'Centered' : `${Math.abs(v).toFixed(1)} mm ${v > 0 ? more : less}`);
 
 const CONTROLS = [
   {
@@ -30,7 +33,11 @@ const CONTROLS = [
     aria: (v) => (Math.abs(v) < 0.05 ? 'centered' : `${Math.abs(v).toFixed(1)} ${v > 0 ? 'back, away from the patient, focusing in front' : 'forward, toward the patient, focusing deeper'}`),
   },
   { key: 'magIndex', id: 'cMag', text: (v) => `${MAG_STEPS[v]}×` },
+  { key: 'aimX', id: 'cAimX', text: (v) => shifted(v, 'right', 'left') },
+  { key: 'aimY', id: 'cAimY', text: (v) => shifted(v, 'up', 'down') },
+  { key: 'filter', id: 'cFilter', text: (v) => FILTERS[v].name },
 ];
+const STEPPED = ['magIndex', 'filter'];
 
 function bindControls() {
   for (const c of CONTROLS) {
@@ -43,7 +50,7 @@ function bindControls() {
     input.addEventListener('input', () => {
       const raw = Number(input.value);
       fromInput = true;
-      const pace = c.key === 'magIndex' ? 'step' : pressed ? 'glide' : 'track';
+      const pace = STEPPED.includes(c.key) ? 'step' : pressed ? 'glide' : 'track';
       pressed = false;
       set({ [c.key]: c.toState ? c.toState(raw) : raw }, { settled: false, pace });
       fromInput = false;
@@ -71,12 +78,24 @@ function bindView() {
       if (caption.textContent !== text) caption.textContent = text;
     },
   });
-  const lamp = createLamp($('lamp'));
+  // The flat diagram until the 3D lamp is ready, and for good if it can't run
+  let lamp = createLamp($('lamp'));
   // One loop draws the view and the lamp in the same frame, so they can't drift apart
   const motion = createMotion(get(), (shown) => {
     view.draw(shown, getFlags(), get());
     lamp(shown, get());
   });
+  createLevers({ getText: (key) => CONTROLS.find((c) => c.key === key).text(get()[key]) }).then(
+    (draw) => {
+      lamp = draw;
+      motion.redraw();
+    },
+    () => {
+      // No WebGL, or the lamp was turned off with ?flat: the diagram and the sliders do the job
+      document.documentElement.classList.add('flat');
+      $('sliders').open = true;
+    },
+  );
   new ResizeObserver(() => view.resize()).observe(canvas);
   view.resize();
   subscribe((state, pace) => motion.to(state, pace));
@@ -115,6 +134,8 @@ async function bindLesson() {
     now: $('now'),
     nowCount: $('nowCount'),
     nowText: $('nowText'),
+    nowHint: $('nowHint'),
+    coach: $('coach'),
     tryNext: $('tryNext'),
   };
   try {

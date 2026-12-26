@@ -1,0 +1,233 @@
+// Lets you work the 3D lamp by its own parts. Every lever writes to state.js, exactly like its slider.
+import { get, set, settleSoon, getFlags, subscribeFlags, subscribe } from './state.js';
+import { LIMITS } from './optics.js';
+
+const $ = (id) => document.getElementById(id);
+const range = (key) => LIMITS[key].max - LIMITS[key].min;
+const PX = 200; // how far a hand moves for a control's whole range
+const CLICK = 44; // and for one click of the drum or the filter lever
+
+// `move(start, dx, dy, tools)` turns a drag into new values. `keys` are the steps for the arrow keys: [across, up].
+const LEVERS = [
+  {
+    name: 'angle', label: 'Light arm', key: 'illumAngle', keys: 1,
+    // The arm follows the hand around the pivot
+    move: (s, dx, dy, t) => ({ illumAngle: t.angle === null ? get().illumAngle : s.illumAngle + t.angle }),
+  },
+  {
+    name: 'width', label: 'Slit width', key: 'slitWidth',
+    // Same log scale as the slider, so the thin end is easy to hit
+    move: (s, dx, dy) => ({ slitWidth: s.slitWidth * Math.pow(LIMITS.slitWidth.max / LIMITS.slitWidth.min, -dy / PX) }),
+    key1: (s, n) => ({ slitWidth: n > 0 ? Math.max(s.slitWidth + 0.01, s.slitWidth * 1.12) : Math.min(s.slitWidth - 0.01, s.slitWidth / 1.12) }),
+  },
+  { name: 'height', label: 'Slit height', key: 'slitHeight', keys: 0.5, move: (s, dx, dy) => ({ slitHeight: snap('slitHeight', s.slitHeight + ((dx - dy) / PX) * range('slitHeight')) }) },
+  { name: 'filter', label: 'Filter', key: 'filter', keys: 1, stepped: true, move: (s, dx) => ({ filter: s.filter + Math.round(dx / CLICK) }) },
+  { name: 'mag', label: 'Magnification', key: 'magIndex', keys: 1, stepped: true, move: (s, dx, dy) => ({ magIndex: s.magIndex + Math.round(-dy / CLICK) }) },
+  {
+    name: 'joystick', label: 'Joystick', key: 'focus', keys: 0.1, also: 'aimX',
+    help: 'up arrow pushes toward the patient, left and right arrows slide the lamp across the eye',
+    // Push the stick the way it leans on the screen
+    move: (s, dx, dy, { axes }) => {
+      const [a, c] = axes.right;
+      const [b, d] = axes.forward;
+      const det = a * d - b * c;
+      if (Math.abs(det) < 0.2) return { focus: s.focus + (dy / PX) * range('focus') };
+      const right = (dx * d - dy * b) / det;
+      const forward = (dy * a - dx * c) / det;
+      return { focus: snap('focus', s.focus - (forward / PX) * range('focus')), aimX: snap('aimX', s.aimX + (right / PX) * range('aimX')) };
+    },
+  },
+  { name: 'twist', label: 'Height ring', key: 'aimY', keys: 0.1, move: (s, dx, dy) => ({ aimY: snap('aimY', s.aimY - (dy / PX) * range('aimY')) }) },
+];
+const byName = Object.fromEntries(LEVERS.map((l) => [l.name, l]));
+const snap = (key, v) => Math.round(v / LIMITS[key].step) * LIMITS[key].step;
+
+/** Resolves with a function that draws the lamp. Rejects if 3D can't run here. */
+export async function createLevers({ getText }) {
+  if (new URLSearchParams(location.search).has('flat')) throw new Error('3D lamp turned off');
+  const { createLamp3D } = await import('./lamp3d.js');
+  const scene = $('scene');
+  const stand = $('stand');
+  const canvas = $('lamp3d');
+  const figure = document.querySelector('.lamp-fig');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  scene.hidden = false;
+  let lamp;
+  try {
+    lamp = createLamp3D(canvas, { reduced, onRender: () => place() });
+  } catch (e) {
+    scene.hidden = true;
+    throw e;
+  }
+  figure.hidden = true;
+
+  // One marker per lever: a handle for the hand, and a slider for the keyboard and screen readers
+  const markers = LEVERS.map((l) => {
+    const el = document.createElement('div');
+    el.className = 'lever';
+    el.id = `lever-${l.name}`;
+    el.tabIndex = 0;
+    el.setAttribute('role', 'slider');
+    el.setAttribute('aria-label', l.help ? `${l.label}: ${l.help}` : l.label);
+    el.setAttribute('aria-valuemin', LIMITS[l.key].min);
+    el.setAttribute('aria-valuemax', LIMITS[l.key].max);
+    if (l.name !== 'filter' && l.name !== 'joystick') el.setAttribute('aria-orientation', 'vertical');
+    el.innerHTML = '<span class="ring"></span><span class="tag-name"></span>';
+    el.addEventListener('pointerdown', (e) => grab(l, e, el, lamp.spotHeight(l.name)));
+    el.addEventListener('keydown', (e) => press(l, e));
+    $('levers').append(el);
+    return { l, el, tag: el.querySelector('.tag-name') };
+  });
+  const valueOf = (l) => (l.also && Math.abs(get()[l.also]) >= 0.05 ? `${getText(l.key)}, ${getText(l.also)}` : getText(l.key));
+  subscribe((state) => {
+    for (const { l, el, tag } of markers) {
+      const text = valueOf(l);
+      el.setAttribute('aria-valuenow', state[l.key]);
+      el.setAttribute('aria-valuetext', text);
+      tag.textContent = `${l.label} ${text}`;
+    }
+  });
+  const need = () => markers.forEach(({ l, el }) => el.classList.toggle('is-needed', getFlags().control === l.name));
+  subscribeFlags(need);
+  need();
+
+  // Keep the markers on their parts, and far enough apart to press
+  function place() {
+    const w = stand.clientWidth;
+    const h = stand.clientHeight;
+    const named = scene.classList.contains('names');
+    const at = markers.map((m) => ({ m, ...lamp.spotAt(m.l.name) })).sort((a, b) => a.y - b.y);
+    for (let i = 1; i < at.length; i++) for (let j = 0; j < i; j++) {
+      const [dx, dy] = [Math.abs(at[i].x - at[j].x), at[i].y - at[j].y];
+      if (dx < 44 && dy < 44) at[i].y = at[j].y + 44;
+      else if (named && dx < 280 && dy < 28) at[i].y = at[j].y + 28; // room for the names
+    }
+    for (const { m, x, y, front } of at) {
+      const out = !front || x < 8 || x > w - 8 || y < 8 || y > h - 8;
+      m.el.toggleAttribute('data-hidden', out);
+      m.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      m.el.classList.toggle('to-left', x > w * 0.55);
+    }
+  }
+
+  // Dragging
+  function grab(l, e, el, height) {
+    if (e.button) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const marker = markers.find((m) => m.l === l).el;
+    marker.focus({ preventScroll: true, focusVisible: false });
+    el.setPointerCapture(e.pointerId);
+    const start = { ...get() };
+    const x0 = e.clientX;
+    const y0 = e.clientY;
+    const box = stand.getBoundingClientRect();
+    const angle = (ev) => lamp.angleAt(ev.clientX - box.left, ev.clientY - box.top, height);
+    const a0 = l.name === 'angle' ? angle(e) : null;
+    const axes = l.name === 'joystick' ? lamp.joystickAxes() : null;
+    let moved = false;
+    marker.classList.add('is-held');
+    scene.classList.add('dragging');
+    const move = (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      const dx = ev.clientX - x0;
+      const dy = ev.clientY - y0;
+      if (!moved && Math.hypot(dx, dy) < 4) return;
+      moved = true;
+      let turn = null;
+      if (l.name === 'angle') {
+        const a = angle(ev);
+        if (a !== null && a0 !== null) turn = ((a - a0 + 540) % 360) - 180;
+      }
+      const patch = l.move(start, dx, dy, { axes, angle: turn });
+      if (Object.entries(patch).some(([k, v]) => v !== get()[k])) set(patch, { settled: false, pace: l.stepped ? 'step' : 'track' });
+    };
+    const end = (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerup', end);
+      el.removeEventListener('pointercancel', end);
+      marker.classList.remove('is-held');
+      scene.classList.remove('dragging');
+      // A tap on the drum or the filter lever is one click, back to the first after the last
+      if (!moved && l.stepped && ev.type === 'pointerup') set({ [l.key]: start[l.key] === LIMITS[l.key].max ? 0 : start[l.key] + 1 }, { settled: false, pace: 'step' });
+      settleSoon();
+    };
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+  }
+
+  function press(l, e) {
+    const s = get();
+    const big = e.shiftKey ? 5 : 1;
+    const dir = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 5, PageDown: -5 }[e.key];
+    let patch;
+    if (e.key === 'Home') patch = { [l.key]: LIMITS[l.key].min };
+    else if (e.key === 'End') patch = { [l.key]: LIMITS[l.key].max };
+    else if (!dir) return;
+    else if (l.name === 'joystick' && /Left|Right/.test(e.key)) patch = { aimX: snap('aimX', s.aimX + dir * big * l.keys) };
+    else if (l.name === 'joystick') patch = { focus: snap('focus', s.focus - dir * big * l.keys) };
+    else if (l.key1) {
+      patch = l.key1(s, dir);
+      for (let i = 1; i < big * Math.abs(dir); i++) patch = l.key1({ ...s, ...patch }, dir);
+    } else patch = { [l.key]: snap(l.key, s[l.key] + dir * (l.stepped ? 1 : big) * l.keys) };
+    e.preventDefault();
+    set(patch, { settled: false, pace: 'step' });
+    settleSoon();
+  }
+
+  // The parts themselves, and the empty room
+  const local = (e) => {
+    const b = canvas.getBoundingClientRect();
+    return [e.clientX - b.left, e.clientY - b.top];
+  };
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.button) return;
+    const hit = lamp.pick(...local(e));
+    if (hit) return grab(byName[hit.control], e, canvas, hit.y);
+    canvas.setPointerCapture(e.pointerId);
+    let [x, y] = [e.clientX, e.clientY];
+    const walk = (ev) => {
+      lamp.orbit(ev.clientX - x, e.pointerType === 'touch' ? 0 : ev.clientY - y);
+      [x, y] = [ev.clientX, ev.clientY];
+      places.forEach((b) => b.setAttribute('aria-pressed', 'false'));
+    };
+    const stop = () => {
+      canvas.removeEventListener('pointermove', walk);
+      canvas.removeEventListener('pointerup', stop);
+      canvas.removeEventListener('pointercancel', stop);
+    };
+    canvas.addEventListener('pointermove', walk);
+    canvas.addEventListener('pointerup', stop);
+    canvas.addEventListener('pointercancel', stop);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'mouse' && !e.buttons) scene.classList.toggle('on-part', !!lamp.pick(...local(e)));
+  });
+  // On a touch screen a finger on a part works the part; anywhere else it scrolls the page
+  canvas.addEventListener('touchstart', (e) => {
+    if (lamp.pick(...local(e.touches[0]))) e.preventDefault();
+  }, { passive: false });
+
+  const places = [...scene.querySelectorAll('[data-place]')];
+  places.forEach((b) =>
+    b.addEventListener('click', () => {
+      lamp.goTo(b.dataset.place);
+      places.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+    }),
+  );
+  const names = $('namesBtn');
+  const showNames = (on) => {
+    names.setAttribute('aria-pressed', String(on));
+    scene.classList.toggle('names', on);
+    if (scene.clientWidth) place();
+  };
+  names.addEventListener('click', () => showNames(names.getAttribute('aria-pressed') !== 'true'));
+  // On a phone the names would cover the lamp, so they start hidden there
+  showNames(window.matchMedia('(min-width: 960px)').matches);
+
+  new ResizeObserver(() => lamp.resize()).observe(stand);
+  lamp.resize();
+  return (shown) => lamp.draw(shown);
+}

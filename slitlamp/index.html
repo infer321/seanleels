@@ -28,7 +28,7 @@
   <header class="top">
     <a class="quiet" href="https://seanleels.com/">← seanleels.com</a>
     <div class="title-row"><h1>Slit Lamp Simulator</h1><span class="badge">Work in progress</span></div>
-    <p class="tag">Move the controls and watch the view through the oculars change, as if you were examining a right eye. Then follow the lesson to make an optic section of the cornea.</p>
+    <p class="tag">Work the lamp by its own levers and watch the view through the oculars change, as if you were examining a right eye. Then follow the lesson to make an optic section of the cornea.</p>
     <p class="limit">The optics are simplified and a clinician has not checked them yet. Practice here before a real slit lamp, not instead of one.</p>
   </header>
 
@@ -51,18 +51,46 @@
         <p class="note" id="markerNote" hidden>Letters A, B and C mark parts of the section for the naming step.</p>
       </section>
 
-      <div class="side">
-        <section class="panel" aria-labelledby="controlsHeading">
-          <h2 id="controlsHeading">Controls</h2>
-          <div class="now" id="now" hidden>
-            <p class="now-step"><span class="now-count" id="nowCount"></span> <span id="nowText"></span></p>
-            <a class="now-link" href="#lessonTitle">Go to the lesson</a>
-          </div>
-          <figure class="lamp-fig">
-            <svg id="lamp" class="lamp" viewBox="-24 -4 344 214" role="img" aria-labelledby="lampTitle" aria-describedby="lampDesc"></svg>
-            <figcaption>Top view. The light arm swings around the eye; the joystick moves the light and the microscope in and out together.</figcaption>
-          </figure>
+      <section class="now" id="now" aria-labelledby="nowHeading" hidden>
+        <h2 id="nowHeading" class="vh">Current step</h2>
+        <div class="now-text" role="status" aria-live="polite">
+          <p class="feedback" id="feedback"></p>
+          <p class="now-step"><span class="now-count" id="nowCount"></span> <span id="nowText"></span></p>
+          <p class="now-hint" id="nowHint"></p>
+        </div>
+        <div class="lesson-actions">
+          <button type="button" class="primary" id="showMe">Show me</button>
+          <button type="button" class="secondary" id="restart" hidden>Restart lesson</button>
+        </div>
+      </section>
 
+      <section class="coach" id="coach" aria-label="Name the parts" hidden></section>
+
+      <section class="room" aria-labelledby="roomHeading">
+        <h2 id="roomHeading" class="vh">The slit lamp</h2>
+        <div class="scene" id="scene" hidden>
+          <div class="stand" id="stand">
+            <canvas id="lamp3d" aria-hidden="true"></canvas>
+            <div class="levers" id="levers" role="group" aria-label="Levers and knobs"></div>
+          </div>
+          <div class="scene-tools">
+            <div class="places" role="group" aria-label="Where you stand">
+              <button type="button" class="scenebtn" data-place="seat" aria-pressed="true">Whole lamp</button>
+              <button type="button" class="scenebtn" data-place="eye" aria-pressed="false">Eye</button>
+              <button type="button" class="scenebtn" data-place="above" aria-pressed="false">Above</button>
+            </div>
+            <button type="button" class="scenebtn" id="namesBtn" aria-pressed="false">Names</button>
+          </div>
+        </div>
+        <figure class="lamp-fig">
+          <svg id="lamp" class="lamp" viewBox="-24 -4 344 214" role="img" aria-labelledby="lampTitle" aria-describedby="lampDesc"></svg>
+          <figcaption>Top view. The light arm swings around the eye; the joystick moves the light and the microscope in and out together.</figcaption>
+        </figure>
+        <p class="note" id="roomNote">Drag a part or its ring. Drag the empty room to walk around the lamp.</p>
+      </section>
+
+      <details class="panel sliders" id="sliders">
+        <summary><h2 id="controlsHeading">Use sliders instead</h2></summary>
           <div class="controls">
             <div class="field">
               <div class="field-head"><label for="cWidth">Slit width</label><output id="cWidthOut" for="cWidth">1.00 mm</output></div>
@@ -72,7 +100,7 @@
             <div class="field">
               <div class="field-head"><label for="cHeight">Slit height</label><output id="cHeightOut" for="cHeight">2.0 mm</output></div>
               <input type="range" id="cHeight" aria-describedby="cHeightHelp" min="1" max="8" step="0.5" value="2">
-              <p class="help" id="cHeightHelp">The height lever.</p>
+              <p class="help" id="cHeightHelp">The length knob on the slit head.</p>
             </div>
             <div class="field">
               <div class="field-head"><label for="cAngle">Light arm angle</label><output id="cAngleOut" for="cAngle">30°</output></div>
@@ -89,16 +117,30 @@
               <input type="range" id="cMag" aria-describedby="cMagHelp" min="0" max="4" step="1" value="0">
               <p class="help" id="cMagHelp">A five-step drum, here 6×, 10×, 16×, 25× and 40×.</p>
             </div>
+            <div class="field">
+              <div class="field-head"><label for="cAimX">Joystick, side to side</label><output id="cAimXOut" for="cAimX">Centered</output></div>
+              <input type="range" id="cAimX" aria-describedby="cAimXHelp" min="-6" max="6" step="0.1" value="0">
+              <p class="help" id="cAimXHelp">Slides the whole lamp across the eye. Off center the cornea curves away, so refocus.</p>
+            </div>
+            <div class="field">
+              <div class="field-head"><label for="cAimY">Joystick ring, up or down</label><output id="cAimYOut" for="cAimY">Centered</output></div>
+              <input type="range" id="cAimY" aria-describedby="cAimYHelp" min="-6" max="6" step="0.1" value="0">
+              <p class="help" id="cAimYHelp">Turning the joystick raises or lowers the light and the microscope together.</p>
+            </div>
+            <div class="field">
+              <div class="field-head"><label for="cFilter">Filter lever</label><output id="cFilterOut" for="cFilter">Open</output></div>
+              <input type="range" id="cFilter" aria-describedby="cFilterHelp" min="0" max="3" step="1" value="0">
+              <p class="help" id="cFilterHelp">Open, grey, red-free or cobalt blue. The colors are drawn by eye.</p>
+            </div>
           </div>
           <button type="button" class="secondary" id="resetBtn">Reset controls</button>
-        </section>
+      </details>
 
         <section class="panel lesson" aria-labelledby="lessonTitle">
           <h2 id="lessonTitle">Optic section of the cornea</h2>
           <p class="lesson-intro" id="lessonIntro">An optic section is a thin slice of light through the cornea, seen from the side. Because the light comes in at an angle, the front and back of the cornea show up as two separate bright lines, with the grey stroma between them.</p>
           <p class="progress" id="progress"></p>
           <ol class="steps" id="steps"></ol>
-          <p class="feedback" id="feedback" role="status" aria-live="polite"></p>
           <div class="next" id="tryNext" hidden>
             <h3>Try on your own</h3>
             <ul class="rules">
@@ -107,11 +149,6 @@
               <li>Pull the joystick back slowly from the lens to the cornea and watch each structure sharpen in turn.</li>
             </ul>
           </div>
-          <div class="lesson-actions">
-            <button type="button" class="primary" id="showMe">Show me</button>
-            <button type="button" class="secondary" id="restart" hidden>Restart lesson</button>
-          </div>
-
           <figure class="ref">
             <svg viewBox="0 0 320 200" role="img" aria-labelledby="refTitle">
               <title id="refTitle">What a good optic section looks like: two thin bright curved lines close together with grey between them, then darkness, then a soft brown line where the beam lands on the iris, further to the right.</title>
@@ -140,14 +177,14 @@
           </figure>
           <p class="meta">Content last updated <span id="lessonUpdated">Dec 2026</span></p>
         </section>
-      </div>
     </div>
 
     <section class="about" aria-labelledby="aboutHeading">
       <h2 id="aboutHeading">About this simulator</h2>
       <ul class="rules">
-        <li><b>What it models.</b> How the slit width, height, light angle, focus and magnification change what you see in a normal eye.</li>
+        <li><b>What it models.</b> How the slit width, height, light angle, joystick, filter and magnification change what you see in a normal eye. The lamp's layout follows the Haag-Streit BM 900 and BQ 900 manuals.</li>
         <li><b>What it leaves out.</b> The full optics of the eye (the beam bends at the cornea and aqueous, but the cornea does not magnify what is behind it), the lens's real shape, reflections and any disease. The main eye sizes come from published model eyes. The pupil size, the blur and the lesson targets are teaching values that a clinician has not checked yet.</li>
+        <li><b>What the lamp leaves out.</b> Turning or tilting the slit, brightness, the locking screws, and light from the nasal side. The base and the joystick are one control here. On many lamps the blue filter has its own control; here it shares the filter lever. No dye is on this eye, so blue light shows only a blue beam.</li>
         <li><b>What a browser can't teach.</b> Positioning the patient, the feel of the joystick, and working with both hands. Learn those at a real slit lamp with supervision.</li>
         <li><b>Privacy.</b> Nothing you do here is saved or sent anywhere.</li>
       </ul>

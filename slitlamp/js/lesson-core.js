@@ -59,7 +59,7 @@ export function createProgress(steps) {
       .filter((b) => b.why);
   }
 
-  const next = () => (current() < steps.length ? `Next: ${steps[current()].text}` : 'Lesson complete.');
+  const next = () => (current() < steps.length ? '' : 'Lesson complete.'); // the page shows the next step right below
   const blockedText = (b) => `Almost. Step ${b.index + 1} has changed: ${b.why}`;
 
   /** Judges a settled state. Steps already met complete together. Returns what to announce, or ''. */
@@ -99,13 +99,14 @@ export function createProgress(steps) {
     if (undone) return { passed: false, say: blockedText(undone) };
     done[i] = true;
     const more = evaluate(state);
-    return { passed: true, say: `${steps[i].done} ${more || next()}` };
+    return { passed: true, say: `${steps[i].done} ${more || next()}`.trim() };
   }
 
   /** Control values that meet the current step and the earlier ones it depends on. */
   function solution() {
     const i = current();
-    const patch = {};
+    // Aim back at the pupil with no filter, so the lesson's targets show what they should
+    const patch = { aimX: 0, aimY: 0, filter: 0 };
     for (const j of needed(i)) Object.assign(patch, steps[j].target);
     Object.assign(patch, steps[i].target);
     if (steps[i].type === 'collapse') patch.illumAngle = sawCollapse ? 45 : 0;

@@ -8,6 +8,7 @@ export function createLesson(lesson, els) {
   const steps = lesson.steps;
   const progress = createProgress(steps);
   const items = [];
+  let quiz = null;
 
   els.title.textContent = lesson.title;
   els.intro.textContent = lesson.intro;
@@ -19,7 +20,10 @@ export function createLesson(lesson, els) {
     li.innerHTML = `<div class="step-head"><p class="step-text"></p><span class="step-state"></span></div>
       <p class="step-note"></p>`;
     li.querySelector('.step-text').textContent = step.text;
-    if (step.type === 'quiz') li.append(buildQuiz(step, i));
+    if (step.type === 'quiz') {
+      quiz = buildQuiz(step, i);
+      els.coach.append(quiz);
+    }
     els.list.append(li);
     items.push(li);
   });
@@ -46,7 +50,7 @@ export function createLesson(lesson, els) {
   }
 
   function checkQuiz(step, i) {
-    const sels = items[i].querySelectorAll('select');
+    const sels = quiz.querySelectorAll('select');
     const wrong = [];
     sels.forEach((sel) => {
       const m = step.markers.find((x) => x.id === sel.dataset.marker);
@@ -73,8 +77,6 @@ export function createLesson(lesson, els) {
       const badge = li.querySelector('.step-state');
       li.classList.toggle('is-current', i === cur);
       li.classList.toggle('is-locked', i > cur);
-      const quiz = li.querySelector('.quiz');
-      if (quiz) quiz.hidden = i !== cur;
       if (progress.isDone(i)) {
         if (undone.has(i)) {
           li.dataset.state = 'changed';
@@ -106,10 +108,13 @@ export function createLesson(lesson, els) {
     els.progress.textContent = finished ? `All ${steps.length} steps done` : `Step ${cur + 1} of ${steps.length}`;
     els.now.hidden = false;
     els.nowCount.textContent = finished ? 'Lesson complete.' : `Step ${cur + 1} of ${steps.length}:`;
-    els.nowText.textContent = finished ? 'Try the ideas at the end of the lesson.' : steps[cur].type === 'quiz' ? 'Name the parts in the lesson below.' : steps[cur].text;
+    els.nowText.textContent = finished ? 'Try the ideas at the end of the lesson.' : steps[cur].text;
     els.tryNext.hidden = !finished;
     const wantMarkers = steps[cur]?.type === 'quiz';
-    if (getFlags().markers !== wantMarkers) setFlags({ markers: wantMarkers });
+    els.coach.hidden = !wantMarkers;
+    els.nowHint.textContent = finished ? '' : items[cur].querySelector('.step-note').textContent;
+    const control = steps[cur]?.control || null;
+    if (getFlags().markers !== wantMarkers || getFlags().control !== control) setFlags({ markers: wantMarkers, control });
   }
 
   function showMe() {
@@ -118,7 +123,7 @@ export function createLesson(lesson, els) {
     if (!step) return;
     set(progress.solution());
     if (step.type === 'quiz') {
-      items[i].querySelectorAll('select').forEach((sel) => {
+      quiz.querySelectorAll('select').forEach((sel) => {
         sel.value = step.markers.find((m) => m.id === sel.dataset.marker).answer;
       });
       checkQuiz(step, i);
@@ -127,7 +132,7 @@ export function createLesson(lesson, els) {
 
   function restart() {
     progress.restart();
-    items.forEach((li) => li.querySelectorAll('select').forEach((s) => { s.value = ''; s.removeAttribute('aria-invalid'); }));
+    quiz?.querySelectorAll('select').forEach((s) => { s.value = ''; s.removeAttribute('aria-invalid'); });
     reset();
     announce(`Restarted, with the controls back where they began. ${steps[0].text}`);
   }
