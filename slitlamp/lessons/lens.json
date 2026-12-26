@@ -1,0 +1,236 @@
+{
+  "id": "lens",
+  "title": "The lens and cataract",
+  "purpose": "Focus deeper and tell where a cataract sits.",
+  "minutes": 5,
+  "updated": "Dec 2026",
+  "intro": "The lens sits behind the pupil, about 3.6 mm behind the front of the cornea. A thin beam cuts through it in layers: capsule, cortex, then nucleus. On a real patient, examine the lens after the pupil is dilated.",
+  "introSrc": [
+    0,
+    1,
+    2
+  ],
+  "scene": [],
+  "steps": [
+    {
+      "id": "thin",
+      "control": "width",
+      "text": "Narrow the slit to 0.2 mm or less.",
+      "hint": "A thin slice shows the layers of the lens.",
+      "done": "Good. A thin slice.",
+      "check": {
+        "slitWidth": {
+          "max": 0.2
+        }
+      },
+      "target": {
+        "slitWidth": 0.1
+      },
+      "src": [
+        1,
+        3
+      ]
+    },
+    {
+      "id": "mag",
+      "control": "mag",
+      "text": "Go up to 10× or 16×.",
+      "hint": "Medium power shows the pupil with useful detail.",
+      "done": "Good.",
+      "check": {
+        "magIndex": {
+          "min": 1,
+          "max": 2
+        }
+      },
+      "target": {
+        "magIndex": 1
+      },
+      "setup": true,
+      "basis": "simulator"
+    },
+    {
+      "id": "front",
+      "control": "joystick",
+      "text": "Push the joystick in until the front of the lens is sharp.",
+      "hint": "It is a long push. Go past the cornea and the dark space.",
+      "done": "That is the front of the lens. The cornea is now blurred.",
+      "check": {
+        "inFocus": "lens"
+      },
+      "target": {
+        "focus": -3.3
+      },
+      "requires": [
+        "thin",
+        "mag"
+      ],
+      "src": [
+        3,
+        0
+      ]
+    },
+    {
+      "id": "nucleus",
+      "control": "width",
+      "text": "This is a new eye, with a cataract. Open the slit to about 0.5 to 1 mm to see its color.",
+      "hint": "Keep the lens sharp and the light at 15° to 50°. Look behind the clearer front layer.",
+      "done": "There. The center of the lens has changed color.",
+      "scene": [
+        {
+          "id": "nuclear"
+        }
+      ],
+      "check": {
+        "slitWidth": {
+          "min": 0.4,
+          "max": 1.2
+        },
+        "sees": "nuclear"
+      },
+      "target": {
+        "slitWidth": 0.5,
+        "slitHeight": 5,
+        "illumAngle": 35,
+        "focus": -3.5,
+        "aimX": -0.6
+      },
+      "requires": [
+        "mag"
+      ],
+      "src": [
+        3,
+        4
+      ]
+    },
+    {
+      "id": "type",
+      "type": "choice",
+      "text": "The center of the lens is yellow. What kind of cataract is this?",
+      "hint": "Name it by the layer it sits in.",
+      "done": "Right. Nuclear means the center of the lens. It yellows and hardens over years.",
+      "requires": [
+        "nucleus"
+      ],
+      "answer": "nuclear",
+      "options": [
+        {
+          "value": "nuclear",
+          "label": "Nuclear"
+        },
+        {
+          "value": "cortical",
+          "label": "Cortical",
+          "why": "Cortical cataract makes spokes around the center."
+        },
+        {
+          "value": "psc",
+          "label": "Posterior subcapsular",
+          "why": "That one sits just in front of the back capsule."
+        }
+      ],
+      "src": [
+        4
+      ]
+    },
+    {
+      "id": "retro",
+      "control": "angle",
+      "text": "Another new eye. Bring the light almost in line with the microscope to get a red glow.",
+      "hint": "Set the arm to 2° to 4°. Make the beam 2 mm tall and under 1 mm wide. Aim just beside the middle of the pupil and focus on the lens.",
+      "done": "There. A dark patch against the red glow. This is retroillumination.",
+      "scene": [
+        {
+          "id": "psc"
+        }
+      ],
+      "check": {
+        "illumAngle": {
+          "max": 5
+        },
+        "sees": "psc"
+      },
+      "target": {
+        "illumAngle": 2,
+        "slitWidth": 0.6,
+        "slitHeight": 2,
+        "focus": -3.5,
+        "aimX": 1.6
+      },
+      "requires": [
+        "mag"
+      ],
+      "src": [
+        5,
+        1,
+        4
+      ]
+    },
+    {
+      "id": "where",
+      "type": "choice",
+      "text": "The patch is at the very back of the lens. What kind of cataract is this?",
+      "hint": "It sits under the back capsule.",
+      "done": "Right. Red glow shows this type and cortical cataract well. It shows an opacity only as a shadow, so use the thin beam to judge its depth.",
+      "requires": [
+        "retro"
+      ],
+      "answer": "psc",
+      "options": [
+        {
+          "value": "nuclear",
+          "label": "Nuclear",
+          "why": "Nuclear is in the center of the lens."
+        },
+        {
+          "value": "cortical",
+          "label": "Cortical",
+          "why": "Cortical cataract makes spokes from the edge."
+        },
+        {
+          "value": "psc",
+          "label": "Posterior subcapsular"
+        }
+      ],
+      "src": [
+        4,
+        1,
+        5,
+        2
+      ]
+    }
+  ],
+  "next": [
+    "Pull back slowly from the lens to the cornea. Watch each layer sharpen in turn.",
+    "In Free practice, look at a cortical cataract with the thin beam and with the red glow."
+  ],
+  "unsourced": [
+    "The slit width for the nucleus, the 15° to 50° range, the aim beside the pupil center and the minutes shown are teaching values."
+  ],
+  "sources": [
+    {
+      "label": "University of Arizona Visual Optics Lab: Schematic eyes",
+      "url": "https://wp.optics.arizona.edu/visualopticslab/wp-content/uploads/sites/52/2021/08/Class02_21-Schematic-Eyes-Ametropia.pdf"
+    },
+    {
+      "label": "EyeWiki (AAO): Slit lamp examination",
+      "url": "https://eyewiki.aao.org/Slit_Lamp_Examination"
+    },
+    {
+      "label": "Indiana University, V680: Cataracts",
+      "url": "https://iu.pressbooks.pub/v680/?p=428"
+    },
+    {
+      "label": "StatPearls: slit lamp illumination techniques",
+      "url": "https://www.statpearls.com/point-of-care/145085"
+    },
+    {
+      "label": "EyeWiki (AAO): Cataract",
+      "url": "https://eyewiki.org/Cataract"
+    },
+    {
+      "label": "HealthPartners Institute: Slit lamp exam handout (2018)",
+      "url": "https://www.healthpartners.com/institute/wp-content/uploads/2018/05/3-SA-45-SLE-Handouts-new.pdf"
+    }
+  ]
+}

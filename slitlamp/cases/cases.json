@@ -1,0 +1,1492 @@
+{
+  "updated": "December 26, 2026",
+  "setting": "You work in a general clinic with a slit lamp. No eye doctor is on site.",
+  "plans": [
+    {
+      "id": "treat",
+      "label": "Treat now, here"
+    },
+    {
+      "id": "urgent",
+      "label": "Refer urgently, today or within a day"
+    },
+    {
+      "id": "routine",
+      "label": "Routine care"
+    }
+  ],
+  "choices": {
+    "conjunctiva": [
+      {
+        "id": "quiet",
+        "label": "White and quiet"
+      },
+      {
+        "id": "red",
+        "label": "Red"
+      },
+      {
+        "id": "growth",
+        "label": "Wing-shaped growth reaching the cornea"
+      }
+    ],
+    "cornea": [
+      {
+        "id": "clear",
+        "label": "Clear"
+      },
+      {
+        "id": "defect",
+        "label": "Patch that stains, with clear cornea around it"
+      },
+      {
+        "id": "branch",
+        "label": "Branching line that stains"
+      },
+      {
+        "id": "infiltrate",
+        "label": "White patch in the cornea"
+      },
+      {
+        "id": "metal",
+        "label": "Dark speck stuck in the surface"
+      },
+      {
+        "id": "deposits",
+        "label": "Clear, with small deposits on the back surface"
+      },
+      {
+        "id": "edge",
+        "label": "Growth over the edge, clear in the center"
+      }
+    ],
+    "chamber": [
+      {
+        "id": "quiet",
+        "label": "Deep and quiet"
+      },
+      {
+        "id": "cells",
+        "label": "Floating cells and hazy fluid"
+      },
+      {
+        "id": "pus",
+        "label": "White layer at the bottom"
+      },
+      {
+        "id": "blood",
+        "label": "Red layer at the bottom"
+      },
+      {
+        "id": "shallow",
+        "label": "Shallow at the edge, no cells"
+      }
+    ],
+    "iris": [
+      {
+        "id": "flat",
+        "label": "Flat, with a round pupil"
+      },
+      {
+        "id": "bowed",
+        "label": "Bowed forward, close to the cornea at the edge"
+      }
+    ],
+    "lens": [
+      {
+        "id": "clear",
+        "label": "Clear"
+      },
+      {
+        "id": "yellow",
+        "label": "Yellow haze in the center"
+      },
+      {
+        "id": "spokes",
+        "label": "Spokes running in from the edge"
+      },
+      {
+        "id": "back",
+        "label": "Patchy haze at the back, in the center"
+      }
+    ]
+  },
+  "diagnoses": {
+    "normal": "Healthy front of the eye",
+    "abrasion": "Corneal abrasion",
+    "foreignBody": "Metallic corneal foreign body",
+    "ulcer": "Corneal ulcer with hypopyon, bacterial until proven otherwise",
+    "dendrite": "Herpes simplex dendrite",
+    "uveitis": "Acute anterior uveitis",
+    "hyphema": "Hyphema",
+    "nuclear": "Nuclear cataract",
+    "psc": "Posterior subcapsular cataract",
+    "cortical": "Cortical cataract",
+    "narrow": "Narrow angle, no attack",
+    "pterygium": "Pterygium",
+    "conjunctivitis": "Conjunctivitis",
+    "acuteAngle": "Acute angle closure"
+  },
+  "noteSource": {
+    "label": "WikEM: Slit lamp exam (order and short forms of the note)",
+    "url": "https://wikem.org/wiki/Slit_lamp_exam"
+  },
+  "unsourced": [
+    "The histories, ages, vision and pressure values are made up for teaching.",
+    "Which answers also count as fair for the next step is a teaching choice.",
+    "The set of wrong answers for each question is a teaching choice.",
+    "The model notes and plans are written for this simulator, not copied from a guideline. In them, these have no source: tell the prescriber about a steroid finding, stop contact lens wear and bring the lenses and case, record the size and use sun protection for a pterygium, and which symptoms to ask about in uveitis.",
+    "Light in the other eye causing pain is used as a history clue without a source.",
+    "Treating \"at least cornea and chamber in focus\" as enough to answer is a teaching choice."
+  ],
+  "cases": [
+    {
+      "id": "case-1",
+      "eye": "OD",
+      "title": "Sharp eye pain after playing with a baby",
+      "history": {
+        "age": 29,
+        "sex": "female",
+        "complaint": "Sharp pain in the right eye since this morning",
+        "symptoms": "A fingernail caught the eye. It waters, and it feels like something is in it. No contact lenses.",
+        "vision": "20/25 right, 20/20 left"
+      },
+      "signs": [
+        {
+          "id": "abrasion",
+          "key": true,
+          "params": {
+            "x": -1.2,
+            "y": -0.8
+          }
+        },
+        {
+          "id": "injection",
+          "key": false,
+          "params": {
+            "diffuse": true
+          },
+          "label": "Redness of the white of the eye"
+        }
+      ],
+      "note": {
+        "conjunctiva": "red",
+        "cornea": "defect",
+        "chamber": "quiet",
+        "iris": "flat",
+        "lens": "clear"
+      },
+      "dx": {
+        "options": [
+          "dendrite",
+          "conjunctivitis",
+          "abrasion",
+          "normal",
+          "ulcer"
+        ],
+        "answer": "abrasion"
+      },
+      "whyDx": [
+        {
+          "text": "Dye stains a patch where the surface layer is missing. The cornea around it is clear, with no white patch.",
+          "src": [
+            1
+          ]
+        },
+        {
+          "text": "A fingernail injury fits a scraped surface.",
+          "src": []
+        }
+      ],
+      "plan": {
+        "answer": "treat",
+        "reasons": [
+          "A patch over the eye will heal it faster",
+          "A small clean scrape can be treated here, with a check that it heals",
+          "Numbing drops to take home will control the pain"
+        ],
+        "reasonAnswer": 1
+      },
+      "whyPlan": [
+        {
+          "text": "Antibiotic drops or ointment are commonly given, though the evidence is thin.",
+          "src": [
+            2
+          ]
+        },
+        {
+          "text": "Do not patch. It does not help pain, and it may slow healing.",
+          "src": [
+            2
+          ]
+        },
+        {
+          "text": "Do not send numbing drops home. Repeated use can harm the surface.",
+          "src": [
+            2
+          ]
+        },
+        {
+          "text": "Contact lens wearers need drops that cover Pseudomonas, and never a patch.",
+          "src": [
+            2,
+            1
+          ]
+        },
+        {
+          "text": "Refer if it gets worse, if it does not get better, or if a white patch appears.",
+          "src": [
+            2
+          ]
+        }
+      ],
+      "planNote": "topical antibiotic, no patch, no numbing drops to take home. Recheck if not better.",
+      "modelNote": {
+        "cornea": "epithelial defect below center on the temporal side, stains with fluorescein; no infiltrate"
+      },
+      "sources": [
+        {
+          "label": "StatPearls: Corneal abrasion",
+          "url": "https://www.ncbi.nlm.nih.gov/books/NBK532960/"
+        },
+        {
+          "label": "American Academy of Family Physicians: Evaluation and management of corneal abrasions (2013)",
+          "url": "https://www.aafp.org/pubs/afp/issues/2013/0115/p114.html"
+        }
+      ]
+    },
+    {
+      "id": "case-2",
+      "eye": "OS",
+      "title": "Glare from headlights at night",
+      "history": {
+        "age": 48,
+        "sex": "male",
+        "complaint": "Glare and blur in the left eye for six months",
+        "symptoms": "Worse in bright light and when reading. Takes prednisone every day for asthma. No pain. The pupils are dilated for this visit.",
+        "vision": "20/20 right, 20/50 left",
+        "pressure": "16 mmHg in each eye"
+      },
+      "dilated": true,
+      "signs": [
+        {
+          "id": "psc",
+          "key": true,
+          "params": {}
+        }
+      ],
+      "note": {
+        "conjunctiva": "quiet",
+        "cornea": "clear",
+        "chamber": "quiet",
+        "iris": "flat",
+        "lens": "back"
+      },
+      "dx": {
+        "options": [
+          "cortical",
+          "normal",
+          "nuclear",
+          "uveitis",
+          "psc"
+        ],
+        "answer": "psc"
+      },
+      "whyDx": [
+        {
+          "text": "The haze sits at the back of the lens, in the center. This type blurs more when the pupil is small, as in bright light or reading.",
+          "src": [
+            1
+          ]
+        },
+        {
+          "text": "It is the type of cataract typically linked to steroids.",
+          "src": [
+            2
+          ]
+        }
+      ],
+      "plan": {
+        "answer": "routine",
+        "reasons": [
+          "Surgery is needed today",
+          "It should clear if prednisone is stopped today",
+          "It is not an emergency, and surgery depends on how much it limits daily life"
+        ],
+        "reasonAnswer": 2
+      },
+      "whyPlan": [
+        {
+          "text": "Surgery is considered when vision no longer meets the patient's needs.",
+          "src": [
+            3
+          ]
+        },
+        {
+          "text": "Steroids can also raise eye pressure, so check it.",
+          "src": [
+            2
+          ]
+        },
+        {
+          "text": "The patient should not stop prednisone without talking to the prescriber.",
+          "src": [
+            4
+          ]
+        }
+      ],
+      "planNote": "routine eye referral to discuss surgery. Check eye pressure. Tell the prescriber about the eye finding.",
+      "sources": [
+        {
+          "label": "Merck Manual: Cataract (2025)",
+          "url": "https://www.merckmanuals.com/professional/eye-disorders/cataract/cataract"
+        },
+        {
+          "label": "EyeWiki: Ocular manifestations of corticosteroids",
+          "url": "https://eyewiki.aao.org/Ocular_Manifestations_of_Corticosteroids"
+        },
+        {
+          "label": "AAO summary benchmarks: Cataract (2023)",
+          "url": "https://aao.org/Assets/6804ea44-71b0-4f92-b086-e354f879aaa8/638441992409230000/ppp-summary-benchmarks-23-cataract-pdf"
+        },
+        {
+          "label": "MedlinePlus: Prednisone",
+          "url": "https://medlineplus.gov/druginfo/meds/a601102.html"
+        }
+      ]
+    },
+    {
+      "id": "case-3",
+      "eye": "OD",
+      "title": "Painful red eye after sleeping in contact lenses",
+      "history": {
+        "age": 23,
+        "sex": "female",
+        "complaint": "Bad pain and redness in the right eye for two days",
+        "symptoms": "Slept in soft contact lenses all week. Light hurts. There is discharge.",
+        "vision": "20/100 right, 20/20 left"
+      },
+      "signs": [
+        {
+          "id": "ulcer",
+          "key": true,
+          "params": {
+            "x": 0.6,
+            "y": -0.4
+          }
+        },
+        {
+          "id": "hypopyon",
+          "key": true,
+          "params": {}
+        },
+        {
+          "id": "injection",
+          "key": false,
+          "params": {
+            "diffuse": true
+          },
+          "label": "Redness of the white of the eye"
+        }
+      ],
+      "note": {
+        "conjunctiva": "red",
+        "cornea": "infiltrate",
+        "chamber": "pus",
+        "iris": "flat",
+        "lens": "clear"
+      },
+      "dx": {
+        "options": [
+          "abrasion",
+          "ulcer",
+          "uveitis",
+          "normal",
+          "conjunctivitis"
+        ],
+        "answer": "ulcer"
+      },
+      "whyDx": [
+        {
+          "text": "A white patch in the cornea with a red, painful eye points to infection.",
+          "src": [
+            1
+          ]
+        },
+        {
+          "text": "The white layer at the bottom of the chamber is a hypopyon: settled white cells.",
+          "src": [
+            1
+          ]
+        },
+        {
+          "text": "Contact lens wear is the top risk factor for this in the United States.",
+          "src": [
+            2
+          ]
+        }
+      ],
+      "plan": {
+        "answer": "urgent",
+        "reasons": [
+          "Steroid drops should start first to calm the eye",
+          "It is central and severe, so it needs scrapings and frequent antibiotic drops the same day",
+          "Antibiotic ointment and a patch are enough, with a visit next week"
+        ],
+        "reasonAnswer": 1
+      },
+      "whyPlan": [
+        {
+          "text": "A central or large white patch should be scraped for smears and cultures.",
+          "src": [
+            3
+          ]
+        },
+        {
+          "text": "Severe ulcers need antibiotic drops very often, then daily visits at first.",
+          "src": [
+            3,
+            1
+          ]
+        },
+        {
+          "text": "Do not patch.",
+          "src": [
+            2
+          ]
+        },
+        {
+          "text": "No steroid drops at the start. They are avoided if Acanthamoeba, Nocardia or a fungus is possible.",
+          "src": [
+            2
+          ]
+        }
+      ],
+      "planNote": "same-day eye referral for scraping and frequent antibiotic drops. No contact lenses, no patch, no steroid drops. Bring the lenses and case.",
+      "modelNote": {
+        "cornea": "white infiltrate near center with an epithelial defect over it",
+        "chamber": "hypopyon (white layer at the bottom)"
+      },
+      "sources": [
+        {
+          "label": "EyeWiki: Bacterial keratitis",
+          "url": "https://eyewiki.aao.org/Bacterial_Keratitis"
+        },
+        {
+          "label": "AAO Preferred Practice Pattern: Bacterial keratitis (2023)",
+          "url": "https://www.aao.org/education/preferred-practice-pattern/bacterial-keratitis-ppp-2023"
+        },
+        {
+          "label": "AAO summary benchmarks: Cornea (2023)",
+          "url": "https://aao.org/Assets/647d86f9-24ef-4547-8769-10c7fe52fee0/638441992408730000/ppp-summary-benchmarks-23-cornea-pdf"
+        }
+      ]
+    },
+    {
+      "id": "case-4",
+      "eye": "OS",
+      "title": "Tired eyes after long days at a screen",
+      "history": {
+        "age": 31,
+        "sex": "male",
+        "complaint": "Tired, dry-feeling eyes by late afternoon",
+        "symptoms": "Worse on long computer days. Better on weekends. No pain, no redness, no contact lenses.",
+        "vision": "20/20 in each eye"
+      },
+      "signs": [],
+      "note": {
+        "conjunctiva": "quiet",
+        "cornea": "clear",
+        "chamber": "quiet",
+        "iris": "flat",
+        "lens": "clear"
+      },
+      "dx": {
+        "options": [
+          "uveitis",
+          "cortical",
+          "normal",
+          "narrow",
+          "abrasion"
+        ],
+        "answer": "normal"
+      },
+      "whyDx": [
+        {
+          "text": "Every part you can see here is clear and quiet.",
+          "src": []
+        },
+        {
+          "text": "People blink less at a screen, and blinking keeps the eye moist. That can explain the symptoms.",
+          "src": [
+            1
+          ]
+        }
+      ],
+      "plan": {
+        "answer": "routine",
+        "reasons": [
+          "Nothing here is urgent, and simple screen habits often help",
+          "Screens are damaging the eye, so it needs a specialist now",
+          "Antibiotic drops will prevent an infection"
+        ],
+        "reasonAnswer": 0
+      },
+      "whyPlan": [
+        {
+          "text": "Every 20 minutes, look 20 feet away for 20 seconds.",
+          "src": [
+            1
+          ]
+        },
+        {
+          "text": "Long screen time does not cause lasting eye damage.",
+          "src": [
+            1
+          ]
+        },
+        {
+          "text": "See an eye doctor if it goes on after these steps.",
+          "src": [
+            1
+          ]
+        }
+      ],
+      "planNote": "screen breaks and blinking. Return if symptoms go on.",
+      "sources": [
+        {
+          "label": "AAO: Tips for eye strain from screens",
+          "url": "https://aao.org/newsroom/news-releases/detail/protect-your-eyes-in-home-office"
+        }
+      ]
+    },
+    {
+      "id": "case-5",
+      "eye": "OS",
+      "title": "Something in the eye after grinding steel",
+      "history": {
+        "age": 37,
+        "sex": "male",
+        "complaint": "Left eye feels gritty since work yesterday",
+        "symptoms": "Was using a grinder without goggles. It waters. No sudden loss of vision.",
+        "vision": "20/20 right, 20/25 left"
+      },
+      "signs": [
+        {
+          "id": "foreignBody",
+          "key": true,
+          "params": {
+            "x": 1.6,
+            "y": 0.6
+          }
+        },
+        {
+          "id": "injection",
+          "key": false,
+          "params": {
+            "diffuse": true
+          },
+          "label": "Redness of the white of the eye"
+        }
+      ],
+      "note": {
+        "conjunctiva": "red",
+        "cornea": "metal",
+        "chamber": "quiet",
+        "iris": "flat",
+        "lens": "clear"
+      },
+      "dx": {
+        "options": [
+          "foreignBody",
+          "pterygium",
+          "dendrite",
+          "conjunctivitis",
+          "normal"
+        ],
+        "answer": "foreignBody"
+      },
+      "whyDx": [
+        {
+          "text": "A dark speck sits in the corneal surface, and the history is metal work.",
+          "src": []
+        },
+        {
+          "text": "The brown-orange ring around it is rust, which iron can leave behind.",
+          "src": [
+            1
+          ]
+        }
+      ],
+      "plan": {
+        "answer": "treat",
+        "alsoOk": [
+          "urgent"
+        ],
+        "reasons": [
+          "It will fall out by itself, so leave it",
+          "An MRI should come first",
+          "It should come out at the slit lamp, once a deeper injury has been ruled out"
+        ],
+        "reasonAnswer": 2
+      },
+      "whyPlan": [
+        {
+          "text": "First ask how it happened and how hard it hit. Look for signs that something went into the eye.",
+          "src": [
+            1,
+            2
+          ]
+        },
+        {
+          "text": "Most can be removed at the slit lamp. Deep ones belong in the operating room.",
+          "src": [
+            1
+          ]
+        },
+        {
+          "text": "If something may be inside the eye, get a CT and refer at once. No MRI for metal.",
+          "src": [
+            3
+          ]
+        },
+        {
+          "text": "A negative Seidel test does not rule out a wound that sealed itself.",
+          "src": [
+            3
+          ]
+        },
+        {
+          "text": "After removal: antibiotic drops until the surface heals, and a recheck within the week.",
+          "src": [
+            1
+          ]
+        },
+        {
+          "text": "Refer urgently is also a fair answer if you are not trained to remove it.",
+          "src": []
+        }
+      ],
+      "planNote": "rule out a deeper injury, then remove at the slit lamp by a trained examiner. Topical antibiotic. Recheck within a week.",
+      "modelNote": {
+        "cornea": "metallic foreign body with a rust ring, above center on the temporal side"
+      },
+      "sources": [
+        {
+          "label": "EyeWiki: Removal of corneal foreign bodies",
+          "url": "https://eyewiki.org/Removal_of_Corneal_Foreign_Bodies"
+        },
+        {
+          "label": "College of Optometrists: Corneal foreign body",
+          "url": "https://www.college-optometrists.org/Clinical-guidance/Clinical-Management-Guidelines/Corneal_orOtherSuperficialOcular_ForeignBody"
+        },
+        {
+          "label": "EyeWiki: Intraocular foreign bodies",
+          "url": "https://eyewiki.org/Intraocular_Foreign_Bodies_(IOFB)"
+        }
+      ]
+    },
+    {
+      "id": "case-6",
+      "eye": "OD",
+      "title": "Road signs are blurry, but reading got easier",
+      "history": {
+        "age": 71,
+        "sex": "female",
+        "complaint": "Slow blur in the distance over two years, right eye worse",
+        "symptoms": "Can now read without glasses. No pain, no redness. The pupils are dilated for this visit.",
+        "vision": "20/60 right, 20/30 left",
+        "pressure": "15 mmHg in each eye"
+      },
+      "dilated": true,
+      "signs": [
+        {
+          "id": "nuclear",
+          "key": true,
+          "params": {}
+        }
+      ],
+      "note": {
+        "conjunctiva": "quiet",
+        "cornea": "clear",
+        "chamber": "quiet",
+        "iris": "flat",
+        "lens": "yellow"
+      },
+      "dx": {
+        "options": [
+          "normal",
+          "psc",
+          "narrow",
+          "nuclear",
+          "cortical"
+        ],
+        "answer": "nuclear"
+      },
+      "whyDx": [
+        {
+          "text": "The haze is in the center of the lens.",
+          "src": []
+        },
+        {
+          "text": "This type blurs the distance. Near vision can get better for a while.",
+          "src": [
+            1
+          ]
+        }
+      ],
+      "plan": {
+        "answer": "routine",
+        "reasons": [
+          "Drops can clear the lens",
+          "Surgery is a choice, made when vision limits daily life",
+          "It must come out within a day"
+        ],
+        "reasonAnswer": 1
+      },
+      "whyPlan": [
+        {
+          "text": "Surgery is considered when vision no longer meets the patient's needs.",
+          "src": [
+            2
+          ]
+        },
+        {
+          "text": "If new glasses give vision that is good enough, surgery can wait.",
+          "src": [
+            2
+          ]
+        }
+      ],
+      "planNote": "refraction, a look at the back of the eye, and a routine referral to discuss surgery.",
+      "sources": [
+        {
+          "label": "Merck Manual: Cataract (2025)",
+          "url": "https://www.merckmanuals.com/professional/eye-disorders/cataract/cataract"
+        },
+        {
+          "label": "AAO summary benchmarks: Cataract (2023)",
+          "url": "https://aao.org/Assets/6804ea44-71b0-4f92-b086-e354f879aaa8/638441992409230000/ppp-summary-benchmarks-23-cataract-pdf"
+        }
+      ]
+    },
+    {
+      "id": "case-7",
+      "eye": "OS",
+      "title": "Red, watery eye that feels gritty",
+      "history": {
+        "age": 34,
+        "sex": "female",
+        "complaint": "Red, gritty left eye for three days",
+        "symptoms": "Light bothers it. It waters, with no thick discharge. Had a similar episode last year. No contact lenses.",
+        "vision": "20/20 right, 20/30 left"
+      },
+      "signs": [
+        {
+          "id": "dendrite",
+          "key": true,
+          "params": {
+            "x": -0.6,
+            "y": 0.4
+          }
+        },
+        {
+          "id": "injection",
+          "key": false,
+          "params": {
+            "diffuse": true
+          },
+          "label": "Redness of the white of the eye"
+        }
+      ],
+      "note": {
+        "conjunctiva": "red",
+        "cornea": "branch",
+        "chamber": "quiet",
+        "iris": "flat",
+        "lens": "clear"
+      },
+      "dx": {
+        "options": [
+          "conjunctivitis",
+          "abrasion",
+          "ulcer",
+          "dendrite",
+          "normal"
+        ],
+        "answer": "dendrite"
+      },
+      "whyDx": [
+        {
+          "text": "Dye shows a branching line with small bulbs at the ends. That is the classic look of herpes simplex.",
+          "src": [
+            1,
+            2
+          ]
+        },
+        {
+          "text": "It can come back, which fits the episode last year.",
+          "src": [
+            1
+          ]
+        }
+      ],
+      "plan": {
+        "answer": "urgent",
+        "alsoOk": [
+          "treat"
+        ],
+        "reasons": [
+          "It needs antiviral treatment and an eye doctor, and no steroid drops",
+          "Steroid drops will calm the redness",
+          "It is a common cold in the eye and needs nothing"
+        ],
+        "reasonAnswer": 0
+      },
+      "whyPlan": [
+        {
+          "text": "Treatment is an antiviral, as drops, gel or tablets.",
+          "src": [
+            1,
+            2
+          ]
+        },
+        {
+          "text": "No steroid drops while the surface is infected. They are contraindicated.",
+          "src": [
+            1,
+            2
+          ]
+        },
+        {
+          "text": "This is why a red eye needs a dye exam before anyone gives steroid drops.",
+          "src": []
+        },
+        {
+          "text": "Starting an antiviral now is also a fair answer, if an eye doctor follows up soon.",
+          "src": []
+        }
+      ],
+      "planNote": "start or arrange antiviral treatment with prompt eye follow-up. No steroid drops.",
+      "modelNote": {
+        "cornea": "branching epithelial lesion with end bulbs, stains with fluorescein"
+      },
+      "sources": [
+        {
+          "label": "EyeWiki: Herpes simplex epithelial keratitis",
+          "url": "https://eyewiki.aao.org/Herpes_Simplex_Virus_Keratitis"
+        },
+        {
+          "label": "Merck Manual: Herpes simplex keratitis (2026)",
+          "url": "https://www.merckmanuals.com/professional/eye-disorders/corneal-disorders/herpes-simplex-keratitis"
+        }
+      ]
+    },
+    {
+      "id": "case-8",
+      "eye": "OD",
+      "title": "Wants new reading glasses",
+      "history": {
+        "age": 62,
+        "sex": "female",
+        "complaint": "Reading glasses feel too weak",
+        "symptoms": "Has always worn plus lenses for distance too. No pain, no halos, no headaches.",
+        "vision": "20/20 in each eye with glasses",
+        "pressure": "17 mmHg in each eye"
+      },
+      "signs": [
+        {
+          "id": "narrowAngle",
+          "key": true,
+          "params": {}
+        }
+      ],
+      "note": {
+        "conjunctiva": "quiet",
+        "cornea": "clear",
+        "chamber": "shallow",
+        "iris": "bowed",
+        "lens": "clear"
+      },
+      "dx": {
+        "options": [
+          "acuteAngle",
+          "narrow",
+          "normal",
+          "nuclear",
+          "uveitis"
+        ],
+        "answer": "narrow"
+      },
+      "whyDx": [
+        {
+          "text": "At the edge, the dark gap between cornea and iris is less than a quarter of the corneal thickness. The angle may be narrow.",
+          "src": [
+            1
+          ]
+        },
+        {
+          "text": "The eye is white, does not hurt, and the pressure is not high. That is not an attack.",
+          "src": [
+            2
+          ]
+        }
+      ],
+      "plan": {
+        "answer": "routine",
+        "reasons": [
+          "Dilate now to get a better look",
+          "Laser is needed tonight",
+          "It needs gonioscopy, and no dilating drops until the angle is checked"
+        ],
+        "reasonAnswer": 2
+      },
+      "whyPlan": [
+        {
+          "text": "Only gonioscopy can confirm a narrow angle. A suspect is a routine referral.",
+          "src": [
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "text": "Dilating drops can set off an attack in a narrow angle.",
+          "src": [
+            2
+          ]
+        },
+        {
+          "text": "Laser is not automatic. It is decided case by case.",
+          "src": [
+            1
+          ]
+        },
+        {
+          "text": "Pain, halos, blur, headache or nausea means go to emergency care now.",
+          "src": [
+            2
+          ]
+        },
+        {
+          "text": "Some medicines can trigger an attack too. Tell the patient to ask first.",
+          "src": [
+            3,
+            2
+          ]
+        }
+      ],
+      "planNote": "do not dilate. Routine referral for gonioscopy. Warned about attack symptoms and medicines that can trigger one.",
+      "modelNote": {
+        "chamber": "quiet; shallow at the edge, van Herick gap under one quarter"
+      },
+      "sources": [
+        {
+          "label": "EyeWiki: Primary and secondary angle closure",
+          "url": "https://eyewiki.org/Primary_vs._Secondary_Angle_Closure_Glaucoma"
+        },
+        {
+          "label": "MSD Manual: Angle-closure glaucoma (2025)",
+          "url": "https://msdmanuals.com/professional/eye-disorders/glaucoma/angle-closure-glaucoma"
+        },
+        {
+          "label": "NHS Scotland eyecare guideline: Primary angle closure",
+          "url": "https://eyes.nhs.scot/eyecare-guidelines/section-6-glaucoma/63-glaucoma-primary-angle-closure"
+        },
+        {
+          "label": "AAO Preferred Practice Pattern: Primary angle-closure disease",
+          "url": "https://aao.org/education/preferred-practice-pattern/primary-angle-closure-disease-ppp"
+        },
+        {
+          "label": "Review of Optometry: The 2026 AAO angle-closure guideline (2026)",
+          "url": "https://www.reviewofoptometry.com/article/updated-ppp-for-angleclosure-disease-stresses-gonioscopy-imagingbased-monitoring"
+        }
+      ]
+    },
+    {
+      "id": "case-9",
+      "eye": "OD",
+      "title": "Red eye that hurts in bright light",
+      "history": {
+        "age": 36,
+        "sex": "male",
+        "complaint": "Aching right eye with redness for three days",
+        "symptoms": "Light hurts, even when it shines in the other eye. Some blur. Stiff lower back most mornings. No discharge, no contact lenses.",
+        "vision": "20/40 right, 20/20 left",
+        "pressure": "12 mmHg right, 15 mmHg left"
+      },
+      "signs": [
+        {
+          "id": "cells",
+          "key": true,
+          "params": {}
+        },
+        {
+          "id": "flare",
+          "key": false,
+          "params": {}
+        },
+        {
+          "id": "kp",
+          "key": false,
+          "params": {}
+        },
+        {
+          "id": "injection",
+          "key": false,
+          "params": {}
+        }
+      ],
+      "note": {
+        "conjunctiva": "red",
+        "cornea": "deposits",
+        "chamber": "cells",
+        "iris": "flat",
+        "lens": "clear"
+      },
+      "dx": {
+        "options": [
+          "conjunctivitis",
+          "dendrite",
+          "acuteAngle",
+          "normal",
+          "uveitis"
+        ],
+        "answer": "uveitis"
+      },
+      "whyDx": [
+        {
+          "text": "Cells floating in the chamber make the diagnosis.",
+          "src": [
+            1
+          ]
+        },
+        {
+          "text": "Pain, redness and light sensitivity over a few days fit. So do deposits on the back of the cornea and hazy fluid.",
+          "src": [
+            1
+          ]
+        },
+        {
+          "text": "Back stiffness is a clue. HLA-B27 linked disease is the most common body-wide link in US adults.",
+          "src": [
+            1
+          ]
+        }
+      ],
+      "plan": {
+        "answer": "urgent",
+        "reasons": [
+          "Antibiotic drops will clear it",
+          "An eye doctor should see it within a day, confirm it and start treatment",
+          "It can wait for a routine visit"
+        ],
+        "reasonAnswer": 1
+      },
+      "whyPlan": [
+        {
+          "text": "Refer within 24 hours. In general practice, steroid drops start only with an eye doctor's advice.",
+          "src": [
+            2
+          ]
+        },
+        {
+          "text": "Treatment is steroid drops plus a dilating drop, which eases pain and helps stop the iris sticking to the lens.",
+          "src": [
+            1
+          ]
+        },
+        {
+          "text": "Both eyes need a dilated look at the back of the eye.",
+          "src": [
+            3
+          ]
+        },
+        {
+          "text": "Pressure needs checks during treatment.",
+          "src": [
+            3
+          ]
+        }
+      ],
+      "planNote": "eye doctor within 24 hours for treatment and a dilated exam of both eyes. Ask about back pain, bowel and skin symptoms.",
+      "modelNote": {
+        "cornea": "keratic precipitates on the back surface; no staining",
+        "chamber": "cells and flare present; grade each one on a real exam"
+      },
+      "sources": [
+        {
+          "label": "EyeWiki: Acute anterior uveitis",
+          "url": "https://eyewiki.org/Acute_Anterior_Uveitis"
+        },
+        {
+          "label": "Patient.info professional: Uveitis (2026)",
+          "url": "https://patient.info/doctor/uveitis-pro"
+        },
+        {
+          "label": "NHS Scotland eyecare guideline: Acute anterior uveitis (reviewed 2025)",
+          "url": "https://www.eyes.nhs.scot/eyecare-guidelines/section-7-uvea/71-acute-anterior-uveitis/"
+        }
+      ]
+    },
+    {
+      "id": "case-10",
+      "eye": "OS",
+      "title": "On-and-off irritation in a lifelong fisher",
+      "history": {
+        "age": 55,
+        "sex": "male",
+        "complaint": "Left eye gets irritated in wind and sun",
+        "symptoms": "Has worked on open water for 30 years, often without sunglasses. No sharp pain. No sudden change.",
+        "vision": "20/20 in each eye"
+      },
+      "signs": [
+        {
+          "id": "pterygium",
+          "key": true,
+          "params": {}
+        }
+      ],
+      "note": {
+        "conjunctiva": "growth",
+        "cornea": "edge",
+        "chamber": "quiet",
+        "iris": "flat",
+        "lens": "clear"
+      },
+      "dx": {
+        "options": [
+          "pterygium",
+          "foreignBody",
+          "ulcer",
+          "normal",
+          "conjunctivitis"
+        ],
+        "answer": "pterygium"
+      },
+      "whyDx": [
+        {
+          "text": "A wing-shaped growth crosses onto the cornea from the nasal side, which is the usual side.",
+          "src": [
+            1
+          ]
+        },
+        {
+          "text": "Sun, dry air and outdoor work are risk factors.",
+          "src": [
+            1
+          ]
+        }
+      ],
+      "plan": {
+        "answer": "routine",
+        "reasons": [
+          "It is not touching central vision, so comfort care and watching are enough for now",
+          "It must be cut out this week",
+          "Long-term steroid drops will shrink it"
+        ],
+        "reasonAnswer": 0
+      },
+      "whyPlan": [
+        {
+          "text": "Lubricating drops can ease irritation. Long-term steroid drops are not advised.",
+          "src": [
+            1
+          ]
+        },
+        {
+          "text": "Surgery is for irritation that drops do not fix, blurred vision, growth in size or limited eye movement.",
+          "src": [
+            1
+          ]
+        },
+        {
+          "text": "Fast growth or an odd raised look could be cancer. Refer that soon.",
+          "src": [
+            1
+          ]
+        }
+      ],
+      "planNote": "lubricating drops, sun protection, record the size, routine follow-up. Refer sooner if it grows fast or looks unusual.",
+      "modelNote": {
+        "conjunctiva": "wing-shaped growth on the nasal side",
+        "cornea": "growth crosses the nasal limbus; center clear"
+      },
+      "sources": [
+        {
+          "label": "EyeWiki: Pterygium",
+          "url": "https://eyewiki.org/Pterygium"
+        }
+      ]
+    },
+    {
+      "id": "case-11",
+      "eye": "OD",
+      "title": "Blurry vision after a ball hit the eye",
+      "history": {
+        "age": 19,
+        "sex": "male",
+        "complaint": "Blurry, sore right eye since a racquetball hit it an hour ago",
+        "symptoms": "Light hurts. No blood thinners. No known blood disorder.",
+        "vision": "20/80 right, 20/20 left",
+        "pressure": "20 mmHg right, 15 mmHg left"
+      },
+      "signs": [
+        {
+          "id": "hyphema",
+          "key": true,
+          "params": {}
+        },
+        {
+          "id": "injection",
+          "key": false,
+          "params": {
+            "diffuse": true
+          },
+          "label": "Redness of the white of the eye"
+        }
+      ],
+      "note": {
+        "conjunctiva": "red",
+        "cornea": "clear",
+        "chamber": "blood",
+        "iris": "flat",
+        "lens": "clear"
+      },
+      "dx": {
+        "options": [
+          "uveitis",
+          "normal",
+          "hyphema",
+          "acuteAngle",
+          "abrasion"
+        ],
+        "answer": "hyphema"
+      },
+      "whyDx": [
+        {
+          "text": "Red blood has settled at the bottom of the chamber after a blunt hit.",
+          "src": [
+            1
+          ]
+        },
+        {
+          "text": "Before anything touches the eye, look for a torn globe: a visible cut, a leak, an odd-shaped pupil or a very shallow or deep chamber.",
+          "src": [
+            2
+          ]
+        }
+      ],
+      "plan": {
+        "answer": "urgent",
+        "reasons": [
+          "Ibuprofen and rest at home are enough",
+          "It needs an eye doctor now, for pressure checks and to rule out worse injury",
+          "Eye drops can wait until the blood clears by itself"
+        ],
+        "reasonAnswer": 1
+      },
+      "whyPlan": [
+        {
+          "text": "Put on a hard shield, not a patch. Keep the head up and rest.",
+          "src": [
+            2,
+            1
+          ]
+        },
+        {
+          "text": "No aspirin or NSAIDs. They raise the risk of more bleeding.",
+          "src": [
+            1
+          ]
+        },
+        {
+          "text": "Bleeding again usually happens in the first 5 days, so visits are close together.",
+          "src": [
+            1,
+            3
+          ]
+        },
+        {
+          "text": "Ask about sickle cell disease or trait. It raises the pressure risk and rules out some pressure medicines.",
+          "src": [
+            1,
+            3
+          ]
+        }
+      ],
+      "planNote": "urgent eye referral. Hard shield, head raised, rest, no aspirin or NSAIDs. Ask about or test for sickle cell. Recheck pressure closely.",
+      "modelNote": {
+        "chamber": "layered red blood at the bottom"
+      },
+      "sources": [
+        {
+          "label": "EyeWiki: Hyphema",
+          "url": "https://eyewiki.aao.org/Hyphema"
+        },
+        {
+          "label": "Merck Manual: Globe injury (2026)",
+          "url": "https://www.merckmanuals.com/professional/injuries-poisoning/eye-trauma/globe-injury"
+        },
+        {
+          "label": "AAO: Five pearls for managing hyphema",
+          "url": "https://aao.org/young-ophthalmologists/yo-info/article/yo-need-to-know-5-pearls-managing-hyphema"
+        }
+      ]
+    },
+    {
+      "id": "case-12",
+      "eye": "OS",
+      "title": "Vision slowly getting worse in one eye",
+      "history": {
+        "age": 68,
+        "sex": "male",
+        "complaint": "Left eye slowly blurring for a year",
+        "symptoms": "Has diabetes. No pain, no redness, no flashes or floaters. The pupils are dilated for this visit.",
+        "vision": "20/25 right, 20/50 left",
+        "pressure": "14 mmHg in each eye"
+      },
+      "dilated": true,
+      "signs": [
+        {
+          "id": "cortical",
+          "key": true,
+          "params": {}
+        }
+      ],
+      "note": {
+        "conjunctiva": "quiet",
+        "cornea": "clear",
+        "chamber": "quiet",
+        "iris": "flat",
+        "lens": "spokes"
+      },
+      "dx": {
+        "options": [
+          "psc",
+          "nuclear",
+          "uveitis",
+          "cortical",
+          "normal"
+        ],
+        "answer": "cortical"
+      },
+      "whyDx": [
+        {
+          "text": "Spokes start at the edge of the lens and point to the center.",
+          "src": [
+            1
+          ]
+        },
+        {
+          "text": "They blur vision when they reach the center. Diabetes is a risk factor for cataract.",
+          "src": [
+            1
+          ]
+        }
+      ],
+      "plan": {
+        "answer": "routine",
+        "reasons": [
+          "It is not an emergency, and the back of the eye needs a look before blaming the lens",
+          "Surgery is needed tonight",
+          "Antibiotic drops should start today"
+        ],
+        "reasonAnswer": 0
+      },
+      "whyPlan": [
+        {
+          "text": "Surgery is considered when vision no longer meets the patient's needs.",
+          "src": [
+            2
+          ]
+        },
+        {
+          "text": "The work-up includes a dilated look at the back of the eye.",
+          "src": [
+            2
+          ]
+        }
+      ],
+      "planNote": "look at the back of the eye, routine eye referral. Discuss surgery if vision limits daily life.",
+      "sources": [
+        {
+          "label": "Merck Manual: Cataract (2025)",
+          "url": "https://www.merckmanuals.com/professional/eye-disorders/cataract/cataract"
+        },
+        {
+          "label": "AAO summary benchmarks: Cataract (2023)",
+          "url": "https://aao.org/Assets/6804ea44-71b0-4f92-b086-e354f879aaa8/638441992409230000/ppp-summary-benchmarks-23-cataract-pdf"
+        }
+      ]
+    },
+    {
+      "id": "case-13",
+      "eye": "OD",
+      "title": "First eye check at 40, no complaints",
+      "history": {
+        "age": 40,
+        "sex": "female",
+        "complaint": "No complaints, here for a first eye check",
+        "symptoms": "No pain, no redness, no blur. No family eye disease. No contact lenses. The pupils are dilated for this visit.",
+        "vision": "20/20 in each eye",
+        "pressure": "15 mmHg in each eye"
+      },
+      "dilated": true,
+      "signs": [],
+      "note": {
+        "conjunctiva": "quiet",
+        "cornea": "clear",
+        "chamber": "quiet",
+        "iris": "flat",
+        "lens": "clear"
+      },
+      "dx": {
+        "options": [
+          "narrow",
+          "normal",
+          "pterygium",
+          "cortical",
+          "psc"
+        ],
+        "answer": "normal"
+      },
+      "whyDx": [
+        {
+          "text": "Every part you can see here is clear and quiet. Calling a healthy eye healthy is a skill too.",
+          "src": []
+        }
+      ],
+      "plan": {
+        "answer": "routine",
+        "reasons": [
+          "Everyone needs a specialist scan at 40",
+          "A quiet eye at 40 could hide an emergency",
+          "No signs or risk factors, so the next check is in years, not days"
+        ],
+        "reasonAnswer": 2
+      },
+      "whyPlan": [
+        {
+          "text": "A first full eye exam at 40 is advised, even with no signs or risk factors.",
+          "src": [
+            1
+          ]
+        },
+        {
+          "text": "With no risk factors, the next exam is every 2 to 4 years from 40 to 54.",
+          "src": [
+            1
+          ]
+        }
+      ],
+      "planNote": "healthy front of the eye. Next full exam in 2 to 4 years, sooner with new symptoms.",
+      "sources": [
+        {
+          "label": "AAO clinical statement: Frequency of ocular examinations (2015)",
+          "url": "https://www.aao.org/clinical-statement/frequency-of-ocular-examinations"
+        }
+      ]
+    }
+  ]
+}

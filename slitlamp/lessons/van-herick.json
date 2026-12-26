@@ -1,0 +1,236 @@
+{
+  "id": "van-herick",
+  "title": "Van Herick: how deep is the edge?",
+  "purpose": "Estimate whether the drainage angle is narrow.",
+  "minutes": 5,
+  "updated": "Dec 2026",
+  "intro": "The van Herick test compares two widths at the edge of the cornea: the lit cornea, and the dark gap between it and the iris. A small gap warns that the drainage angle may be narrow. Do it before you put in dilating drops.",
+  "introSrc": [
+    0,
+    1
+  ],
+  "start": {
+    "slitHeight": 4,
+    "magIndex": 0
+  },
+  "scene": [],
+  "steps": [
+    {
+      "id": "mag",
+      "control": "mag",
+      "text": "Set the magnification to 10× or 16×.",
+      "hint": "Medium power shows the gap and the cornea together.",
+      "done": "Good.",
+      "check": {
+        "magIndex": {
+          "min": 1,
+          "max": 2
+        }
+      },
+      "target": {
+        "magIndex": 2
+      },
+      "setup": true,
+      "src": [
+        2
+      ]
+    },
+    {
+      "id": "angle",
+      "control": "angle",
+      "text": "Swing the light to about 60°, on the temporal side.",
+      "hint": "For this right eye, temporal is your left. The light should meet the edge of the cornea almost square on.",
+      "done": "Good. The light is about 60° from the microscope.",
+      "check": {
+        "illumAngle": {
+          "min": 55,
+          "max": 60
+        },
+        "lightFrom": "temporal"
+      },
+      "target": {
+        "illumAngle": 60
+      },
+      "setup": true,
+      "src": [
+        0,
+        3,
+        4
+      ]
+    },
+    {
+      "id": "thin",
+      "control": "width",
+      "text": "Narrow the slit to 0.2 mm or less.",
+      "hint": "You need a thin slice to compare the two widths.",
+      "done": "Good. A thin slice.",
+      "check": {
+        "slitWidth": {
+          "max": 0.2
+        }
+      },
+      "target": {
+        "slitWidth": 0.1
+      },
+      "setup": true,
+      "src": [
+        4,
+        2
+      ]
+    },
+    {
+      "id": "limbus",
+      "control": "joystick",
+      "text": "Move to the temporal edge of the cornea and focus there.",
+      "hint": "Go about 5 mm to your left, just inside the white of the eye. Then push in to refocus.",
+      "done": "There. Lit cornea, dark gap, then iris.",
+      "check": {
+        "aimX": {
+          "min": -5.5,
+          "max": -4.8
+        },
+        "inFocus": "cornea"
+      },
+      "target": {
+        "aimX": -5.2,
+        "focus": -2
+      },
+      "setup": true,
+      "src": [
+        0,
+        4
+      ]
+    },
+    {
+      "id": "normal",
+      "type": "choice",
+      "text": "Look at the gap in this eye. How wide is it?",
+      "hint": "Compare the dark gap with the thickness of the lit cornea next to it.",
+      "done": "Right. A gap as wide as the cornea or wider is grade 4: open.",
+      "answer": "4",
+      "options": [
+        {
+          "value": "4",
+          "label": "As wide as the cornea, or wider"
+        },
+        {
+          "value": "2",
+          "label": "About a quarter of the cornea",
+          "why": "Look again. The gap is much wider than that."
+        },
+        {
+          "value": "1",
+          "label": "Less than a quarter",
+          "why": "Look again. The gap is much wider than that."
+        }
+      ],
+      "src": [
+        1
+      ]
+    },
+    {
+      "id": "narrow",
+      "type": "choice",
+      "text": "This is a different eye. How wide is the gap now?",
+      "hint": "Compare the dark gap with the thickness of the lit cornea next to it.",
+      "done": "Right. Less than a quarter is grade 1: the angle may be narrow.",
+      "answer": "1",
+      "scene": [
+        {
+          "id": "narrowAngle"
+        }
+      ],
+      "check": {
+        "sees": "narrowAngle"
+      },
+      "options": [
+        {
+          "value": "4",
+          "label": "As wide as the cornea, or wider",
+          "why": "Look again. The iris is close to the cornea here."
+        },
+        {
+          "value": "3",
+          "label": "About half of the cornea",
+          "why": "Look again. The gap is thinner than that."
+        },
+        {
+          "value": "1",
+          "label": "Less than a quarter of the cornea"
+        }
+      ],
+      "src": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "after",
+      "type": "choice",
+      "text": "What should you do about a narrow gap?",
+      "hint": "The van Herick test is a quick check. It does not show the angle itself.",
+      "done": "Right. Gonioscopy shows the angle itself. In one study van Herick missed 21% to 42% of closed angles, so a wide gap does not rule it out.",
+      "requires": [],
+      "answer": "gonio",
+      "options": [
+        {
+          "value": "dilate",
+          "label": "Put in dilating drops now",
+          "why": "Do not dilate a shallow chamber until the angle has been checked."
+        },
+        {
+          "value": "gonio",
+          "label": "Hold the dilating drops and arrange gonioscopy"
+        },
+        {
+          "value": "none",
+          "label": "Nothing. It is normal",
+          "why": "A gap under a quarter is not normal."
+        }
+      ],
+      "src": [
+        5,
+        4,
+        6,
+        0
+      ]
+    }
+  ],
+  "next": [
+    "Try the nasal side: swing the light to your right and move to the right edge.",
+    "Move slowly toward the pupil and watch the gap get deeper."
+  ],
+  "unsourced": [
+    "The aim limits (4.8 to 5.5 mm from the pupil center), the 0.2 mm slit limit and the minutes shown are teaching values."
+  ],
+  "sources": [
+    {
+      "label": "EyeWiki (AAO): Slit lamp examination",
+      "url": "https://eyewiki.aao.org/Slit_Lamp_Examination"
+    },
+    {
+      "label": "University of Iowa: Van Herick angle depth estimation",
+      "url": "https://webeye.ophth.uiowa.edu/gonioscopy/cases/van-herick/van-herick-angle-depth-estimation.htm"
+    },
+    {
+      "label": "HealthPartners Institute: Slit lamp exam handout (2018)",
+      "url": "https://www.healthpartners.com/institute/wp-content/uploads/2018/05/3-SA-45-SLE-Handouts-new.pdf"
+    },
+    {
+      "label": "Leung et al. Light and viewing angle in the van Herick test. Clin Exp Optom 2012;95:72-7",
+      "url": "https://doi.org/10.1111/j.1444-0938.2011.00646.x"
+    },
+    {
+      "label": "AAO: Gonioscopic grading systems",
+      "url": "https://www.aao.org/disease-review/gonioscopic-grading-systems"
+    },
+    {
+      "label": "Johnson et al. Van Herick compared with gonioscopy. Am J Ophthalmol 2018;195:63-71",
+      "url": "https://doi.org/10.1016/j.ajo.2018.07.026"
+    },
+    {
+      "label": "AAO Young Ophthalmologists: Slit lamp 101",
+      "url": "https://aao.org/young-ophthalmologists/yo-info/article/slit-lamp-101"
+    }
+  ]
+}

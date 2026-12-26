@@ -1,0 +1,183 @@
+{
+  "id": "setup-and-find",
+  "title": "Set up and find the eye",
+  "purpose": "Get a sharp, centered view with the joystick.",
+  "minutes": 3,
+  "updated": "Dec 2026",
+  "intro": "At a real lamp, first set the eyepieces to zero or to your own prescription, and to the width of your eyes. Raise or lower the chin rest until the corner of the eye meets the line on the headrest. Here the patient is ready, but the lamp is pointing the wrong way.",
+  "introSrc": [
+    0,
+    1
+  ],
+  "start": {
+    "magIndex": 2,
+    "aimX": 3.5,
+    "aimY": -3,
+    "focus": 3
+  },
+  "steps": [
+    {
+      "id": "low",
+      "control": "mag",
+      "text": "Turn the magnification down to 6× or 10×.",
+      "hint": "Low power shows more of the eye, so it is easier to find your way.",
+      "done": "Good. Start low, then go up when you know where you are.",
+      "check": {
+        "magIndex": {
+          "max": 1
+        }
+      },
+      "target": {
+        "magIndex": 0
+      },
+      "keep": [
+        "aimX",
+        "aimY"
+      ],
+      "setup": true,
+      "src": [
+        0,
+        2
+      ]
+    },
+    {
+      "id": "raise",
+      "control": "twist",
+      "text": "Twist the joystick to raise the beam to the level of the pupil.",
+      "hint": "On a real lamp, clockwise raises the beam and counterclockwise lowers it.",
+      "done": "Good. The beam is level with the pupil.",
+      "check": {
+        "aimY": {
+          "min": -0.5,
+          "max": 0.5
+        }
+      },
+      "target": {
+        "aimY": 0
+      },
+      "keep": [
+        "aimX"
+      ],
+      "setup": true,
+      "src": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "center",
+      "control": "joystick",
+      "text": "Move the joystick sideways until the pupil is in the center.",
+      "hint": "You are too far to the right. Slide the lamp left.",
+      "done": "Centered.",
+      "check": {
+        "aimX": {
+          "min": -0.5,
+          "max": 0.5
+        }
+      },
+      "target": {
+        "aimX": 0
+      },
+      "setup": true,
+      "basis": "simulator"
+    },
+    {
+      "id": "focus",
+      "control": "joystick",
+      "text": "Push the joystick toward the patient until the cornea is sharp.",
+      "hint": "On a real lamp, slide the whole base in first. Then use the joystick for fine focus.",
+      "done": "Sharp. Coarse focus with the base, fine focus with the joystick.",
+      "check": {
+        "inFocus": "cornea"
+      },
+      "target": {
+        "focus": 0
+      },
+      "setup": true,
+      "src": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "up",
+      "control": "mag",
+      "text": "Now go up to 16×. Keep the cornea sharp.",
+      "hint": "If it blurs, make a small move with the joystick.",
+      "done": "Good. Higher power is for fine detail.",
+      "check": {
+        "magIndex": {
+          "min": 2,
+          "max": 2
+        },
+        "inFocus": "cornea"
+      },
+      "target": {
+        "magIndex": 2,
+        "focus": 0
+      },
+      "requires": [
+        "raise",
+        "center"
+      ],
+      "src": [
+        0
+      ]
+    },
+    {
+      "id": "eyepieces",
+      "type": "choice",
+      "text": "Someone else used this lamp before you. What do you set first?",
+      "hint": "Think about what differs between two examiners.",
+      "done": "Right. Eyepieces first: zero or your prescription, then the spacing.",
+      "requires": [],
+      "answer": "eyepieces",
+      "options": [
+        {
+          "value": "mag",
+          "label": "The highest magnification",
+          "why": "High power shows less of the eye. Start low."
+        },
+        {
+          "value": "eyepieces",
+          "label": "The eyepieces"
+        },
+        {
+          "value": "blue",
+          "label": "The blue filter",
+          "why": "Blue light is for fluorescein dye."
+        }
+      ],
+      "src": [
+        0,
+        3
+      ]
+    }
+  ],
+  "next": [
+    "Move to the edge of the cornea and refocus. It curves away, so push in.",
+    "Go to 40× and see how small the sharp zone gets."
+  ],
+  "unsourced": [
+    "The limits for \"centered\" (0.5 mm) and the minutes shown are teaching values."
+  ],
+  "sources": [
+    {
+      "label": "EyeWiki (AAO): Slit lamp examination",
+      "url": "https://eyewiki.aao.org/Slit_Lamp_Examination"
+    },
+    {
+      "label": "NHS Highland: Slit lamp guidelines",
+      "url": "https://www.rightdecisions.scot.nhs.uk/tam-treatments-and-medicines-nhs-highland/adult-therapeutic-guidelines/eyes/ophthalmology-non-emergency-guidelines/slit-lamp-guidelines/"
+    },
+    {
+      "label": "HealthPartners Institute: Slit lamp exam handout (2018)",
+      "url": "https://www.healthpartners.com/institute/wp-content/uploads/2018/05/3-SA-45-SLE-Handouts-new.pdf"
+    },
+    {
+      "label": "AAO Young Ophthalmologists: Slit lamp 101",
+      "url": "https://aao.org/young-ophthalmologists/yo-info/article/slit-lamp-101"
+    }
+  ]
+}

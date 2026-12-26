@@ -33,6 +33,7 @@ export function set(patch, { settled = true, pace = 'glide' } = {}) {
   next.magIndex = Math.round(next.magIndex);
   next.filter = Math.round(next.filter);
   next.slitWidth = Math.round(next.slitWidth * 100) / 100; // what the page shows is what the lesson checks
+  next.brightness = Math.round(next.brightness * 100) / 100;
   state = next;
   listeners.forEach((fn) => fn(state, pace));
   if (settled) settle();
@@ -47,7 +48,7 @@ export function subscribe(fn) {
 }
 
 // UI-only flags that are not controls (anatomy key, which lesson markers to show)
-let flags = { anatomyKey: false, markers: false, control: null }; // control: the lever the current step needs
+let flags = { anatomyKey: false, markers: false, control: null, eye: 'OD', dye: false, findings: [] }; // control: the lever the current step needs
 const flagListeners = new Set();
 export const getFlags = () => flags;
 export function setFlags(patch) {

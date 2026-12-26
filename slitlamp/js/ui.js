@@ -1,11 +1,13 @@
-// Wires the page together: the lamp and its levers, sliders, view, anatomy key and the lesson.
-import { get, set, settleSoon, reset, subscribe, getFlags, setFlags, subscribeFlags } from './state.js';
-import { LIMITS, MAG_STEPS, FILTERS } from './optics.js';
-import { createView } from './view2d.js';
+// Wires the page together: the instrument that is always there (lamp, view, sliders), and the screen that changes with the address.
+import { get, set, settleSoon, reset, subscribe, onSettle, getFlags, setFlags, subscribeFlags } from './state.js';
+import { LIMITS, MAG_STEPS, FILTERS, setEye } from './optics.js';
+import { createView, setPainter, setOverlay } from './view2d.js';
 import { createLamp } from './lamp.js';
 import { createMotion } from './motion.js';
 import { createLevers } from './levers.js';
-import { createLesson } from './lessons.js';
+import { load, save, clearAll } from './store.js';
+import { PLACES, address, pageTitle, startRouter } from './router.js';
+import { createTour } from './tour.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -16,6 +18,12 @@ const sliderFromWidth = (w) => (100 * Math.log(w / W.min)) / Math.log(W.max / W.
 
 const shifted = (v, more, less) => (Math.abs(v) < 0.05 ? 'Centered' : `${Math.abs(v).toFixed(1)} mm ${v > 0 ? more : less}`);
 
+// Positive is light from the viewer's left
+const angleText = (v) => {
+  const n = Math.abs(Math.round(v));
+  return `${n} degree${n === 1 ? '' : 's'}, ${n ? `from the ${v > 0 ? 'left' : 'right'}` : 'straight on'}`;
+};
+
 const CONTROLS = [
   {
     key: 'slitWidth',
@@ -25,7 +33,7 @@ const CONTROLS = [
     text: (v) => `${v.toFixed(2)} mm`,
   },
   { key: 'slitHeight', id: 'cHeight', text: (v) => `${v.toFixed(1)} mm` },
-  { key: 'illumAngle', id: 'cAngle', text: (v) => `${Math.round(v)}°` },
+  { key: 'illumAngle', id: 'cAngle', text: angleText, short: (v) => (Math.round(v) ? `${Math.abs(Math.round(v))}° from ${v > 0 ? 'left' : 'right'}` : '0°') },
   {
     key: 'focus',
     id: 'cFocus',
@@ -35,6 +43,7 @@ const CONTROLS = [
   { key: 'magIndex', id: 'cMag', text: (v) => `${MAG_STEPS[v]}×` },
   { key: 'aimX', id: 'cAimX', text: (v) => shifted(v, 'right', 'left') },
   { key: 'aimY', id: 'cAimY', text: (v) => shifted(v, 'up', 'down') },
+  { key: 'brightness', id: 'cBright', text: (v) => `${Math.round(v * 100)}%` },
   { key: 'filter', id: 'cFilter', text: (v) => FILTERS[v].name },
 ];
 const STEPPED = ['magIndex', 'filter'];
@@ -42,6 +51,7 @@ const STEPPED = ['magIndex', 'filter'];
 function bindControls() {
   for (const c of CONTROLS) {
     const input = $(c.id);
+    if (!c.toState) Object.assign(input, { min: LIMITS[c.key].min, max: LIMITS[c.key].max, step: LIMITS[c.key].step });
     const out = $(`${c.id}Out`);
     let fromInput = false;
     // The first move after a press may be a click far along the track, so it glides. After that the drawing stays with the hand
@@ -85,7 +95,12 @@ function bindView() {
     view.draw(shown, getFlags(), get());
     lamp(shown, get());
   });
-  createLevers({ getText: (key) => CONTROLS.find((c) => c.key === key).text(get()[key]) }).then(
+  createLevers({
+    getText: (key) => {
+      const c = CONTROLS.find((x) => x.key === key);
+      return (c.short || c.text)(get()[key]);
+    },
+  }).then(
     (draw) => {
       lamp = draw;
       motion.redraw();
@@ -101,52 +116,299 @@ function bindView() {
   subscribe((state, pace) => motion.to(state, pace));
   subscribeFlags(() => motion.redraw());
 
-  // Phone: the current step pins under the view, so it needs to know how tall the view is
-  const stage = document.querySelector('.stage');
-  new ResizeObserver(() => document.documentElement.style.setProperty('--stage-h', `${Math.ceil(stage.getBoundingClientRect().height)}px`)).observe(stage);
+  // Phone: the current step pins under the view, and jumps must clear both, so the page needs to know how tall they are
+  for (const [el, name] of [[document.querySelector('.stage'), '--stage-h'], [$('now'), '--now-h'], [$('tour'), '--tour-h']]) {
+    new ResizeObserver(() => document.documentElement.style.setProperty(name, `${Math.ceil(el.getBoundingClientRect().height)}px`)).observe(el);
+  }
 
   const key = $('keyBtn');
   key.addEventListener('click', () => {
-    const on = key.getAttribute('aria-pressed') !== 'true';
-    key.setAttribute('aria-pressed', String(on));
-    key.textContent = on ? 'Hide anatomy key' : 'Show anatomy key';
-    setFlags({ anatomyKey: on });
+    setFlags({ anatomyKey: !getFlags().anatomyKey });
   });
-  subscribeFlags((flags) => {
+  const showFlags = (flags) => {
+    key.setAttribute('aria-pressed', String(!!flags.anatomyKey));
+    key.textContent = flags.anatomyKey ? 'Hide anatomy key' : 'Show anatomy key';
+    $('eyeName').textContent = `${flags.eye === 'OS' ? 'Left' : 'Right'} eye${flags.dye ? ', dye in' : ''}`;
     $('keyNote').hidden = !flags.anatomyKey || flags.markers;
     $('markerNote').hidden = !flags.markers;
     // Naming the parts is a test, so nothing on the page gives the answers away
-    key.disabled = flags.markers;
-    $('refLabels').style.display = flags.markers ? 'none' : '';
-  });
+    key.disabled = !!flags.markers;
+  };
+  subscribeFlags(showFlags);
+  showFlags(getFlags());
+  return { canvas, redraw: () => motion.redraw() };
 }
 
-async function bindLesson() {
-  const els = {
-    title: $('lessonTitle'),
-    intro: $('lessonIntro'),
-    updated: $('lessonUpdated'),
-    list: $('steps'),
-    feedback: $('feedback'),
-    showMe: $('showMe'),
-    restart: $('restart'),
-    progress: $('progress'),
-    now: $('now'),
-    nowCount: $('nowCount'),
-    nowText: $('nowText'),
-    nowHint: $('nowHint'),
-    coach: $('coach'),
-    tryNext: $('tryNext'),
+// ---- Screens ----
+
+const MODULES = { learn: './lessons.js', cases: './cases.js', procedures: './procedures/index.js', practice: './practice.js' };
+const CHOOSE = {
+  learn: 'Choose a lesson. Each one takes a few minutes.',
+  cases: 'Choose a case. Find the sign, then say what it is.',
+  procedures: 'Choose a procedure and go through it step by step.',
+  practice: 'Move any part of the lamp.',
+};
+const root = $('screen');
+let open = null; // the screen on the page: { destroy }
+let visit = 0; // goes up with every change of place, so a slow module can't open over a newer screen
+let retries = 0;
+let now = {};
+
+/** Fills the strip. Only what is named changes. `actions` is a list of { label, onClick, primary, id }: at most two. */
+function setNow(patch) {
+  now = { ...now, ...patch };
+  const put = (id, text) => {
+    const v = text == null ? '' : String(text);
+    if ($(id).textContent !== v) $(id).textContent = v;
   };
+  // "Step 3 of 8" reads as a label for the text after it
+  put('nowCount', now.count ? String(now.count).replace(/([^.:!?])$/, '$1:') : '');
+  put('nowText', now.text);
+  put('nowHint', now.hint);
+  put('feedback', now.feedback);
+  if ('actions' in patch) drawActions(patch.actions || []);
+}
+
+function drawActions(actions) {
+  const box = $('nowActions');
+  const at = [...box.children].indexOf(document.activeElement);
+  actions.forEach((a, i) => {
+    let b = box.children[i];
+    if (!b) {
+      b = document.createElement('button');
+      b.type = 'button';
+      box.append(b);
+    }
+    b.className = a.primary ? 'primary' : 'secondary';
+    b.id = a.id || '';
+    b.textContent = a.label;
+    b.disabled = !!a.disabled;
+    b.onclick = a.onClick;
+  });
+  while (box.children.length > actions.length) box.lastChild.remove();
+  // Never drop the focus on the floor when the button that has it goes away
+  if (at >= actions.length) (box.lastChild || $('screenTitle')).focus({ preventScroll: true });
+}
+
+function setTitle(route, name) {
+  const title = route.id ? name : PLACES[route.place];
+  $('screenTitle').textContent = title;
+  $('printTitle').textContent = title;
+  document.title = pageTitle(route, name);
+}
+
+/** What a screen gets. Anything it subscribes to is also dropped when it closes, in case it forgets. */
+function createApi(route, view) {
+  const offs = new Set();
+  let live = true;
+  const own = (subscribeTo) => (fn) => {
+    const off = subscribeTo(fn);
+    const drop = () => {
+      offs.delete(drop);
+      off();
+    };
+    offs.add(drop);
+    return drop;
+  };
+  const api = {
+    get, set, reset, getFlags, setFlags, load, save, view,
+    subscribe: own(subscribe),
+    onSettle: own(onSettle),
+    subscribeFlags: own(subscribeFlags),
+    setNow: (patch) => live && setNow(patch),
+    setTitle: (name) => live && setTitle(route, name),
+    home: address({ place: route.place }),
+  };
+  const close = () => {
+    live = false;
+    [...offs].forEach((off) => off());
+  };
+  return { api, close };
+}
+
+/** A healthy right eye, no dye, and the controls where they start. */
+function restInstrument() {
+  setPainter(null);
+  setOverlay(null);
+  setEye();
+  setFlags({ anatomyKey: false, markers: false, control: null, eye: 'OD', dye: false, findings: [] });
+  reset();
+}
+
+function message(text, button) {
+  const p = document.createElement('p');
+  p.className = 'screen-message';
+  p.textContent = text;
+  root.replaceChildren(p);
+  if (!button) return;
+  p.setAttribute('role', 'alert');
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'secondary';
+  b.id = 'retry';
+  b.textContent = button.label;
+  b.addEventListener('click', button.onClick);
+  root.append(b);
+}
+
+async function show(route, view) {
+  const mine = ++visit;
+  const leaving = open;
+  open = null;
+  if (leaving) {
+    try {
+      leaving.destroy();
+    } catch (e) {
+      console.error(e);
+    }
+    restInstrument();
+  }
+
+  const name = route.id ? route.id.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase()) : PLACES[route.place];
+  document.documentElement.dataset.layout = route.id ? 'do' : 'choose';
+  document.documentElement.dataset.place = route.place;
+  document.querySelectorAll('#places a').forEach((a) => {
+    if (a.getAttribute('href') === `#${route.place}`) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
+  $('backLink').hidden = !route.id;
+  $('backLink').href = address({ place: route.place });
+  $('backLink').textContent = route.place === 'learn' ? 'All lessons' : `All ${PLACES[route.place].toLowerCase()}`;
+  setTitle(route, name);
+  setNow({ count: '', text: route.id ? 'Loading…' : CHOOSE[route.place], hint: '', feedback: '', actions: [] });
+  message('Loading…');
+
+  let session;
   try {
-    const res = await fetch('lessons/optic-section.json');
-    if (!res.ok) throw new Error(res.status);
-    createLesson(await res.json(), els);
-  } catch {
-    els.feedback.textContent = 'The lesson could not load. The controls and the view still work. Try reloading the page.';
+    // A new address on a retry, because some browsers remember that a module failed
+    const mod = await import(MODULES[route.place] + (retries ? `?retry=${retries}` : ''));
+    if (mine !== visit) return;
+    session = createApi(route, view);
+    const box = document.createElement('div');
+    box.className = 'screen-root';
+    root.replaceChildren(box);
+    const screen = await mod.mount(box, session.api, route.id);
+    const destroy = () => {
+      try {
+        screen?.destroy?.();
+      } finally {
+        session.close();
+      }
+    };
+    // The learner moved on while this was loading
+    if (mine !== visit) return void destroy();
+    open = { destroy };
+    if (now.text === 'Loading…') setNow({ text: '' });
+    if (route.id && box.querySelector(`.item a[href^="#${route.place}/"]`)) {
+      // No such lesson, case or procedure: the screen shows its list instead, so the address and the title say so
+      const list = { place: route.place, id: null };
+      history.replaceState(null, '', address(list));
+      document.documentElement.dataset.layout = 'choose';
+      $('backLink').hidden = true;
+      setTitle(list);
+      return;
+    }
+    const heading = box.querySelector('h1, h2, h3');
+    if (route.id && $('screenTitle').textContent === name && heading) setTitle(route, heading.textContent.trim());
+    // The strip already shows the title, so the same words in the panel are for screen readers only
+    heading?.classList.toggle('same-title', heading.textContent.trim() === $('screenTitle').textContent);
+  } catch (e) {
+    console.error(e);
+    session?.close();
+    if (mine !== visit) return;
+    restInstrument();
+    setNow({ count: '', text: 'This screen did not load.', hint: 'The lamp still works.', feedback: '', actions: [] });
+    message('This part could not load. Check your connection, then try again. Your progress is safe.', {
+      label: 'Try again',
+      onClick: () => {
+        retries++;
+        $('screenTitle').focus({ preventScroll: true });
+        show(route, view);
+      },
+    });
   }
 }
 
+/** After a change of place: scrolls so the part to use next is in sight. */
+function arrive(route) {
+  const top = document.querySelector('.sim').getBoundingClientRect().top + scrollY;
+  if (scrollY > top) scrollTo(0, top);
+  if (!route.id) {
+    // On a narrow screen the list is under the lamp: bring its first rows up
+    const below = root.getBoundingClientRect().top - (innerHeight - 260);
+    if (below > 0) scrollBy(0, below);
+  }
+}
+
+// ---- Help ----
+
+function bindHelp(tour, again) {
+  const help = $('help');
+  const btn = $('helpBtn');
+  const ask = (on) => {
+    $('clearAsk').hidden = !on;
+    $('clearBtn').hidden = on;
+  };
+  btn.addEventListener('click', () => {
+    ask(false);
+    $('clearDone').textContent = '';
+    help.showModal();
+    help.scrollTop = 0;
+  });
+  $('helpClose').addEventListener('click', () => help.close());
+  // A click on the backdrop lands on the dialog itself
+  help.addEventListener('click', (e) => {
+    if (e.target === help) help.close();
+  });
+  $('tourAgain').addEventListener('click', () => {
+    help.close();
+    tour.replay(btn);
+  });
+  $('clearBtn').addEventListener('click', () => {
+    ask(true);
+    $('clearNo').focus();
+  });
+  $('clearNo').addEventListener('click', () => {
+    ask(false);
+    $('clearBtn').focus();
+  });
+  $('clearYes').addEventListener('click', () => {
+    clearAll();
+    ask(false);
+    $('clearDone').textContent = 'Cleared. Nothing is saved on this device now.';
+    $('clearBtn').focus();
+    again();
+  });
+  return () => help.open && help.close();
+}
+
 bindControls();
-bindView();
-bindLesson();
+const view = bindView();
+const tour = createTour();
+let route = null;
+const closeHelp = bindHelp(tour, () => show(route, view));
+
+// "Skip to" links must not change the address, which says which screen is open
+document.querySelector('.skip-link').addEventListener('click', (e) => {
+  e.preventDefault();
+  $('screenTitle').focus();
+});
+
+startRouter((next, first) => {
+  route = next;
+  closeHelp();
+  if (next.id) tour.end(false);
+  const mine = visit + 1;
+  const since = performance.now();
+  const opened = show(next, view);
+  if (first) {
+    if (!next.id) tour.offer();
+    return;
+  }
+  $('screenTitle').focus({ preventScroll: true });
+  arrive(next);
+  // The strip and the panel change size as the screen fills in, so check once more, unless it was slow and the learner has moved on
+  opened.then(() => {
+    if (mine === visit && performance.now() - since < 1500) requestAnimationFrame(() => requestAnimationFrame(() => arrive(route)));
+  });
+});

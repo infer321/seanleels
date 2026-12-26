@@ -1,0 +1,208 @@
+{
+  "id": "parallelepiped",
+  "title": "Parallelepiped: a block of cornea",
+  "purpose": "Search the cornea with a wider beam, then judge depth.",
+  "minutes": 4,
+  "updated": "Dec 2026",
+  "intro": "A parallelepiped is a block of lit cornea, made with a beam 1 to 2 mm wide. You see the surface and the depth at once, so it is good for finding scars and foreign bodies.",
+  "introSrc": [
+    0,
+    1
+  ],
+  "start": {
+    "slitWidth": 0.1,
+    "slitHeight": 8,
+    "illumAngle": 15,
+    "magIndex": 1
+  },
+  "steps": [
+    {
+      "id": "angle",
+      "control": "angle",
+      "text": "Swing the light arm to about 45°.",
+      "hint": "The microscope stays straight in front of the cornea.",
+      "done": "Good. The light is about 45° to the side.",
+      "check": {
+        "illumAngle": {
+          "min": 35,
+          "max": 55
+        }
+      },
+      "target": {
+        "illumAngle": 45
+      },
+      "setup": true,
+      "src": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "focus",
+      "control": "joystick",
+      "text": "Focus on the cornea.",
+      "hint": "Push gently until the two bright lines are sharp.",
+      "done": "Sharp. This thin slice is an optic section.",
+      "check": {
+        "inFocus": "cornea"
+      },
+      "target": {
+        "focus": 0
+      },
+      "setup": true,
+      "src": [
+        0
+      ]
+    },
+    {
+      "id": "widen",
+      "control": "width",
+      "text": "Open the slit to 1 to 2 mm.",
+      "hint": "Watch the slice grow into a block.",
+      "done": "That is a parallelepiped.",
+      "check": {
+        "slitWidth": {
+          "min": 1,
+          "max": 2
+        }
+      },
+      "target": {
+        "slitWidth": 1.5
+      },
+      "setup": true,
+      "src": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "why",
+      "type": "choice",
+      "text": "What does the wider beam give you?",
+      "hint": "Compare how much surface is lit now.",
+      "done": "Right. More surface to search, and you can still see depth.",
+      "answer": "area",
+      "options": [
+        {
+          "value": "area",
+          "label": "More of the cornea lit at once"
+        },
+        {
+          "value": "thin",
+          "label": "The finest measure of depth",
+          "why": "A thin section is better for depth."
+        },
+        {
+          "value": "retina",
+          "label": "A view of the retina",
+          "why": "This beam is lighting the cornea."
+        }
+      ],
+      "src": [
+        0,
+        2
+      ]
+    },
+    {
+      "id": "sweep",
+      "control": "joystick",
+      "text": "Sweep 2 to 4 mm to the right. Keep the cornea sharp.",
+      "hint": "The cornea curves away from you. Push in a little as you go.",
+      "done": "Good. Sweep and refocus together, so you do not miss a part.",
+      "check": {
+        "aimX": {
+          "min": 2,
+          "max": 4
+        },
+        "inFocus": "cornea"
+      },
+      "target": {
+        "aimX": 2.5,
+        "focus": -0.4
+      },
+      "requires": [
+        "angle",
+        "widen"
+      ],
+      "src": [
+        3
+      ]
+    },
+    {
+      "id": "zoom",
+      "control": "mag",
+      "text": "Go up to 25× and make the cornea sharp again.",
+      "hint": "Use higher power to look closely at anything you find.",
+      "done": "Good. Now you can study the detail.",
+      "check": {
+        "magIndex": {
+          "min": 3,
+          "max": 3
+        },
+        "inFocus": "cornea"
+      },
+      "target": {
+        "magIndex": 3
+      },
+      "requires": [
+        "angle",
+        "focus",
+        "widen"
+      ],
+      "src": [
+        1,
+        3
+      ]
+    },
+    {
+      "id": "narrow",
+      "control": "width",
+      "text": "Narrow the slit to 0.2 mm or less to judge depth.",
+      "hint": "Find with the block. Measure depth with the slice.",
+      "done": "That is the routine: wide to find it, thin to see how deep it is.",
+      "check": {
+        "slitWidth": {
+          "max": 0.2
+        },
+        "inFocus": "cornea"
+      },
+      "target": {
+        "slitWidth": 0.1,
+        "magIndex": 3
+      },
+      "requires": [
+        "angle",
+        "focus"
+      ],
+      "src": [
+        2,
+        0
+      ]
+    }
+  ],
+  "next": [
+    "Sweep the other way, across the pupil.",
+    "Turn on the anatomy key and widen the slit. Watch the two surfaces overlap."
+  ],
+  "unsourced": [
+    "The 0.2 mm limit for a thin section, the 2 to 4 mm sweep and the minutes shown are teaching values."
+  ],
+  "sources": [
+    {
+      "label": "HealthPartners Institute: Slit lamp exam handout (2018)",
+      "url": "https://www.healthpartners.com/institute/wp-content/uploads/2018/05/3-SA-45-SLE-Handouts-new.pdf"
+    },
+    {
+      "label": "King Saud University, Optometry 314: slit lamp lecture",
+      "url": "https://faculty.ksu.edu.sa/sites/default/files/opto_314_lecture_3_4.pdf"
+    },
+    {
+      "label": "StatPearls: slit lamp illumination techniques",
+      "url": "https://www.statpearls.com/point-of-care/145085"
+    },
+    {
+      "label": "EyeWiki (AAO): Slit lamp examination",
+      "url": "https://eyewiki.aao.org/Slit_Lamp_Examination"
+    }
+  ]
+}

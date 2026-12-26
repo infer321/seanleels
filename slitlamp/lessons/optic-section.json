@@ -1,8 +1,16 @@
 {
   "id": "optic-section",
   "title": "Optic section of the cornea",
+  "purpose": "Cut a thin slice of light to judge depth.",
+  "minutes": 4,
   "updated": "Dec 2026",
   "intro": "An optic section is a thin slice of light through the cornea, seen at an angle. The front and back of the cornea show up as two separate bright lines with the grey stroma between them, so you can judge depth: how deep a scar or foreign body sits, and roughly how thick the cornea is. The view shows a right eye lit from the temporal side, so the light comes from your left.",
+  "introSrc": [
+    0,
+    1,
+    2
+  ],
+  "figure": "optic-section",
   "steps": [
     {
       "id": "mag",
@@ -19,7 +27,10 @@
       "target": {
         "magIndex": 2
       },
-      "setup": true
+      "setup": true,
+      "src": [
+        2
+      ]
     },
     {
       "id": "angle",
@@ -36,7 +47,11 @@
       "target": {
         "illumAngle": 45
       },
-      "setup": true
+      "setup": true,
+      "src": [
+        0,
+        3
+      ]
     },
     {
       "id": "width",
@@ -52,7 +67,11 @@
       "target": {
         "slitWidth": 0.1
       },
-      "setup": true
+      "setup": true,
+      "src": [
+        0,
+        1
+      ]
     },
     {
       "id": "height",
@@ -68,7 +87,8 @@
       "target": {
         "slitHeight": 8
       },
-      "setup": true
+      "setup": true,
+      "basis": "simulator"
     },
     {
       "id": "focus",
@@ -82,7 +102,10 @@
       "target": {
         "focus": 0
       },
-      "setup": true
+      "setup": true,
+      "src": [
+        2
+      ]
     },
     {
       "id": "name",
@@ -117,6 +140,9 @@
           "value": "back",
           "label": "Back surface (endothelium side)"
         }
+      ],
+      "src": [
+        2
       ]
     },
     {
@@ -124,7 +150,7 @@
       "control": "angle",
       "type": "collapse",
       "text": "Turn the light arm to 0°, in line with the microscope. Then bring it back to about 45°.",
-      "hintBefore": "Turn the angle all the way down and watch the section.",
+      "hintBefore": "Bring the arm in line with the microscope and watch the section.",
       "hintAfter": "With no angle the front and back surfaces land on top of each other, so you cannot judge depth. Now bring the arm back to 35°–55°.",
       "done": "That is why the light goes in at an angle: no angle, no depth.",
       "collapseMax": 2,
@@ -137,7 +163,8 @@
       "requires": [
         "width",
         "focus"
-      ]
+      ],
+      "basis": "simulator"
     },
     {
       "id": "lens-focus",
@@ -154,7 +181,40 @@
       "requires": [
         "angle",
         "width"
+      ],
+      "src": [
+        4
       ]
+    }
+  ],
+  "next": [
+    "Widen the slit to 1 to 2 mm: the section becomes a block of cornea (a parallelepiped).",
+    "Go up to 25× or 40× and refocus: depth of field shrinks, so focus is less forgiving.",
+    "Pull the joystick back slowly from the lens to the cornea and watch each structure sharpen in turn."
+  ],
+  "unsourced": [
+    "The 0.2 mm limit for a thin section, the 6 mm beam height, the 35° to 55° range and the minutes shown are teaching values."
+  ],
+  "sources": [
+    {
+      "label": "HealthPartners Institute: Slit lamp exam handout (2018)",
+      "url": "https://www.healthpartners.com/institute/wp-content/uploads/2018/05/3-SA-45-SLE-Handouts-new.pdf"
+    },
+    {
+      "label": "StatPearls: slit lamp illumination techniques",
+      "url": "https://www.statpearls.com/point-of-care/145085"
+    },
+    {
+      "label": "EyeWiki (AAO): Slit lamp examination",
+      "url": "https://eyewiki.aao.org/Slit_Lamp_Examination"
+    },
+    {
+      "label": "AAO Young Ophthalmologists: Slit lamp 101, 3 tips to see clearly",
+      "url": "https://aao.org/young-ophthalmologists/yo-info/article/slit-lamp-101-3-tips-to-see-clearly"
+    },
+    {
+      "label": "University of Arizona Visual Optics Lab: Schematic eyes",
+      "url": "https://wp.optics.arizona.edu/visualopticslab/wp-content/uploads/sites/52/2021/08/Class02_21-Schematic-Eyes-Ametropia.pdf"
     }
   ]
 }

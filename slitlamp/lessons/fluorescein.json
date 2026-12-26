@@ -1,0 +1,207 @@
+{
+  "id": "fluorescein",
+  "title": "Fluorescein and blue light",
+  "purpose": "Use dye to find a scratch on the cornea.",
+  "minutes": 4,
+  "updated": "Dec 2026",
+  "intro": "Fluorescein is a dye. It slides over healthy cornea but stays where the surface layer is missing. Under cobalt blue light it glows green. This eye has a corneal abrasion, a scratch of the surface.",
+  "introSrc": [
+    0,
+    1
+  ],
+  "scene": [
+    {
+      "id": "abrasion"
+    }
+  ],
+  "steps": [
+    {
+      "id": "focus",
+      "control": "joystick",
+      "text": "Go to 10× or 16× and focus on the cornea in white light.",
+      "hint": "Turn the magnification up one or two steps. Then push the joystick in until the cornea is sharp.",
+      "done": "Sharp. In white light a scratch can be hard to see.",
+      "check": {
+        "inFocus": "cornea",
+        "magIndex": {
+          "min": 1,
+          "max": 2
+        }
+      },
+      "target": {
+        "focus": 0,
+        "magIndex": 1
+      },
+      "setup": true,
+      "basis": "simulator"
+    },
+    {
+      "id": "dye",
+      "action": "Put in the dye",
+      "text": "Put in the dye.",
+      "hint": "On a real patient: numb the eye, pull down the lower lid, and touch a dye strip lightly to the white of the eye. Blinking spreads it.",
+      "done": "The dye is in.",
+      "check": {
+        "dye": true
+      },
+      "target": {},
+      "flags": {
+        "dye": true
+      },
+      "setup": true,
+      "src": [
+        1
+      ]
+    },
+    {
+      "id": "wide",
+      "control": "width",
+      "text": "Open the beam wide: 4 mm or more, and at least 6 mm tall.",
+      "hint": "You want to light the whole cornea at once. Change the width and the height.",
+      "done": "Good. Most of the cornea is lit.",
+      "check": {
+        "slitWidth": {
+          "min": 4
+        },
+        "slitHeight": {
+          "min": 6
+        }
+      },
+      "target": {
+        "slitWidth": 6,
+        "slitHeight": 8
+      },
+      "setup": true,
+      "basis": "simulator"
+    },
+    {
+      "id": "blue",
+      "control": "filter",
+      "text": "Turn the filter to cobalt blue.",
+      "hint": "It is the last stop on the filter lever here. On some lamps it has its own control.",
+      "done": "The green patch is the abrasion.",
+      "check": {
+        "filter": {
+          "min": 3
+        },
+        "sees": "abrasion"
+      },
+      "target": {
+        "filter": 3
+      },
+      "setup": true,
+      "src": [
+        2,
+        0
+      ]
+    },
+    {
+      "id": "meaning",
+      "type": "choice",
+      "text": "What does the green patch tell you?",
+      "hint": "Dye stays where something is missing.",
+      "done": "Right. The surface layer, the epithelium, is missing there.",
+      "answer": "epi",
+      "options": [
+        {
+          "value": "epi",
+          "label": "The surface layer is missing there"
+        },
+        {
+          "value": "blood",
+          "label": "There is blood in the cornea",
+          "why": "The green is dye, not blood."
+        },
+        {
+          "value": "normal",
+          "label": "Healthy cornea holds the dye",
+          "why": "Dye slides over healthy cornea."
+        }
+      ],
+      "src": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "lines",
+      "type": "choice",
+      "text": "Another patient has several vertical lines of dye on the upper cornea. What next?",
+      "hint": "Something may be rubbing each time the eye blinks.",
+      "done": "Right. Vertical lines suggest something stuck under the upper lid. Turn the lid over and look.",
+      "requires": [],
+      "answer": "evert",
+      "options": [
+        {
+          "value": "evert",
+          "label": "Turn over the upper lid and look"
+        },
+        {
+          "value": "home",
+          "label": "Send them home",
+          "why": "The cause may still be in the eye."
+        },
+        {
+          "value": "dilate",
+          "label": "Dilate the pupil",
+          "why": "That does not find the cause of the lines."
+        }
+      ],
+      "src": [
+        1,
+        0
+      ]
+    },
+    {
+      "id": "branch",
+      "type": "choice",
+      "text": "The dye shows a branching line, like a twig. What do you think of?",
+      "hint": "It is an infection that needs care right away.",
+      "done": "Right. A branching pattern suggests herpes. It needs an eye specialist right away.",
+      "requires": [],
+      "answer": "herpes",
+      "options": [
+        {
+          "value": "scratch",
+          "label": "A simple scratch",
+          "why": "Scratches are usually straight lines or irregular patches."
+        },
+        {
+          "value": "herpes",
+          "label": "Herpes infection of the cornea"
+        },
+        {
+          "value": "lens",
+          "label": "A contact lens mark",
+          "why": "Those are often many small dots that join in the center."
+        }
+      ],
+      "src": [
+        1,
+        0
+      ]
+    }
+  ],
+  "next": [
+    "Take the blue filter off. See how the patch looks in white light with the dye still in.",
+    "Go up to 16× and trace the edge of the patch."
+  ],
+  "unsourced": [
+    "The beam size for blue light (4 mm wide, 6 mm tall) and the minutes shown are teaching values.",
+    "How hard an abrasion is to see in white light depends on the abrasion. This comes from the drawing."
+  ],
+  "sources": [
+    {
+      "label": "StatPearls: Corneal abrasion",
+      "url": "https://www.ncbi.nlm.nih.gov/books/NBK532960/"
+    },
+    {
+      "label": "American Family Physician 2013: Corneal abrasions",
+      "url": "https://www.aafp.org/pubs/afp/issues/2013/0115/p114.html"
+    },
+    {
+      "label": "EyeWiki (AAO): Slit lamp examination",
+      "url": "https://eyewiki.aao.org/Slit_Lamp_Examination"
+    }
+  ]
+}

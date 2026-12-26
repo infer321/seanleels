@@ -38,6 +38,10 @@ const LEVERS = [
     },
   },
   { name: 'twist', label: 'Height ring', key: 'aimY', keys: 0.1, move: (s, dx, dy) => ({ aimY: snap('aimY', s.aimY - (dy / PX) * range('aimY')) }) },
+  {
+    name: 'brightness', label: 'Brightness', key: 'brightness', keys: 0.05, text: (v) => `${Math.round(v * 100)}%`,
+    move: (s, dx, dy) => ({ brightness: snap('brightness', s.brightness + ((dx - dy) / PX) * range('brightness')) }),
+  },
 ];
 const byName = Object.fromEntries(LEVERS.map((l) => [l.name, l]));
 const snap = (key, v) => Math.round(v / LIMITS[key].step) * LIMITS[key].step;
@@ -78,7 +82,7 @@ export async function createLevers({ getText }) {
     $('levers').append(el);
     return { l, el, tag: el.querySelector('.tag-name') };
   });
-  const valueOf = (l) => (l.also && Math.abs(get()[l.also]) >= 0.05 ? `${getText(l.key)}, ${getText(l.also)}` : getText(l.key));
+  const valueOf = (l) => (l.text ? l.text(get()[l.key]) : l.also && Math.abs(get()[l.also]) >= 0.05 ? `${getText(l.key)}, ${getText(l.also)}` : getText(l.key));
   subscribe((state) => {
     for (const { l, el, tag } of markers) {
       const text = valueOf(l);
@@ -89,6 +93,8 @@ export async function createLevers({ getText }) {
   });
   const need = () => markers.forEach(({ l, el }) => el.classList.toggle('is-needed', getFlags().control === l.name));
   subscribeFlags(need);
+  lamp.setFlags(getFlags(), true);
+  subscribeFlags((flags) => lamp.setFlags(flags));
   need();
 
   // Keep the markers on their parts, and far enough apart to press
