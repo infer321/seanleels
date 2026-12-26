@@ -82,25 +82,30 @@ h2 { font-family: var(--serif); font-weight: 500; font-size: var(--fs-h3); line-
 @media (min-width: 960px) {
   .js .sim {
     display: grid;
-    grid-template: "now now" "room stage" "sliders stage" "screen stage" / minmax(0, 8fr) minmax(0, 5fr);
+    grid-template: "now now" "room stage" "screen stage" "sliders stage" / minmax(0, 8fr) minmax(0, 5fr);
     align-items: start;
     row-gap: 0;
   }
   .js .sim > * { margin-bottom: var(--space-5); }
-  .now { grid-area: now; min-height: 112px; } /* room for the feedback line, so the lamp doesn't move under the hand */
+  .now { grid-area: now; position: sticky; top: 0; z-index: 2; min-height: 128px; border-bottom: 1px solid var(--border); } /* room for every line it can hold, so the lamp doesn't move under the hand */
   .room { grid-area: room; }
   .sliders { grid-area: sliders; }
   .screen { grid-area: screen; }
-  .stage { grid-area: stage; position: sticky; top: var(--space-6); }
+  .stage { grid-area: stage; position: sticky; top: calc(var(--now-h, 0px) + var(--space-5)); }
+  html { scroll-padding-top: calc(var(--now-h, 0px) + var(--space-5)); }
   .eyepiece { width: min(100%, calc(100vh - 400px), 460px); min-width: 240px; }
   [data-layout="choose"] .now { min-height: 0; }
 }
-/* A list sits beside the lamp when there is room for both */
+@media (min-width: 960px) and (max-width: 1279.98px) {
+  [data-work="panel"] .sim { grid-template-areas: "now now" "screen stage" "room stage" "sliders stage"; }
+}
+/* Wide: the panel, the lamp and the view side by side, the sliders last */
 @media (min-width: 1280px) {
-  [data-layout="choose"] .scene { max-height: 520px; } /* the room is narrower here, and a taller one would crop the ends of the lamp */
-  [data-layout="choose"] .sim {
-    grid-template: "now now now" auto "screen room stage" auto "screen sliders stage" 1fr / minmax(0, 7fr) minmax(0, 9fr) minmax(0, 6fr);
-  }
+  .scene { max-height: 520px; } /* the room is narrower here, and a taller one would crop the ends of the lamp */
+  .js .sim { grid-template: "now now now" auto "screen room stage" auto "screen sliders stage" 1fr / minmax(0, 7fr) minmax(0, 9fr) minmax(0, 6fr); }
+  /* One lesson, case or procedure: the panel is as tall as the lamp and scrolls by itself */
+  [data-layout="do"] .sim { grid-template-columns: minmax(0, 7fr) minmax(0, 8fr) minmax(0, 7fr); }
+  [data-layout="do"] .screen { position: sticky; top: calc(var(--now-h, 0px) + var(--space-5)); max-height: max(400px, calc(100vh - 264px)); overflow-y: auto; scrollbar-gutter: stable; scrollbar-width: thin; }
 }
 
 /* Phone: the view and the current step stay pinned, so the hand, the step and the result are in sight together */
@@ -109,6 +114,10 @@ h2 { font-family: var(--serif); font-weight: 500; font-size: var(--fs-h3); line-
   h1 { font-size: var(--fs-h3); }
   .panel { padding: var(--space-4); }
   .sim { gap: var(--space-4); }
+  .room { order: 1; }
+  .screen { order: 2; }
+  .sliders { order: 3; }
+  [data-work="panel"] .screen { order: 0; }
   .js .stage {
     position: sticky;
     top: 0;
@@ -163,7 +172,7 @@ button { font: inherit; cursor: pointer; }
 /* The lamp, in a dim room. The room is part of the illustration, so it looks the same in both themes */
 .room { display: none; flex-direction: column; gap: var(--space-2); }
 .js .room { display: flex; }
-.scene { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; height: clamp(400px, calc(100vh - 312px - var(--tour-h, 0px)), 660px); overflow: hidden; background: var(--scene); border-radius: var(--radius); touch-action: pan-y; }
+.scene { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; height: clamp(400px, calc(100vh - 328px - var(--tour-h, 0px)), 660px); overflow: hidden; background: var(--scene); border-radius: var(--radius); touch-action: pan-y; }
 .scene canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
 .stand { position: relative; min-height: 0; overflow: hidden; }
 .scene.on-part canvas { cursor: pointer; }
@@ -184,6 +193,9 @@ button { font: inherit; cursor: pointer; }
 .lever[data-hidden] { visibility: hidden; }
 .lever:focus-visible { outline-color: var(--scene-accent); outline-offset: 0; border-radius: var(--radius); }
 .lever .ring { width: var(--space-4); height: var(--space-4); border-radius: 50%; border: 2px solid var(--scene-text); background: var(--scene); }
+/* A marker that had to move aside keeps a line to its part */
+.lever::before { content: ""; position: absolute; left: 50%; top: 50%; width: var(--off, 0); height: 1px; background: var(--scene-text); transform: rotate(var(--turn, 0rad)); transform-origin: 0 50%; pointer-events: none; }
+.lever .ring { position: relative; }
 .lever.is-needed .ring { background: var(--scene-accent); }
 .lever:hover .ring { border-color: var(--scene-accent); }
 .lever .tag-name {
@@ -282,7 +294,9 @@ figcaption { font-size: var(--fs-meta); color: var(--muted); }
 @media (max-width: 959.98px) {
   .now { position: sticky; top: var(--stage-h, 0); z-index: 2; margin-inline: calc(-1 * var(--space-4)); margin-top: calc(-1 * var(--space-4)); border-bottom: 1px solid var(--border); padding-block: var(--space-2); line-height: 1.4; }
   .now-hint { display: none; }
+  [data-work="panel"] .feedback:empty ~ .now-hint { display: block; } /* a lesson and a case repeat it in the panel; a procedure doesn't */
   .now-actions { max-width: 40%; }
+  .now-actions button { padding-inline: var(--space-3); }
   .feedback { font-size: var(--fs-meta); }
   /* The title is one small line here, to leave room for the step */
   .now-head h2 { font-family: var(--sans); font-size: var(--fs-meta); font-weight: 400; color: var(--muted); }
@@ -348,6 +362,12 @@ select[aria-invalid="true"] { border-color: var(--risk); }
 
 .same-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
+/* The button to press next stays in sight at the bottom of a long panel */
+.next-action:has(.primary) { position: sticky; bottom: 0; z-index: 1; margin-inline: calc(-1 * var(--space-4)); padding: var(--space-3) var(--space-4); background: var(--surface); border-top: 1px solid var(--border); }
+@media (max-width: 959.98px) { .next-action:has(.primary) { gap: var(--space-2); } .next-action:has(.primary) button { padding-inline: var(--space-3); } }
+@media (min-width: 1280px) { .next-action:has(.primary) { bottom: calc(-1 * var(--space-6)); } }
+[data-place="procedures"][data-layout="do"] #keyBtn { display: none; } /* the healthy eye's key does not fit an eye with a tool or a laser in front of it */
+
 /* Free practice */
 .practice-dye { display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap); cursor: pointer; }
 .practice-about { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--border); }
@@ -408,8 +428,9 @@ select[aria-invalid="true"] { border-color: var(--risk); }
   .js .sim { display: block; }
   .js .sim > * { margin: 0; }
   .panel { border: 0; padding: 0; background: none; }
-  .screen { container-type: normal; }
+  .screen { container-type: normal; max-height: none !important; overflow: visible !important; }
   .screen a { color: inherit; }
+  .screen details:not([open]) { display: none; }
   .item, .step, .rules li { break-inside: avoid; }
   .print-note { margin-top: var(--space-6); font-size: var(--fs-meta); color: var(--subtle); }
 }

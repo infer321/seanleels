@@ -44,7 +44,7 @@ The view (canvas), the 3D lamp (WebGL) and the flat lamp diagram (SVG) are illus
 - **Raw colors** are allowed in `js/view2d.js`, `js/lamp3d.js` and the lamp SVG, because they depict tissue, metal and light, not interface.
 - **Shading and cast shadows** are allowed inside the 3D lamp, because they show its shape.
 
-The lamp stands in a dim room in both themes, like a real exam, so the beam is the brightest thing in it. Text over the room uses `--scene-text` on `--scene` (contrast 16:1) and `--scene-line` for outlines.
+The lamp stands in a dim room in both themes, like a real exam, so the beam is the brightest thing in it. In the ocular view the room light is about a third of full, enough to know at once that it is an eye. Signs stay fainter than that outside the beam, so the room light never gives one away. Text over the room uses `--scene-text` on `--scene` (contrast 16:1) and `--scene-line` for outlines.
 - **Soft edges and blur** are allowed on the beam, because a defocused slit beam is soft. This is the subject being taught, not decoration.
 
 The page chrome around them (panels, controls, text) follows every house rule: no gradients, glows or shadows.
@@ -66,11 +66,13 @@ Control values use tabular figures so numbers do not jump while a slider moves. 
 
 The 4px scale (`--space-1` … `--space-13`), no off-scale values.
 
-The lamp and the ocular view are the instrument. They stay on the page and never reload; only the screen panel changes. The page has two arrangements, and the address decides which:
+The lamp and the ocular view are the instrument. They stay on the page and never reload; only the screen panel changes. From 1280px the page is one arrangement everywhere, so nothing moves between places:
 
-- **Choosing (a list, or Free practice).** From 1280px: the screen panel, the lamp and the view side by side, so the list and the lamp are both in sight. The panel must work at 320px wide.
-- **Doing (one lesson, case or procedure), and every place from 960 to 1279px.** The step strip across the top, the lamp (wider) beside the view, then the sliders and the screen panel under the lamp. The view stays in sight while the panel scrolls. At 1440 × 900 the strip, the lamp and the view fit without scrolling.
-- **Phone (< 960px):** the view and the step strip stay pinned; the lamp, the sliders and the screen panel follow. Hand, step and result are in sight together. On a list the lamp is shorter, so the list starts on the first screen.
+- **Wide (from 1280px):** the step strip across the top, then the screen panel, the lamp and the view side by side. The sliders are last, under the lamp. For one lesson, case or procedure the three columns are about equal, and the panel is as tall as the lamp and scrolls by itself, so the text, the next button, the lamp and the view are in sight together at 1440 × 900 and 1280 × 720. A list scrolls with the page. The panel must work at 320px wide.
+- **Middle (960 to 1279px):** the strip, then the lamp beside the view, then the screen panel, then the sliders. The strip and the view stay in sight while the page scrolls, here and on a wide page.
+- **Phone (< 960px):** the view and the step strip stay pinned; the lamp, the screen panel and the sliders follow. On a list the lamp is shorter, so the list starts on the first screen.
+- **Where the hand works next (below 1280px).** The panel and the lamp are one above the other there, so the one this step needs comes first. A screen says which with `setNow({ work: 'panel' })` or `'lamp'` (the default). Reading a history, answering and every procedure put the panel first; examining an eye puts the lamp first.
+- **The panel follows the step.** When a step changes, the panel scrolls itself so the current step is in sight. The page never moves for it.
 - Max width `--w-sim` 1360px. Text lines stay within `--measure`.
 - Panel padding `--space-6` (`--space-4` on phones); gap between panels `--space-6`.
 
@@ -80,10 +82,11 @@ The lamp and the ocular view are the instrument. They stay on the page and never
 
 ## Components
 
-- **Levers.** Each working part of the lamp carries a small ring marker with its name and value. Drag the part or its marker, or focus the marker and use the arrow keys (`role="slider"`). Markers have a 44px hit area. The part the current step needs has a filled `--scene-accent` marker. A part that doesn't work gets no marker.
+- **Levers.** Each working part of the lamp carries a small ring marker with its name and value. Drag the part or its marker, or focus the marker and use the arrow keys (`role="slider"`). Markers have a 44px hit area and never overlap: one that has to move aside keeps a thin line to its part, and all eight show on every phone size. The joystick follows the main direction of the hand, so pushing it straight up only focuses. The part the current step needs has a filled `--scene-accent` marker. A part that doesn't work gets no marker.
 - **Room buttons.** Quiet buttons for where you stand: the examiner's seat, close to the eye, from above.
 - **Sliders.** The same controls as sliders, folded under "Use sliders instead", and open when the 3D lamp can't run. Native `<input type="range">`, one per control, each with a visible label and a live value (`<output>`). Track `--border-strong`, thumb `--accent`, at least 44px tall hit area. Magnification uses a slider over its five drum steps, announced as "10×".
-- **Buttons.** Primary (accent fill): one per view, such as "Show me" in a lesson. Secondary (`--border-strong` outline): "Reset", "Start again". Quiet (accent text): toggles like "Anatomy key", disabled at 50% opacity during the quiz, when the reference figure's labels are hidden too. All ≥ 44px, 2px accent focus ring offset 3px.
+- **Buttons.** Primary (accent fill): one per view, counting the strip and the panel together, such as "Show me" in a lesson. When the next action is one button, it is in the strip, which is always in sight. Secondary (`--border-strong` outline): "Reset", "Start again". Quiet (accent text): toggles like "Anatomy key", disabled at 50% opacity during the quiz, when the reference figure's labels are hidden too. All ≥ 44px, 2px accent focus ring offset 3px.
+- **The button to press next** stays at the bottom edge of a long panel (`next-action`), and what happened after a press is said in the strip.
 - **Places.** A plain row of four links under the title, on the page background. The current one has `aria-current="page"`, heading color and a 2px `--accent` underline. No tabs, no icons, no menu to open.
 - **Step strip.** One strip, `--accent` left edge, that always says where you are and what to do now: the screen's title, the count, the step, a hint, feedback, and at most two buttons. Every screen fills the same strip. On a change of place, focus goes to the title in it, which is always in sight.
 - **Lists.** Lessons, cases, procedures: hairline-ruled rows (`list`, `item`), a title, one line of text, and a `status` at the end in words ("Done", "Not started"). Never cards.
@@ -91,7 +94,7 @@ The lamp and the ocular view are the instrument. They stay on the page and never
 - **Tour.** Four short steps for a first visit. One row in the page (a bar at the bottom edge on phones) with the step, "Next" and "Skip". The part it talks about gets a 2px `--accent` outline. It covers nothing you need, takes no focus on its own, and can be ignored. Replay from Help.
 - **Help.** A native `<dialog>`: keys, dragging, what is not modelled, sources, values with no source, and "Clear my progress" with its confirmation in place. The backdrop is `--scene` at 60%.
 - **Loading and failure.** While a screen loads, one line says so. If it can't load, the panel says so in plain words, with "Try again". The lamp keeps working.
-- **Lesson steps.** A hairline-ruled ordered list, not cards. The current step shows "Now" and its hint; a done step shows "Done" in `--ok`; a setup step whose condition has since broken shows "Changed" in `--warn` and says why (each step lists the earlier ones it depends on). A step, including the quiz, does not pass while one of those is undone. A step is judged when the learner stops moving a control, not while a slider passes over the target. Steps already met complete together. Feedback is announced in one `aria-live="polite"` region.
+- **Lesson steps.** A hairline-ruled ordered list, not cards. The current step shows "Now" and its hint; a done step shows "Done" in `--ok`; a setup step whose condition has since broken shows "Changed" in `--warn` and says why (each step lists the earlier ones it depends on). A step, including the quiz, does not pass while one of those is undone. A step is judged when the learner stops moving a control, not while a slider passes over the target. Steps already met complete together. A reload or a detour returns to the same step; "Restart" begins again. Feedback is announced in one `aria-live="polite"` region.
 - **Quiz selects.** Native `<select>` per marker (A, B, C), labelled, ≥ 44px.
 - **Sources.** `sources` is a small list of links at `--fs-meta`. A value with no source is said to have none.
 - **Status badge.** "Work in progress", `--border-strong` outline, `--muted` text, next to the title.

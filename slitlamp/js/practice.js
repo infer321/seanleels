@@ -98,7 +98,7 @@ export function mount(root, api) {
   });
   $('practiceShow').addEventListener('click', () => {
     const how = howToSee(id);
-    if (how.dye) api.setFlags({ dye: true });
+    api.setFlags({ dye: !!how.dye }); // dye left from another sign only gets in the way
     api.set(how.setup);
     judge(how.hint);
   });

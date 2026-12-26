@@ -522,7 +522,7 @@ export function createLamp3D(canvas, { reduced, onRender }) {
   function aimCamera() {
     camera.aspect = w / h;
     // Keep the whole lamp in frame when the panel is narrow
-    const need = place === 'eye' ? 1 : 0.86;
+    const need = place === 'eye' ? 1 : 1.12;
     const t = Math.tan((cam.fov * RAD) / 2) * Math.max(1, need / camera.aspect);
     camera.fov = (2 * Math.atan(t)) / RAD;
     camera.position.copy(cam.at);

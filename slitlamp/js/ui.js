@@ -154,7 +154,7 @@ let visit = 0; // goes up with every change of place, so a slow module can't ope
 let retries = 0;
 let now = {};
 
-/** Fills the strip. Only what is named changes. `actions` is a list of { label, onClick, primary, id }: at most two. */
+/** Fills the strip. Only what is named changes. `work` says what the hand needs next, 'panel' or 'lamp': it comes first on a narrow page. `actions` is a list of { label, onClick, primary, id }: at most two. */
 function setNow(patch) {
   now = { ...now, ...patch };
   const put = (id, text) => {
@@ -166,7 +166,25 @@ function setNow(patch) {
   put('nowText', now.text);
   put('nowHint', now.hint);
   put('feedback', now.feedback);
+  document.documentElement.dataset.work = now.work || 'lamp';
   if ('actions' in patch) drawActions(patch.actions || []);
+}
+
+/** Scrolls the panel, when it scrolls by itself, so this part of it is in sight. Never moves the page. */
+function reveal(el) {
+  const box = root.getBoundingClientRect();
+  if (root.scrollHeight <= root.clientHeight + 1) return;
+  const at = el.getBoundingClientRect();
+  if (at.top >= box.top && at.bottom <= box.bottom) return;
+  root.scrollTop += at.top - box.top - 24;
+}
+
+/** Puts `el` where the learner is looking after a change of step: in the panel, or, on a narrow page, just under what is pinned. */
+function bring(el) {
+  reveal(el);
+  const pinned = getComputedStyle($('now')).position === 'sticky' ? $('now').getBoundingClientRect().height + (innerWidth < 960 ? document.querySelector('.stage').getBoundingClientRect().height : 0) : 0;
+  const top = el.getBoundingClientRect().top;
+  if (top < Math.max(0, pinned) || top > innerHeight * 0.7) scrollBy(0, top - pinned - 16);
 }
 
 function drawActions(actions) {
@@ -216,6 +234,8 @@ function createApi(route, view) {
     onSettle: own(onSettle),
     subscribeFlags: own(subscribeFlags),
     setNow: (patch) => live && setNow(patch),
+    reveal: (node) => live && reveal(node),
+    bring: (node) => live && bring(node),
     setTitle: (name) => live && setTitle(route, name),
     home: address({ place: route.place }),
   };
@@ -275,7 +295,8 @@ async function show(route, view) {
   $('backLink').href = address({ place: route.place });
   $('backLink').textContent = route.place === 'learn' ? 'All lessons' : `All ${PLACES[route.place].toLowerCase()}`;
   setTitle(route, name);
-  setNow({ count: '', text: route.id ? 'Loading…' : CHOOSE[route.place], hint: '', feedback: '', actions: [] });
+  setNow({ count: '', text: route.id ? 'Loading…' : CHOOSE[route.place], hint: '', feedback: '', actions: [], work: 'lamp' });
+  root.scrollTop = 0;
   message('Loading…');
 
   let session;
@@ -317,7 +338,7 @@ async function show(route, view) {
     session?.close();
     if (mine !== visit) return;
     restInstrument();
-    setNow({ count: '', text: 'This screen did not load.', hint: 'The lamp still works.', feedback: '', actions: [] });
+    setNow({ count: '', text: 'This screen did not load.', hint: 'The lamp still works.', feedback: '', actions: [], work: 'panel' });
     message('This part could not load. Check your connection, then try again. Your progress is safe.', {
       label: 'Try again',
       onClick: () => {

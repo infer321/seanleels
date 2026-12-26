@@ -7,6 +7,7 @@ import { paramsOf, nasalSide, hyphemaHeight, corneaFront, corneaBack, irisDepth,
 
 const { EYE, FILTERS, blurAt, sag } = optics;
 const TAU = Math.PI * 2;
+const SIGN_IN_ROOM_LIGHT = 0.6; // how solid a sign looks outside the beam (a teaching default, UNSOURCED)
 const gainOf = (b) => (optics.lightGain ? optics.lightGain(b) : b);
 
 /** Cells drift, slowly, so the view has to keep redrawing while they are there. */
@@ -94,14 +95,14 @@ function kit(env) {
   const i = Math.floor(f);
   const next = FILTERS[Math.min(i + 1, FILTERS.length - 1)].tint;
   const tint = FILTERS[i].tint.map((v, n) => v + (next[n] - v) * (f - i));
-  const ambient = (0.17 + Math.min(state.slitWidth, 4) * 0.035) * (0.8 + 0.2 * gain); // the same dim room light as the healthy eye
+  const ambient = optics.roomLight(state);
   const css = (rgb, a) => `rgba(${rgb.map((v) => Math.round(Math.max(0, Math.min(255, v)))).join(', ')}, ${Math.max(0, Math.min(1, a)).toFixed(4)})`;
   const k = {
     env, s, state, vm, layers, gain,
     /** Solid tissue in the beam, `level` times as bright. */
     beam: (rgb, a = 1, level = 1) => css(rgb.map((v, n) => v * tint[n] * gain * level), a),
-    /** Solid tissue in the room light only. */
-    dim: (rgb, a = 1) => css(rgb.map((v) => v * ambient * 0.85), a),
+    /** Solid tissue in the room light only. Kept faint, so the room light shows the eye without giving the sign away: the beam has to find it. */
+    dim: (rgb, a = 1) => css(rgb.map((v) => v * ambient * 0.85), a * SIGN_IN_ROOM_LIGHT),
     /** Fluorescein sends out its own green light, so the filter does not tint it. It needs blue light to glow. */
     glow: (a) => css([112, 250, 72], a * gain * k.blue),
     blue: Math.max(0, Math.min(1, f - 2)),

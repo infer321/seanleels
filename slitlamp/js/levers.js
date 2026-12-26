@@ -26,14 +26,14 @@ const LEVERS = [
   {
     name: 'joystick', label: 'Joystick', key: 'focus', keys: 0.1, also: 'aimX',
     help: 'up arrow pushes toward the patient, left and right arrows slide the lamp across the eye',
-    // Push the stick the way it leans on the screen
+    // Push the stick the way it leans on the screen. Its two directions follow the screen's, so pushing straight up only focuses
     move: (s, dx, dy, { axes }) => {
-      const [a, c] = axes.right;
-      const [b, d] = axes.forward;
-      const det = a * d - b * c;
-      if (Math.abs(det) < 0.2) return { focus: s.focus + (dy / PX) * range('focus') };
-      const right = (dx * d - dy * b) / det;
-      const forward = (dy * a - dx * c) / det;
+      const level = Math.abs(axes.right[0]) >= Math.abs(axes.right[1]); // seen from the side, left and right run up the screen
+      const [across, along] = level ? [dx * Math.sign(axes.right[0]), dy * (Math.sign(axes.forward[1]) || -1)] : [dy * Math.sign(axes.right[1]), dx * (Math.sign(axes.forward[0]) || 1)];
+      // A hand never moves quite straight: ignore a small drift to the side
+      const steady = (v, main) => Math.sign(v) * Math.max(0, Math.abs(v) - 0.35 * Math.abs(main));
+      const right = steady(across, along);
+      const forward = steady(along, across);
       return { focus: snap('focus', s.focus - (forward / PX) * range('focus')), aimX: snap('aimX', s.aimX + (right / PX) * range('aimX')) };
     },
   },
@@ -45,6 +45,11 @@ const LEVERS = [
 ];
 const byName = Object.fromEntries(LEVERS.map((l) => [l.name, l]));
 const snap = (key, v) => Math.round(v / LIMITS[key].step) * LIMITS[key].step;
+
+// Steps from a part to a free place for its marker, nearest first
+const NEARBY = [];
+for (let x = -13; x <= 13; x++) for (let y = -13; y <= 13; y++) NEARBY.push([x * 11, y * 11]);
+NEARBY.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
 
 /** Resolves with a function that draws the lamp. Rejects if 3D can't run here. */
 export async function createLevers({ getText }) {
@@ -103,15 +108,34 @@ export async function createLevers({ getText }) {
     const h = stand.clientHeight;
     const named = scene.classList.contains('names');
     const at = markers.map((m) => ({ m, ...lamp.spotAt(m.l.name) })).sort((a, b) => a.y - b.y);
-    for (let i = 1; i < at.length; i++) for (let j = 0; j < i; j++) {
+    const inside = ({ x, y }) => x >= 8 && x <= w - 8 && y >= 8 && y <= h - 8;
+    at.forEach((a) => { a.seen = a.front && inside(a); a.x0 = a.x; a.y0 = a.y; }); // off the picture, the part itself is out of sight too
+    if (named) for (let i = 1; i < at.length; i++) for (let j = 0; j < i; j++) {
       const [dx, dy] = [Math.abs(at[i].x - at[j].x), at[i].y - at[j].y];
       if (dx < 44 && dy < 44) at[i].y = at[j].y + 44;
-      else if (named && dx < 280 && dy < 28) at[i].y = at[j].y + 28; // room for the names
+      else if (dx < 280 && dy < 28) at[i].y = at[j].y + 28; // room for the names
     }
-    for (const { m, x, y, front } of at) {
-      const out = !front || x < 8 || x > w - 8 || y < 8 || y > h - 8;
+    // Without names, or where the names push one off the picture, each goes to the nearest free place beside its part
+    if (!named || at.some((a) => a.seen && !inside(a))) {
+      const taken = [];
+      for (const a of at) {
+        if (!a.seen) continue;
+        const free = ([dx, dy]) => inside({ x: a.x + dx, y: a.y + dy }) && taken.every((t) => Math.abs(t.x - a.x - dx) >= 44 || Math.abs(t.y - a.y - dy) >= 44);
+        // The place it had last time comes first, so it doesn't hop about while the lamp moves
+        const [dx, dy] = [a.m.off || [0, 0], ...NEARBY].find(free) || [0, 0];
+        a.m.off = [dx, dy];
+        a.x += dx;
+        a.y += dy;
+        taken.push(a);
+      }
+    }
+    for (const { m, x, y, x0, y0, seen } of at) {
+      const out = !seen || !inside({ x, y });
       m.el.toggleAttribute('data-hidden', out);
       m.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      const off = Math.hypot(x0 - x, y0 - y);
+      m.el.style.setProperty('--off', `${off > 12 ? off.toFixed(1) : 0}px`);
+      m.el.style.setProperty('--turn', `${Math.atan2(y0 - y, x0 - x).toFixed(3)}rad`);
       m.el.classList.toggle('to-left', x > w * 0.55);
     }
   }

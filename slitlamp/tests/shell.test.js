@@ -458,3 +458,24 @@ test('without JavaScript there is an explanation and a figure, and nothing that 
   for (const s of ['.sim', '#helpBtn', '#places', '#tour']) assert.equal(await p.locator(s).isVisible(), false, s);
   await ctx.close();
 });
+
+for (const [width, height] of [[1440, 900], [1280, 720]]) {
+  page(`at ${width} px, an item puts its panel, the lamp and the view side by side, with the sliders last`, async ({ p }) => {
+    await p.waitForSelector('#showMe');
+    const box = (s) => p.$eval(s, (e) => { const r = e.getBoundingClientRect(); return { x: r.left, right: r.right, y: r.top, bottom: r.bottom }; });
+    const [panel, room, stage, sliders, now] = [await box('#screen'), await box('.room'), await box('.stage'), await box('#sliders'), await box('#now')];
+    assert.ok(panel.right <= room.x && room.right <= stage.x, 'panel, lamp, view from left to right');
+    assert.ok(panel.y >= now.bottom && Math.abs(panel.y - room.y) < 2 && panel.bottom <= height, `${panel.y} to ${panel.bottom}`);
+    assert.ok(sliders.y >= room.bottom);
+    await p.$eval('#body', (e) => { e.style.height = '3000px'; });
+    assert.ok((await box('#screen')).bottom <= height, 'a long panel scrolls by itself');
+  }, { hash: '#learn/one', viewport: { width, height } });
+}
+
+page('on a phone, the panel comes before the sliders, and before the lamp when the work is there', async ({ p }) => {
+  await p.waitForSelector('#showMe');
+  const order = () => p.$$eval('.room, #screen, #sliders', (els) => els.map((e) => [e.id || 'room', e.getBoundingClientRect().top]).sort((a, b) => a[1] - b[1]).map((e) => e[0]));
+  assert.deepEqual(await order(), ['room', 'screen', 'sliders']);
+  await p.evaluate(() => window.__api.setNow({ work: 'panel' }));
+  assert.deepEqual(await order(), ['screen', 'room', 'sliders']);
+}, { hash: '#learn/one', viewport: { width: 390, height: 844 } });

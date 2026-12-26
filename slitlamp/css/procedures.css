@@ -1,6 +1,5 @@
 /* Procedures screens (js/procedures/). Values come from tokens.css. */
 .proc-work, .proc-body { display: flex; flex-direction: column; gap: var(--space-4); }
-.proc-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
 .proc-item > div { min-width: 0; }
 .proc-title { font-family: var(--serif); font-weight: 500; font-size: var(--fs-h3); line-height: 1.25; color: var(--heading); }
 .proc-title:focus { outline: none; }
@@ -21,8 +20,6 @@
 .proc-verdict { font-weight: 600; color: var(--risk); }
 .proc-verdict[data-ok="true"] { color: var(--ok); }
 .proc-stop { border-left: 2px solid var(--risk); padding-left: var(--space-4); color: var(--heading); }
-.proc-msg { color: var(--heading); min-height: 1.6em; }
-.proc-msg:empty { display: none; }
 
 .proc-read { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--space-2) var(--space-4); }
 .proc-read dt { font-size: var(--fs-meta); color: var(--muted); }
@@ -44,4 +41,4 @@
 
 .proc-more summary { min-height: var(--tap); display: flex; align-items: center; color: var(--accent); cursor: pointer; }
 .proc-more > * + * { margin-top: var(--space-2); }
-.proc-head > button { margin-left: auto; }
+

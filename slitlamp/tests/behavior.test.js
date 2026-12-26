@@ -404,3 +404,31 @@ page('on a phone, the page does not shift while a slider moves', async (h) => {
   });
   assert.equal(heights.length, 1, `view panel heights: ${heights}`);
 }, { viewport: { width: 390, height: 844 } });
+
+page('a reload goes back to the same step, and Restart begins again', async (h) => {
+  for (let i = 0; i < 3; i++) {
+    await h.p.click('#showMe');
+    await h.p.waitForTimeout(50);
+  }
+  const at = await h.p.textContent('#nowCount');
+  assert.doesNotMatch(at, /Step 1 /);
+  const lamp = await h.get();
+  await h.p.reload();
+  await h.p.waitForSelector('.step');
+  assert.equal(await h.p.textContent('#nowCount'), at);
+  assert.match(await h.p.textContent('#feedback'), /back where you left off/);
+  assert.equal((await h.get()).illumAngle, lamp.illumAngle);
+  await h.p.click('#restart');
+  assert.match(await h.p.textContent('#nowCount'), /Step 1 /);
+});
+
+page('one main button at a time, counting the strip and the panel together', async (h) => {
+  const count = () => h.p.$$eval('.primary', (els) => els.filter((e) => e.checkVisibility()).length);
+  assert.equal(await count(), 1, 'a lesson');
+  for (const hash of ['#learn', '#cases', '#cases/case-1', '#procedures/tonometry', '#procedures/foreign-body', '#procedures/yag-capsulotomy']) {
+    await h.p.evaluate((x) => { location.hash = x; }, hash);
+    await h.p.waitForSelector(`${hash.includes('/') ? '#backLink:not([hidden])' : '.item'}`);
+    await h.p.waitForFunction(() => document.querySelector('.primary')?.checkVisibility());
+    assert.equal(await count(), 1, hash);
+  }
+});

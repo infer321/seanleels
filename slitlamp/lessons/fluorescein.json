@@ -177,8 +177,7 @@
         }
       ],
       "src": [
-        1,
-        0
+        1
       ]
     }
   ],
@@ -192,8 +191,8 @@
   ],
   "sources": [
     {
-      "label": "StatPearls: Corneal abrasion",
-      "url": "https://www.ncbi.nlm.nih.gov/books/NBK532960/"
+      "label": "MSD Manual: Corneal abrasions and corneal foreign bodies",
+      "url": "https://www.msdmanuals.com/professional/injuries-poisoning/eye-trauma/corneal-abrasions-and-corneal-foreign-bodies"
     },
     {
       "label": "American Family Physician 2013: Corneal abrasions",

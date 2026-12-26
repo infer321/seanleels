@@ -12,8 +12,7 @@ export function start(root, api) {
   const s = { step: 0, numb: false, dye: 'right', mire: T.DYE.right, dry: false, drum: 1, slid: 0, stops: [], done: false };
   const calm = reduced();
   const t0 = performance.now();
-  const panel = stage(root, NAMES);
-  const msg = h('p', { class: 'proc-msg', role: 'status' });
+  const panel = stage(root, NAMES, api);
   let sliders = {};
   let raf = 0;
   let lastFrame = 0;
@@ -23,8 +22,8 @@ export function start(root, api) {
   api.setFlags({ dye: false, control: null });
   api.set({ slitWidth: 2, slitHeight: 8, illumAngle: 30, focus: 2, magIndex: 0, filter: 0, brightness: 1, aimX: eye.aimX, aimY: eye.aimY });
 
-  const now = (text, hint = '', feedback = '') => api.setNow({ count: `Step ${s.step + 1} of ${NAMES.length}`, text, hint, feedback });
-  const say = (text) => { msg.textContent = text; };
+  const now = (text, hint = '', feedback = '') => api.setNow({ count: `Step ${s.step + 1} of ${NAMES.length}`, text, hint, feedback, work: 'panel' });
+  const say = (feedback) => api.setNow({ feedback }); // in the strip, which is always in sight
   const pressure = () => (calm ? eye.iop : T.pulseAt(eye.iop, (performance.now() - t0) / 1000));
 
   // ---------- Steps
@@ -35,8 +34,7 @@ export function start(root, api) {
       const numb = button(s.numb ? 'Numbing drop is in' : 'Put in a numbing drop', () => { s.numb = true; numb.textContent = 'Numbing drop is in'; numb.disabled = true; say('The drop is in.'); });
       const dry = button(s.dry ? 'Tip is clean and dry' : 'Clean and dry the tip', () => { s.dry = true; dry.textContent = 'Tip is clean and dry'; dry.disabled = true; say('The tip is clean and dry.'); });
       panel.go(0, 'Get ready', actions(numb, dry),
-        choices('How much fluorescein dye?', [{ id: 'little', text: 'A trace' }, { id: 'right', text: 'A light touch of the strip' }, { id: 'lot', text: 'A lot, so it pools on the lid' }], { value: s.dye, onpick: (v) => { s.dye = v; } }).el,
-        msg, actions(button('Next: set the lamp', () => {
+        choices('How much fluorescein dye?', [{ id: 'little', text: 'A trace' }, { id: 'right', text: 'A light touch of the strip' }, { id: 'lot', text: 'A lot, so it pools on the lid' }], { value: s.dye, onpick: (v) => { s.dye = v; } }).el, actions(button('Next: set the lamp', () => {
           if (!s.dry) return say('Clean and dry the tip first. It protects the patient, and a wet tip makes thick bands.');
           s.mire = T.DYE[s.dye];
           api.setFlags({ dye: true });
@@ -48,8 +46,7 @@ export function start(root, api) {
       now('Set blue light, a wide beam, 10× and the light about 60° to the side.', 'Use the lamp, the sliders or the button.');
       say('');
       panel.go(1, 'Set the lamp',
-        h('p', {}, 'Blue light makes the dye glow green. A wide beam from the side keeps glare off the tip.'),
-        msg, actions(button('Next: touch the cornea', () => {
+        h('p', {}, 'Blue light makes the dye glow green. A wide beam from the side keeps glare off the tip.'), actions(button('Next: touch the cornea', () => {
           if (!T.lampReady(api.get())) return say('Not yet. You need the blue filter, a beam at least 4 mm wide, the arm at 40° or more, and 10×.');
           go[2]();
         }, 'primary'), button('Set it for me', () => { api.set(LAMP); say('The lamp is set.'); })));
@@ -62,14 +59,14 @@ export function start(root, api) {
       sliders = joystick(st);
       panel.go(2, 'Touch the cornea',
         h('p', {}, 'Go toward the bigger half. Pull back before a big move.'),
-        sliders.focus.el, sliders.aimX.el, sliders.aimY.el, msg,
+        sliders.focus.el, sliders.aimX.el, sliders.aimY.el,
         actions(button('Next: turn the drum', () => {
           const c = T.contact(api.get());
           if (c.where !== 'on') return say(c.where === 'off' ? 'The tip is not touching yet. Move in.' : 'You are pushing too hard. Pull back a little.');
           const hint = T.alignHint(api.get());
           if (hint) return say(`Not centered yet. Move ${hint}.`);
           go[3]();
-        }, 'primary'), ...bandButtons()));
+        }, 'primary')), actions(...bandButtons()));
       check();
     },
     () => {
@@ -84,8 +81,7 @@ export function start(root, api) {
         finish(Number(entry.value));
       };
       panel.go(3, 'Turn the drum', sliders.drum.el,
-        h('form', { class: 'proc-entry', onsubmit: submit }, h('div', {}, h('label', { for: 'procIop' }, 'Your reading, mmHg'), entry), h('button', { type: 'submit', class: 'primary' }, 'Check my reading')),
-        msg, actions(...bandButtons()),
+        h('form', { class: 'proc-entry', onsubmit: submit }, h('div', {}, h('label', { for: 'procIop' }, 'Your reading, mmHg'), entry), h('button', { type: 'submit', class: 'primary' }, 'Check my reading')), actions(...bandButtons()),
         h('details', { class: 'proc-more' }, h('summary', {}, 'Move the tip'), sliders.focus.el, sliders.aimX.el, sliders.aimY.el));
       check();
     },
@@ -118,6 +114,7 @@ export function start(root, api) {
   function check() {
     const st = api.get();
     if (s.done || s.step < 2 || s.step > 3) return;
+    if (!calm && !raf && beating()) raf = requestAnimationFrame(tick);
     sliders.focus?.set(-st.focus);
     sliders.aimX?.set(st.aimX);
     sliders.aimY?.set(st.aimY);
@@ -137,7 +134,7 @@ export function start(root, api) {
   function stop(text, next, label) {
     api.set({ focus: 2 });
     last = null;
-    now('Stop. Read what happened.', '', text);
+    now('Stop. Read what happened.');
     panel.go(s.step, 'Stop', h('p', { class: 'proc-stop' }, text), actions(button(label, next, 'primary')));
   }
 
@@ -183,14 +180,15 @@ export function start(root, api) {
     if (s.step < 2 || s.step > 4) return;
     drawTip(ctx, env, { ...s, iop: pressure() });
   });
-  const offState = api.subscribe(() => check());
+  // The half circles move with the pulse, and only while the tip touches. Then the loop stops until the next touch
+  const beating = () => s.step >= 2 && !s.done && T.contact(api.get()).where !== 'off';
   const tick = (t) => {
-    raf = requestAnimationFrame(tick);
-    if (t - lastFrame < 50 || s.step < 2 || s.done || T.contact(api.get()).where === 'off') return;
+    raf = beating() ? requestAnimationFrame(tick) : 0;
+    if (!raf || t - lastFrame < 50) return;
     lastFrame = t;
     api.view.redraw();
   };
-  if (!calm) raf = requestAnimationFrame(tick);
+  const offState = api.subscribe(() => check());
 
   go[0]();
   return { destroy() { cancelAnimationFrame(raf); offInput(); offState(); setOverlay(null); } };

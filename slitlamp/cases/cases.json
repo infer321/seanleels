@@ -135,9 +135,9 @@
     "The histories, ages, vision and pressure values are made up for teaching.",
     "Which answers also count as fair for the next step is a teaching choice.",
     "The set of wrong answers for each question is a teaching choice.",
-    "The model notes and plans are written for this simulator, not copied from a guideline. In them, these have no source: tell the prescriber about a steroid finding, stop contact lens wear and bring the lenses and case, record the size and use sun protection for a pterygium, and which symptoms to ask about in uveitis.",
-    "Light in the other eye causing pain is used as a history clue without a source.",
-    "Treating \"at least cornea and chamber in focus\" as enough to answer is a teaching choice."
+    "The model notes and plans are written for this simulator, not copied from a guideline. In them, these have no source: tell the prescriber about a steroid finding, stop contact lens wear and bring the lenses and case, use sun protection for a pterygium, and ask about bowel and skin symptoms in uveitis.",
+    "Treating \"at least cornea and chamber in focus\" as enough to answer is a teaching choice.",
+    "This simulator has no check for a torn or pierced eye. On a real patient, do that check first."
   ],
   "cases": [
     {
@@ -203,7 +203,7 @@
         "reasons": [
           "A patch over the eye will heal it faster",
           "A small clean scrape can be treated here, with a check that it heals",
-          "Numbing drops to take home will control the pain"
+          "Numbing drops at home until it heals will control the pain"
         ],
         "reasonAnswer": 1
       },
@@ -217,19 +217,21 @@
         {
           "text": "Do not patch. It does not help pain, and it may slow healing.",
           "src": [
-            2
+            2,
+            1
           ]
         },
         {
-          "text": "Do not send numbing drops home. Repeated use can harm the surface.",
-          "src": [
-            2
-          ]
-        },
-        {
-          "text": "Contact lens wearers need drops that cover Pseudomonas, and never a patch.",
+          "text": "No numbing drops at home until it heals. Repeated use can harm the surface and hide a worse injury. Since 2024, US emergency guidance allows a very small supply for the first 24 hours after a simple scrape. This is still debated.",
           "src": [
             2,
+            1,
+            3
+          ]
+        },
+        {
+          "text": "Contact lens wearers need an antibiotic that covers Pseudomonas, and never a patch.",
+          "src": [
             1
           ]
         },
@@ -240,18 +242,22 @@
           ]
         }
       ],
-      "planNote": "topical antibiotic, no patch, no numbing drops to take home. Recheck if not better.",
+      "planNote": "topical antibiotic, no patch, no ongoing numbing drops. Recheck if not better.",
       "modelNote": {
         "cornea": "epithelial defect below center on the temporal side, stains with fluorescein; no infiltrate"
       },
       "sources": [
         {
-          "label": "StatPearls: Corneal abrasion",
-          "url": "https://www.ncbi.nlm.nih.gov/books/NBK532960/"
+          "label": "MSD Manual: Corneal abrasions and corneal foreign bodies",
+          "url": "https://www.msdmanuals.com/professional/injuries-poisoning/eye-trauma/corneal-abrasions-and-corneal-foreign-bodies"
         },
         {
           "label": "American Academy of Family Physicians: Evaluation and management of corneal abrasions (2013)",
           "url": "https://www.aafp.org/pubs/afp/issues/2013/0115/p114.html"
+        },
+        {
+          "label": "American College of Emergency Physicians: numbing drops for simple corneal abrasions (2024, abstract)",
+          "url": "https://doi.org/10.1016/j.annemergmed.2024.01.004"
         }
       ]
     },
@@ -456,7 +462,7 @@
           ]
         },
         {
-          "text": "No steroid drops at the start. They are avoided if Acanthamoeba, Nocardia or a fungus is possible.",
+          "text": "No steroid drops at the start. An eye doctor may add them after 48 hours of antibiotics, once the germ is known or the eye is responding. They are avoided if Acanthamoeba, Nocardia or a fungus is possible.",
           "src": [
             2
           ]
@@ -576,8 +582,8 @@
           "id": "foreignBody",
           "key": true,
           "params": {
-            "x": 1.6,
-            "y": 0.6
+            "x": 2.6,
+            "y": 1
           }
         },
         {
@@ -632,9 +638,8 @@
       },
       "whyPlan": [
         {
-          "text": "First ask how it happened and how hard it hit. Look for signs that something went into the eye.",
+          "text": "Grinding can throw a chip into the eye, even when the injury seems small. Ask how it hit. Look for a cut or a misshapen pupil.",
           "src": [
-            1,
             2
           ]
         },
@@ -647,6 +652,7 @@
         {
           "text": "If something may be inside the eye, get a CT and refer at once. No MRI for metal.",
           "src": [
+            2,
             3
           ]
         },
@@ -657,9 +663,10 @@
           ]
         },
         {
-          "text": "After removal: antibiotic drops until the surface heals, and a recheck within the week.",
+          "text": "After removal: an antibiotic, and a recheck by an eye doctor in 1 to 2 days.",
           "src": [
-            1
+            1,
+            2
           ]
         },
         {
@@ -667,7 +674,7 @@
           "src": []
         }
       ],
-      "planNote": "rule out a deeper injury, then remove at the slit lamp by a trained examiner. Topical antibiotic. Recheck within a week.",
+      "planNote": "rule out a deeper injury, then remove at the slit lamp by a trained examiner. Topical antibiotic. Eye doctor recheck in 1 to 2 days.",
       "modelNote": {
         "cornea": "metallic foreign body with a rust ring, above center on the temporal side"
       },
@@ -677,8 +684,8 @@
           "url": "https://eyewiki.org/Removal_of_Corneal_Foreign_Bodies"
         },
         {
-          "label": "College of Optometrists: Corneal foreign body",
-          "url": "https://www.college-optometrists.org/Clinical-guidance/Clinical-Management-Guidelines/Corneal_orOtherSuperficialOcular_ForeignBody"
+          "label": "MSD Manual: Corneal abrasions and corneal foreign bodies",
+          "url": "https://www.msdmanuals.com/professional/injuries-poisoning/eye-trauma/corneal-abrasions-and-corneal-foreign-bodies"
         },
         {
           "label": "EyeWiki: Intraocular foreign bodies",
@@ -946,20 +953,21 @@
           "text": "Only gonioscopy can confirm a narrow angle. A suspect is a routine referral.",
           "src": [
             3,
-            4,
+            4
+          ]
+        },
+        {
+          "text": "Dilating drops can set off an attack in a narrow angle. The risk is low: about 1 attack in 1,587 dilations in one trial. Still, hold the drops until the angle has been checked.",
+          "src": [
+            2,
             5
           ]
         },
         {
-          "text": "Dilating drops can set off an attack in a narrow angle.",
+          "text": "Laser is not automatic. In a 14-year trial it cut angle closure by about two thirds, but few untreated eyes had trouble. It is decided case by case.",
           "src": [
-            2
-          ]
-        },
-        {
-          "text": "Laser is not automatic. It is decided case by case.",
-          "src": [
-            1
+            6,
+            4
           ]
         },
         {
@@ -994,12 +1002,16 @@
           "url": "https://eyes.nhs.scot/eyecare-guidelines/section-6-glaucoma/63-glaucoma-primary-angle-closure"
         },
         {
-          "label": "AAO Preferred Practice Pattern: Primary angle-closure disease",
-          "url": "https://aao.org/education/preferred-practice-pattern/primary-angle-closure-disease-ppp"
+          "label": "Review of Optometry: The 2026 AAO angle-closure guideline (2026, news summary)",
+          "url": "https://www.reviewofoptometry.com/article/updated-ppp-for-angleclosure-disease-stresses-gonioscopy-imagingbased-monitoring"
         },
         {
-          "label": "Review of Optometry: The 2026 AAO angle-closure guideline (2026)",
-          "url": "https://www.reviewofoptometry.com/article/updated-ppp-for-angleclosure-disease-stresses-gonioscopy-imagingbased-monitoring"
+          "label": "Friedman et al. Attacks after dilation in angle-closure suspects. Ophthalmol Glaucoma 2022 (abstract)",
+          "url": "https://doi.org/10.1016/j.ogla.2022.04.003"
+        },
+        {
+          "label": "Yuan et al. 14-year result of preventive laser. Ophthalmology 2023 (abstract)",
+          "url": "https://doi.org/10.1016/j.ophtha.2023.03.024"
         }
       ]
     },
@@ -1068,9 +1080,16 @@
           ]
         },
         {
-          "text": "Back stiffness is a clue. HLA-B27 linked disease is the most common body-wide link in US adults.",
+          "text": "Pain when light shines in the other eye points to iritis, not just a surface problem.",
           "src": [
-            1
+            2
+          ]
+        },
+        {
+          "text": "Morning back stiffness that starts before age 45 is a clue. HLA-B27 linked disease is the most common body-wide link in US adults.",
+          "src": [
+            1,
+            3
           ]
         }
       ],
@@ -1189,7 +1208,7 @@
       },
       "whyPlan": [
         {
-          "text": "Lubricating drops can ease irritation. Long-term steroid drops are not advised.",
+          "text": "Lubricating drops can ease irritation. Long-term steroid drops are not advised. Measure how far it reaches onto the cornea, so you can tell if it grows.",
           "src": [
             1
           ]
@@ -1227,7 +1246,7 @@
         "age": 19,
         "sex": "male",
         "complaint": "Blurry, sore right eye since a racquetball hit it an hour ago",
-        "symptoms": "Light hurts. No blood thinners. No known blood disorder.",
+        "symptoms": "Light hurts. No blood thinners. No known blood disorder. The pupil is round, and no sign of a torn eye was found before the pressure check.",
         "vision": "20/80 right, 20/20 left",
         "pressure": "20 mmHg right, 15 mmHg left"
       },
@@ -1288,14 +1307,14 @@
       },
       "whyPlan": [
         {
-          "text": "Put on a hard shield, not a patch. Keep the head up and rest.",
+          "text": "Put on a hard shield, not a patch. Rest with the head of the bed raised, about 30 to 45 degrees.",
           "src": [
             2,
-            1
+            3
           ]
         },
         {
-          "text": "No aspirin or NSAIDs. They raise the risk of more bleeding.",
+          "text": "No aspirin or NSAIDs. They can raise the risk of more bleeding.",
           "src": [
             1
           ]
@@ -1308,7 +1327,7 @@
           ]
         },
         {
-          "text": "Ask about sickle cell disease or trait. It raises the pressure risk and rules out some pressure medicines.",
+          "text": "Ask about sickle cell disease or trait. Even a small bleed can then raise the pressure, and medicines like acetazolamide are avoided.",
           "src": [
             1,
             3
@@ -1379,7 +1398,7 @@
           ]
         },
         {
-          "text": "They blur vision when they reach the center. Diabetes is a risk factor for cataract.",
+          "text": "They blur vision when they reach the line of sight. Diabetes is a risk factor for cataract.",
           "src": [
             1
           ]
@@ -1474,9 +1493,10 @@
           ]
         },
         {
-          "text": "With no risk factors, the next exam is every 2 to 4 years from 40 to 54.",
+          "text": "With no risk factors, have an exam every 2 to 4 years from 40 to 54. The 2026 guideline kept this.",
           "src": [
-            1
+            1,
+            2
           ]
         }
       ],
@@ -1485,6 +1505,10 @@
         {
           "label": "AAO clinical statement: Frequency of ocular examinations (2015)",
           "url": "https://www.aao.org/clinical-statement/frequency-of-ocular-examinations"
+        },
+        {
+          "label": "Review of Optometry: The 2026 AAO adult eye exam guideline (2026, news summary)",
+          "url": "https://www.reviewofoptometry.com/news/article/aao-releases-updated-ppp-guidelines-for-adult-eye-exams"
         }
       ]
     }

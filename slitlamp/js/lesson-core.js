@@ -212,10 +212,17 @@ export function createProgress(steps, context = () => ({})) {
     return Object.assign({}, ...needed(i).map((j) => steps[j].flags), steps[i].flags);
   }
 
+  /** Goes back to where the learner left off: the first `n` steps are done. Returns the lamp settings and flags those steps left. */
+  function resume(n) {
+    done.fill(false).fill(true, 0, n);
+    const before = needed(n).map((j) => steps[j]);
+    return { patch: Object.assign({}, ...before.map((s) => s.target)), flags: Object.assign({}, ...steps.slice(0, n).map((s) => s.flags)) };
+  }
+
   function restart() {
     done.fill(false);
     sawCollapse = false;
   }
 
-  return { current, broken, evaluate, answer, solution, solutionFlags, restart, isDone: (i) => done[i], sawCollapse: () => sawCollapse };
+  return { current, broken, evaluate, answer, solution, solutionFlags, resume, restart, isDone: (i) => done[i], sawCollapse: () => sawCollapse };
 }

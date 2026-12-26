@@ -66,7 +66,7 @@ const list = [
   },
   {
     id: 'flare', name: 'Flare in the anterior chamber', site: 'anterior chamber',
-    description: 'Protein has leaked into the aqueous. The beam shows as a hazy path between the cornea and the lens, where it should be dark. The black pupil makes it easier to see.',
+    description: 'Protein has leaked into the aqueous. The beam shows as a hazy path between the cornea and the lens, where it should be dark. The black pupil makes it easier to see. Flare can stay after the inflammation has calmed.',
     sources: [S.uveitisReview, S.sun, S.slitLamp, S.aaoLamp, S.root],
     unsourced: ['How bright the haze is at each grade.'],
   },
@@ -84,7 +84,7 @@ const list = [
   },
   {
     id: 'narrowAngle', name: 'Narrow angle', site: 'anterior chamber',
-    description: 'The iris sits close to the cornea at its edge. With a thin beam at 60° on the limbus, compare the dark gap with the thickness of the cornea. A gap of a quarter or less is narrow.',
+    description: 'The iris sits close to the cornea at its edge. With a thin beam at 60° on the limbus, compare the dark gap with the thickness of the cornea. A gap of a quarter or less is narrow. Only gonioscopy shows the angle itself.',
     sources: [S.vanHerick, S.moranAngle, S.aaoLamp, S.slitLamp],
     unsourced: ['The chamber depth in mm used for this eye.'],
   },
@@ -114,7 +114,7 @@ const list = [
   },
   {
     id: 'injection', name: 'Ciliary flush', site: 'conjunctiva',
-    description: 'The white of the eye is red-violet, most of all right around the limbus. These are deeper vessels next to the inflamed ciliary body. It is seen in iritis.',
+    description: 'The white of the eye is red-violet, most of all right around the limbus. These are deeper vessels next to the inflamed ciliary body. It suggests iritis.',
     sources: [S.slitLamp, S.uveitisReview],
     unsourced: ['The width of the red band.', 'The spread-out pattern used for general redness.'],
   },

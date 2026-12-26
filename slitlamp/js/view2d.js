@@ -1,5 +1,5 @@
 // Draws the view through the oculars on a canvas. This is an illustration (see DESIGN.md), so raw colors and blur are allowed here.
-import { EYE, viewModel, sag, magOf, focusPlace, hitsCornea, irisDepthAt, corneaBackAt, lightGain, SECTION_MAX_WIDTH, FILTERS } from './optics.js';
+import { EYE, viewModel, sag, magOf, focusPlace, hitsCornea, irisDepthAt, corneaBackAt, lightGain, roomLight, SECTION_MAX_WIDTH, FILTERS } from './optics.js';
 import { eyeTextures, place, fissure, lidEdge, SKIN } from './eye-texture.js';
 
 const COL = {
@@ -178,8 +178,7 @@ export function createView(canvas, { onDescribe } = {}) {
 }
 
 function drawEye(c, X, Y, s, state, art, size) {
-  // Faint ambient light: a wider or brighter beam lights the room a little more
-  const amb = (0.17 + Math.min(state.slitWidth, 4) * 0.035) * (0.8 + 0.2 * lightGain(state.brightness));
+  const amb = roomLight(state);
   c.fillStyle = SKIN;
   c.fillRect(0, 0, size, size);
   c.save();

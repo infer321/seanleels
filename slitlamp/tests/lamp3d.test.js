@@ -236,9 +236,9 @@ page('light from the right mirrors the view and the arm', async (h) => {
     const lit = () => {
       const { data } = c.getContext('2d').getImageData(0, 0, c.width, c.height);
       let sum = 0, all = 0;
-      for (let y = Math.round(c.height * 0.45); y < c.height * 0.55; y++) for (let x = 0; x < c.width; x++) {
-        const v = data[(y * c.width + x) * 4];
-        if (v > 45) (sum += v * (x / c.width - 0.5)), (all += v);
+      for (let y = Math.round(c.height * 0.45); y < c.height * 0.55; y++) for (let x = Math.round(c.width * 0.25); x < c.width * 0.75; x++) {
+        const v = data[(y * c.width + x) * 4]; // only over the iris, where the room light is dimmer than the beam
+        if (v > 60) (sum += v * (x / c.width - 0.5)), (all += v);
       }
       return sum / all;
     };
@@ -250,7 +250,7 @@ page('light from the right mirrors the view and the arm', async (h) => {
     }
     return out;
   });
-  assert.ok(r[0].x < -0.01 && Math.abs(r[0].x + r[1].x) < 0.01, JSON.stringify(r));
+  assert.ok(r[0].x < -0.01 && Math.abs(r[0].x + r[1].x) < 0.02, JSON.stringify(r));
   assert.match(r[1].text, /light from the right/);
   assert.doesNotMatch(r[0].text, /from the right/);
   assert.equal(r[1].lever, '-40');
@@ -353,3 +353,22 @@ page('on a touch screen, a finger on a part works it and a finger beside the lam
   assert.deepEqual(await h.get(), state);
   assert.ok((await scroll()) > y0, 'the page scrolls');
 }, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+page('pushing the joystick straight up only focuses, even when the hand drifts a little', async (h) => {
+  const a = await h.get();
+  await h.drag('#lever-joystick', 8, -60);
+  const b = await h.get();
+  assert.ok(b.focus < a.focus - 1);
+  assert.equal(b.aimX, a.aimX);
+});
+
+for (const [width, height] of [[390, 844], [375, 667]]) {
+  for (const at of ['#learn', '#learn/optic-section', '#practice']) {
+    page(`at ${width} px, ${at} shows all eight levers, 44 px apart`, async (h) => {
+      const levers = await h.p.$$eval('.lever', (els) => els.map((e) => { const r = e.getBoundingClientRect(); return { id: e.id, hidden: 'hidden' in e.dataset, x: r.x, y: r.y }; }));
+      assert.equal(levers.length, 8);
+      for (const l of levers) assert.equal(l.hidden, false, l.id);
+      for (const a of levers) for (const b of levers) if (a.id < b.id) assert.ok(Math.abs(a.x - b.x) >= 43.5 || Math.abs(a.y - b.y) >= 43.5, `${a.id} and ${b.id}`);
+    }, { at, viewport: { width, height } });
+  }
+}

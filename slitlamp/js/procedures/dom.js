@@ -17,7 +17,7 @@ export function h(tag, attrs = {}, ...kids) {
   return el;
 }
 export const button = (text, onclick, kind = 'secondary') => h('button', { type: 'button', class: kind, onclick }, text);
-export const actions = (...kids) => h('div', { class: 'proc-actions' }, kids);
+export const actions = (...kids) => h('div', { class: 'proc-actions next-action' }, kids);
 
 /** A labelled range. Returns {el, set(value), input}. */
 export function slider({ label, min, max, step, value, text = String, help, oninput }) {
@@ -57,7 +57,7 @@ export const steps = (names, at) => h('ol', { class: 'proc-steps', 'aria-label':
   h('li', { 'data-state': i < at ? 'done' : i === at ? 'now' : 'later', 'aria-current': i === at && 'step' }, t, i < at && h('span', { class: 'vh' }, ' done'))));
 
 /** The panel a procedure draws its steps into. go(title, ...nodes) swaps the step and moves focus to its heading. */
-export function stage(root, names) {
+export function stage(root, names, api) {
   const bar = h('div');
   const heading = h('h3', { tabindex: '-1', class: 'proc-title' });
   const body = h('div', { class: 'proc-body' });
@@ -69,7 +69,11 @@ export function stage(root, names) {
       bar.replaceChildren(steps(names, at));
       heading.textContent = title;
       body.replaceChildren(...nodes.flat().filter(Boolean));
-      if (!first) heading.focus({ preventScroll: true });
+      if (!first) {
+        heading.focus({ preventScroll: true });
+        api?.reveal?.(bar);
+        api?.bring?.(bar);
+      }
       first = false;
     },
   };

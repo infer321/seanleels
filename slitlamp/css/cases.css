@@ -12,6 +12,7 @@
 .case-fields { display: flex; flex-direction: column; gap: var(--space-3); }
 .case-problem { color: var(--heading); }
 .case-problem:empty { display: none; }
+.case-problem { scroll-margin-bottom: var(--space-11); }
 
 .case-root h2:focus:not(:focus-visible) { outline: none; }
 .case-root h3 { font-family: var(--serif); font-weight: 500; font-size: var(--fs-h3); line-height: 1.25; color: var(--heading); padding-top: var(--space-3); }
@@ -27,5 +28,6 @@
   .case-printing body > :not(.case-print) { display: none !important; }
   .case-printing .case-print { display: block; padding: var(--space-6); }
   .case-print p { font-family: var(--serif); font-size: var(--fs-h3); color: var(--heading); margin-bottom: var(--space-4); }
+  .case-print .meta { margin-top: var(--space-6); font-family: var(--sans); font-size: var(--fs-meta); }
   .case-print pre { font-family: var(--sans); font-size: var(--fs-ui); white-space: pre-wrap; color: var(--text); }
 }

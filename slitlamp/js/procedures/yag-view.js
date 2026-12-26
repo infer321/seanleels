@@ -17,13 +17,14 @@ const PREP = [
 export function start(root, api) {
   const cap = Y.newCapsule();
   const s = { step: 0, prep: [], x: 0, y: 0, offset: 0, energy: 0.6, shots: [], pattern: 'cross', next: 0, errors: [], done: false, stopped: false };
-  const panel = stage(root, NAMES);
-  const msg = h('p', { class: 'proc-msg', role: 'status' });
-  const say = (t) => { msg.textContent = t; };
-  const now = (text, hint = '', feedback = '') => api.setNow({ count: `Step ${s.step + 1} of ${NAMES.length}`, text, hint, feedback });
+  const panel = stage(root, NAMES, api);
+  const say = (feedback) => api.setNow({ feedback }); // in the strip, which is always in sight
+  const now = (text, hint = '', feedback = '') => api.setNow({ count: `Step ${s.step + 1} of ${NAMES.length}`, text, hint, feedback, work: 'panel' });
   const picture = capsulePicture(cap.seed);
   let sliders = {};
   let read = null;
+  let fireBtn = null;
+  let finishBtn = null;
   const LAMP = { slitWidth: 4, slitHeight: 6.5, illumAngle: 8, magIndex: 2, filter: 0, brightness: 1, aimX: 0, aimY: 0 };
 
   applyFindings([]);
@@ -36,7 +37,7 @@ export function start(root, api) {
   function prep() {
     s.step = 0;
     now('Pick the drops to put in before the laser.', 'More than one is right.');
-    panel.go(0, 'Get ready', choices('Drops before the laser', PREP, { many: true, value: s.prep, onpick: (v) => { s.prep = v; } }).el, msg,
+    panel.go(0, 'Get ready', choices('Drops before the laser', PREP, { many: true, value: s.prep, onpick: (v) => { s.prep = v; } }).el,
       actions(button('Next: aim and set', () => {
         if (!s.prep.includes('dilate') || !s.prep.includes('numb')) return say('You need a wide pupil and a numb eye first.');
         aim();
@@ -53,7 +54,7 @@ export function start(root, api) {
     now('Move in until the two red dots become one.', 'Then set the offset behind the capsule and a low energy.');
     sliders = { focus: focusSlider() };
     panel.go(1, 'Aim and set', h('p', {}, 'The dots meet on the capsule. The artificial lens sits just in front of it.'),
-      sliders.focus.el, offsetSlider().el, energySlider().el, msg,
+      sliders.focus.el, offsetSlider().el, energySlider().el,
       actions(button('Next: open the capsule', () => {
         if (!Y.merged(errUm())) return say(errUm() < 0 ? 'The dots are still apart. You are in front of the capsule. Move in.' : 'The dots are apart. You are behind the capsule. Come back a little.');
         if (s.offset < Y.OFFSET[0] || s.offset > Y.OFFSET[1]) return say(`Set the offset to ${Y.OFFSET[0]} to ${Y.OFFSET[1]} µm behind the capsule. It protects the lens.`);
@@ -68,15 +69,17 @@ export function start(root, api) {
     now('Place pulses along the pattern until the middle is clear.', 'Tap the view to aim. Press Fire, or the space bar. Keep the dots merged.');
     sliders = { focus: focusSlider() };
     read = h('dl', { class: 'proc-read' });
+    fireBtn = button('Fire', fire, 'primary');
+    finishBtn = button('Finish: check the pressure', () => {
+      if (!Y.isDone(s.shots)) return say('The middle is not clear yet. Keep going until the ring in the view is clear.');
+      pressure();
+    });
     panel.go(2, 'Open the capsule',
       choices('Pattern', [{ id: 'cross', text: 'Cross: 12 to 6, then 3 to 9' }, { id: 'circle', text: 'Circle: around the line of sight' }], { value: s.pattern, onpick: (v) => { s.pattern = v; s.next = 0; toNext(true); } }).el,
-      read, msg,
-      actions(button('Fire', fire, 'primary'), button('Go to the next spot', () => toNext())),
+      read,
+      actions(fireBtn, button('Go to the next spot', () => toNext())),
       sliders.focus.el, energySlider().el, offsetSlider().el,
-      actions(button('Finish: check the pressure', () => {
-        if (!Y.isDone(s.shots)) return say('The middle is not clear yet. Keep going until the ring in the view is clear.');
-        pressure();
-      })));
+      actions(finishBtn));
     s.next = 0;
     toNext(true);
     stats();
@@ -113,6 +116,9 @@ export function start(root, api) {
     if (shot.kind === 'pit') return say(s.offset < Y.OFFSET[0] ? 'You marked the lens. The offset is too small. Move the pulse farther behind the capsule.' : s.energy > Y.ENERGY[1] ? 'You marked the lens. The energy is too high.' : 'You marked the lens. The focus was too far forward. Merge the dots again.');
     if (shot.kind === 'far') return say('No effect. The pulse went off too far behind the capsule. Come back a little.');
     if (shot.kind === 'weak') return say(`No opening. ${Y.merged(errUm()) ? 'Go up by 0.2 mJ.' : 'Merge the dots, then go up by 0.2 mJ if you need to.'}`);
+    // Once the middle is clear, the next thing to press is Finish
+    fireBtn.className = Y.isDone(s.shots) ? 'secondary' : 'primary';
+    finishBtn.className = Y.isDone(s.shots) ? 'primary' : 'secondary';
     if (Y.isDone(s.shots)) say('The middle is clear. You can stop here.');
     else if (Y.nearEdge(s.x, s.y)) say('That opened, but it is too close to the lens edge. Stay 1 mm inside it.');
     else say('The capsule opened.');
@@ -121,7 +127,7 @@ export function start(root, api) {
 
   function fail() {
     const text = `Stop. The lens has ${Y.MAX_PITS} marks. On a real patient you would stop and work out why.`;
-    now('Stop. Read what happened.', '', text);
+    now('Stop. Read what happened.');
     panel.go(2, 'Stop', h('p', { class: 'proc-stop' }, text), summary(Y.summarize({ shots: s.shots, prepped: s.prep.includes('pressure'), errors: s.errors, stopped: true })).slice(1),
       actions(button('Try again', () => { save(); api.again(); }, 'primary')));
   }
@@ -136,11 +142,12 @@ export function start(root, api) {
     now('Check the pressure.', 'It can rise after this laser.');
     const when = choices('When do you check it first?', [{ id: 'week', text: 'In one week' }, { id: 'hour', text: 'In about 1 hour' }, { id: 'never', text: 'Only if the eye hurts' }]);
     const next = h('div', { class: 'proc-body' });
-    panel.go(3, 'Check the pressure', when.el, msg, actions(button('Answer', (e) => {
+    panel.go(3, 'Check the pressure', when.el, actions(button('Answer', (e) => {
       const v = when.picked();
       if (!v) return say('Pick one first.');
       if (v !== 'hour') { s.errors.push('pressure'); return say('Not then. The pressure can peak within hours. Check at about 1 hour.'); }
       e.target.disabled = true;
+      e.target.className = 'secondary'; // the next answer is the one to press now
       say('Right. One hour later you check it.');
       const plan = choices(`It was ${cap.base} mmHg. Now it is ${after} mmHg. What next?`, [
         { id: 'home', text: 'It rose by less than 5 mmHg. Check again in about a week' },
@@ -160,7 +167,7 @@ export function start(root, api) {
     say('');
     now('Pick the signs that need urgent care.', 'More than one is right.', 'Right.');
     const q = choices('Tell the patient to get help right away for', Y.SYMPTOMS, { many: true });
-    panel.go(4, 'Warning signs', q.el, msg, actions(button('Check', () => {
+    panel.go(4, 'Warning signs', q.el, actions(button('Check', () => {
       const r = scoreTicks(Y.SYMPTOMS, q.picked());
       if (!r.right) { s.errors.push('symptoms'); return say(`Not quite. ${r.wrong[0].why}`); }
       const result = save();

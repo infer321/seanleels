@@ -17,10 +17,9 @@ export function start(root, api) {
   let pose = rest();
   let side = null; // the side-view drawing, while it is on the page
   let sliders = {};
-  const panel = stage(root, NAMES);
-  const msg = h('p', { class: 'proc-msg', role: 'status' });
-  const say = (t) => { msg.textContent = t; };
-  const now = (text, hint = '', feedback = '') => api.setNow({ count: `Step ${Math.min(s.step, 5) + 1} of ${NAMES.length}`, text, hint, feedback });
+  const panel = stage(root, NAMES, api);
+  const say = (feedback) => api.setNow({ feedback }); // in the strip, which is always in sight
+  const now = (text, hint = '', feedback = '') => api.setNow({ count: `Step ${Math.min(s.step, 5) + 1} of ${NAMES.length}`, text, hint, feedback, work: 'panel' });
   const err = (k) => s.errors.push(k);
 
   applyFindings([]);
@@ -36,7 +35,7 @@ export function start(root, api) {
     say('');
     const numb = button(s.numb ? 'Numbing drop is in' : 'Put in a numbing drop', () => { s.numb = true; numb.textContent = 'Numbing drop is in'; numb.disabled = true; say('The drop is in.'); });
     panel.go(0, 'Numb the eye and find the particle', h('p', {}, 'It looks like a small dark speck with a brown rim. Bring it to the middle and make it sharp.'),
-      actions(numb), msg, actions(button('Next: judge the depth', () => {
+      actions(numb), actions(button('Next: judge the depth', () => {
         if (!s.numb) { err('numb'); return say('Put in the numbing drop first.'); }
         if (api.get().magIndex < 2) return say('Turn the magnification up to 16× or more.');
         if (!F.particleCentered(api.get(), c)) return say('Bring the particle to the middle of the view.');
@@ -58,12 +57,14 @@ export function start(root, api) {
         { id: 'remove', text: 'Remove it here at the slit lamp' },
         { id: 'refer', text: 'Leave it and refer to an eye surgeon' },
       ]);
+      look.className = 'secondary'; // deciding is the next thing to press
       result.replaceChildren(sideView(c, null).el,
         h('p', {}, `It reaches ${F.percentDeep(c.depth)}% of the way through the cornea. It is ${Math.hypot(c.x, c.y) < 1 ? 'in the line of sight' : 'away from the line of sight'}.`),
         pick.el, actions(button('Decide', () => decide(pick.picked()), 'primary')));
     };
-    panel.go(1, 'Judge the depth', h('p', {}, 'A wide beam can’t show depth. A thin slice can.'), msg,
-      actions(button('Look at the slice', show, 'primary'), button('Set the beam for me', () => { api.set({ ...onIt, slitWidth: 0.12, illumAngle: 45 }); show(); })), result);
+    const look = button('Look at the slice', show, 'primary');
+    panel.go(1, 'Judge the depth', h('p', {}, 'A wide beam can’t show depth. A thin slice can.'),
+      actions(look, button('Set the beam for me', () => { api.set({ ...onIt, slitWidth: 0.12, illumAngle: 45 }); show(); })), result);
   }
 
   function decide(v) {
@@ -96,7 +97,7 @@ export function start(root, api) {
     panel.go(2, 'Lift it out',
       choices('Tool', [{ id: 'needle', text: '25 gauge needle, bevel up' }, { id: 'spud', text: 'Spud' }, { id: 'swab', text: 'Cotton swab' }], { value: s.tool, onpick: (v) => { s.tool = v; s.held = true; api.view.redraw(); } }).el,
       choices('Come in from', [{ id: 'temporal', text: 'The temporal side, next to the ear' }, { id: 'nasal', text: 'The nasal side, across the pupil' }], { value: 'temporal', onpick: (v) => { pose.side = v === 'temporal' ? 1 : -1; moved(); } }).el,
-      side.el, sliders.angle.el, sliders.depth.el, sliders.x.el, sliders.y.el, msg,
+      side.el, sliders.angle.el, sliders.depth.el, sliders.x.el, sliders.y.el,
       actions(button('Flick it out', flick, 'primary')));
     moved();
   }
@@ -134,7 +135,7 @@ export function start(root, api) {
       .map(([k, v, w]) => h('div', { 'data-warn': String(w) }, h('dt', {}, k), h('dd', {}, v))));
     show();
     api.view.redraw();
-    panel.go(3, 'Clean the rust ring', h('p', {}, 'Use the needle tip or a small burr, held at an angle. Every pass also takes a little cornea.'), read, msg,
+    panel.go(3, 'Clean the rust ring', h('p', {}, 'Use the needle tip or a small burr, held at an angle. Every pass also takes a little cornea.'), read,
       actions(button('One gentle pass', () => {
         if (!F.particleFocused(api.get(), c)) { err('focus'); return say('Out of focus. Focus on the rust first.'); }
         const was = s.bed.rust;
@@ -170,7 +171,7 @@ export function start(root, api) {
         api.set({ ...onIt, slitWidth: 8, slitHeight: 8, illumAngle: 35, filter: 3 });
         ask.hidden = false;
         say('');
-      })), ask, msg);
+      })), ask);
   }
 
   function after() {
@@ -178,7 +179,7 @@ export function start(root, api) {
     say('');
     now('Pick what the patient needs next.', 'More than one is right.', 'Right. A still patch means no leak.');
     const q = choices('Aftercare', F.AFTERCARE, { many: true });
-    panel.go(5, 'Aftercare', q.el, msg, actions(button('Check', () => {
+    panel.go(5, 'Aftercare', q.el, actions(button('Check', () => {
       const r = F.scoreTicks(F.AFTERCARE, q.picked());
       if (!r.right) { err('aftercare'); return say(`Not quite. ${r.wrong[0].why}`); }
       finish();
@@ -187,7 +188,7 @@ export function start(root, api) {
 
   function stop(text, label, next) {
     s.step === 2 && (side = null);
-    now('Stop. Read what happened.', '', text);
+    now('Stop. Read what happened.');
     panel.go(s.step, 'Stop', h('p', { class: 'proc-stop' }, text), actions(button(label, next, 'primary')));
     api.view.redraw();
   }

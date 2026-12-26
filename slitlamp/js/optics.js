@@ -265,3 +265,6 @@ export function clamp(key, value) {
   const l = LIMITS[key];
   return Math.min(l.max, Math.max(l.min, value));
 }
+
+/** How bright everything outside the beam is, 0 to 1: enough to know it is an eye, never close to the beam (UNSOURCED). */
+export const roomLight = (state) => (0.32 + Math.min(state.slitWidth, 4) * 0.02) * (0.8 + 0.2 * lightGain(state.brightness ?? 1));

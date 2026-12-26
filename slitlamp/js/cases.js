@@ -1,6 +1,5 @@
 // The cases screen: a list named by complaint, and one case at a time. The rules for what counts are in case-core.js.
 import { EYE, setEye, sag } from './optics.js';
-import { applyFindings, isVisible, howToSee, FINDINGS } from './findings/index.js';
 import { PARTS, PART_NAMES, STATUS, NEEDED, createCase, lookAt, statusOf, finish, nextCase, noteText } from './case-core.js';
 
 const DATA_URL = new URL('../cases/cases.json', import.meta.url);
@@ -39,7 +38,10 @@ export async function mount(root, api, id = null) {
   if (!res.ok) throw new Error(`cases.json: ${res.status}`);
   const data = await res.json();
   const item = id && data.cases.find((c) => c.id === id);
-  if (item) return openCase(root, api, data, item);
+  const signs = item && (await import('./findings/index.js')); // the list doesn't need the drawings
+  // The learner may have moved on while this loaded. Then leave the lamp alone
+  if (!root.isConnected) return { destroy() {} };
+  if (item) return openCase(root, api, data, item, signs);
   return openList(root, api, data, id);
 }
 
@@ -55,20 +57,20 @@ function openList(root, api, data, unknown) {
     unknown ? el('p', { role: 'alert', text: 'There is no case with that address. Pick one here.' }) : '',
     el('p', { class: 'case-count', text: `${solved} of ${data.cases.length} solved. Made-up patients.` }),
     next
-      ? button('Next unknown case', () => { location.hash = `cases/${next}`; }, 'primary', 'caseNext')
+      ? ''
       : el('p', { class: 'note', text: 'All cases solved. Open any case to practice it again.' }),
     el('ul', { class: 'list' }, data.cases.map((c) => {
       const status = statusOf(records[c.id]);
       return el('li', { class: 'item case-item' }, el('a', { href: `#cases/${c.id}`, text: c.title }), el('span', { class: 'status', 'data-state': MARK[status], text: STATUS[status] }));
     })),
   );
-  api.setNow({ count: '', text: 'Choose a case. Examine the eye, then say what you found.', hint: '', feedback: '' });
+  api.setNow({ count: '', text: 'Choose a case. Examine the eye, then say what you found.', hint: '', feedback: '', actions: next ? [{ id: 'caseNext', label: 'Next unknown case', primary: true, onClick: () => { location.hash = `cases/${next}`; } }] : [] });
   return { destroy() { root.replaceChildren(); } };
 }
 
 // ---- One case ----
 
-function openCase(root, api, data, item) {
+function openCase(root, api, data, item, { applyFindings, isVisible, howToSee, FINDINGS }) {
   const records = () => ({ ...(api.load('cases', {}) || {}) });
   const save = (record) => api.save('cases', { ...records(), [item.id]: record });
   const before = records()[item.id];
@@ -108,8 +110,8 @@ function openCase(root, api, data, item) {
     // Start the next part at its heading, for the keyboard, screen readers and small screens
     const h = root.querySelector('h2');
     h.focus({ preventScroll: true });
-    const top = h.getBoundingClientRect().top;
-    if (top < 0 || top > innerHeight * 0.7) h.scrollIntoView({ block: 'start' });
+    api.reveal?.(h);
+    api.bring?.(stage === 'exam' ? document.querySelector('.room') : h);
   }
 
   // ---- The strip beside the view. It counts parts looked at and never says a sign was missed ----
@@ -120,19 +122,27 @@ function openCase(root, api, data, item) {
     note: ['Write what you saw.', 'You can still move the lamp.'],
     dx: ['Pick the diagnosis.', 'You can still move the lamp.'],
     plan: ['Pick the next step.', data.setting],
-    feedback: ['Case finished.', 'Use Show me to see each sign.'],
+    feedback: ['Case finished.', item.signs.length ? 'Use Show me to see each sign.' : ''],
   };
   function strip(feedback = '') {
     const s = run.get();
     const i = STAGES.indexOf(s.stage);
     const [text, hint] = NOW[s.stage];
-    api.setNow({ count: i < STEPS ? `Step ${i + 1} of ${STEPS}` : '', text, hint, feedback, actions: s.stage === 'exam' ? examActions() : s.stage === 'feedback' ? [{ label: 'Next unknown case', primary: true, onClick: nextOne }] : [] });
+    api.setNow({ count: i < STEPS ? `Step ${i + 1} of ${STEPS}` : '', text, hint, feedback, work: s.stage === 'exam' ? 'lamp' : 'panel', actions: ACTIONS[s.stage]?.() || [] });
   }
+  /** When the next action is one button, it is in the strip, which is always in sight. */
+  const ACTIONS = {
+    history: () => [{ id: 'caseExamine', label: 'Examine the eye', primary: true, onClick: () => go('exam') }],
+    exam: () => examActions(),
+    feedback: () => [{ label: 'Next unknown case', primary: true, onClick: nextOne }],
+  };
   const say = (feedback) => api.setNow({ feedback });
 
   function drawLooked() {
     const out = root.querySelector('#caseLooked');
-    if (out) out.textContent = `Parts looked at: ${run.get().parts.length} of ${PARTS.length}.`;
+    const { parts } = run.get();
+    const left = PARTS.filter((p) => !parts.includes(p)).map((p) => PART_NAMES[p].toLowerCase());
+    if (out) out.textContent = `Parts looked at: ${parts.length} of ${PARTS.length}.${left.length ? ` Left: ${left.join(', ')}.` : ''}`;
   }
 
   // ---- The parts of a case ----
@@ -145,7 +155,7 @@ function openCase(root, api, data, item) {
     return el('dl', { class: 'case-facts' }, rows.filter(Boolean).map(([k, v]) => el('div', {}, el('dt', { text: k }), el('dd', { text: v }))));
   }
   const historyAgain = () => el('details', { class: 'case-history' }, el('summary', { text: 'History' }), historyFacts());
-  const actions = (...b) => el('div', { class: 'case-actions' }, b);
+  const actions = (...b) => el('div', { class: 'case-actions next-action' }, b);
 
   /** While examining, the two buttons that matter sit in the strip beside the view, so the learner's eyes stay there. */
   const examActions = () => [
@@ -171,7 +181,9 @@ function openCase(root, api, data, item) {
 
   const problem = () => el('p', { class: 'case-problem', role: 'alert', id: 'caseProblem' });
   function complain(text) {
-    root.querySelector('#caseProblem').textContent = text;
+    const p = root.querySelector('#caseProblem');
+    p.textContent = text;
+    p.scrollIntoView({ block: 'nearest' });
   }
 
   /** Points the lamp at the first part not looked at yet. It never says what is there. */
@@ -189,12 +201,12 @@ function openCase(root, api, data, item) {
   }
 
   const VIEWS = {
-    history: () => [heading('History'), historyFacts(), actions(button('Examine the eye', () => go('exam'), 'primary'))],
+    history: () => [heading('History'), historyFacts()],
     exam: () => [
       heading('Examine'),
       historyAgain(),
       el('p', { text: 'Look at the conjunctiva, cornea, anterior chamber, iris and lens. Stop moving for a moment to take a good look.' }),
-      el('p', { text: 'When you are done, press Write the exam note in the bar at the top.' }),
+      el('p', { text: 'When you are done, press Write the exam note at the top.' }),
       el('p', { class: 'help', id: 'caseLooked', role: 'status' }),
       actions(button('Point the lamp for me', help, 'secondary', 'caseHelp'), button('Back', () => go('history'))),
     ],
@@ -302,7 +314,7 @@ function openCase(root, api, data, item) {
       copied,
       el('details', { class: 'sources' }, el('summary', { text: 'Sources' }), el('ol', { class: 'case-sources' }, item.sources.map((x) => el('li', {}, el('a', { href: x.url, text: x.label })))), el('p', {}, 'Note format: ', el('a', { href: data.noteSource.url, text: data.noteSource.label })), el('p', { text: 'Statements with no number have no source. They come from the made-up history or are teaching points.' })),
       el('p', { class: 'meta', text: `Last updated ${data.updated}. For learning, not for patient care.` }),
-      actions(button('Next unknown case', nextOne, 'primary'), button('Try this case again', again)),
+      actions(button('Try this case again', again)),
     ];
   }
 
@@ -368,7 +380,7 @@ let printBox = null;
 /** Prints the note alone: the rest of the page is hidden while the print dialog is open. */
 function printNote(text, title) {
   printBox?.remove();
-  printBox = el('div', { class: 'case-print' }, el('p', { text: title }), el('pre', { text }));
+  printBox = el('div', { class: 'case-print' }, el('p', { text: title }), el('pre', { text }), el('p', { class: 'meta', text: document.querySelector('.print-note')?.textContent || '' }));
   document.body.append(printBox);
   document.documentElement.classList.add('case-printing');
   window.addEventListener('afterprint', () => {

@@ -1,13 +1,14 @@
 // Procedures: the list, and one procedure at a time. `mount(root, api, id)`.
 import { PROCEDURES, LIMIT, UPDATED } from './data.js';
-import { h, button } from './dom.js';
+import { h } from './dom.js';
 import { setOverlay } from '../view2d.js';
-import { applyFindings } from '../findings/index.js';
-import * as tonometry from './tonometry-view.js';
-import * as foreignBody from './foreign-body-view.js';
-import * as yag from './yag-view.js';
 
-const VIEWS = { tonometry, 'foreign-body': foreignBody, 'yag-capsulotomy': yag };
+// Each one loads when it is opened
+const VIEWS = {
+  tonometry: () => import('./tonometry-view.js'),
+  'foreign-body': () => import('./foreign-body-view.js'),
+  'yag-capsulotomy': () => import('./yag-view.js'),
+};
 
 function styles() {
   const href = new URL('../../css/procedures.css', import.meta.url).href;
@@ -28,10 +29,13 @@ function list(root, api) {
   return { destroy: () => root.replaceChildren() };
 }
 
-export function mount(root, api, id) {
+export async function mount(root, api, id) {
   styles();
   const p = PROCEDURES.find((q) => q.id === id);
   if (!p) return list(root, api);
+  const [{ applyFindings }, view] = await Promise.all([import('../findings/index.js'), VIEWS[p.id]()]);
+  // The learner may have moved on while this loaded. Then leave the lamp alone
+  if (!root.isConnected) return { destroy() {} };
 
   const before = api.get();
   const flags = api.getFlags();
@@ -40,7 +44,7 @@ export function mount(root, api, id) {
   const start = () => {
     run?.destroy();
     work.replaceChildren();
-    run = VIEWS[p.id].start(work, {
+    run = view.start(work, {
       ...api,
       procedure: p,
       again: start,
@@ -53,16 +57,17 @@ export function mount(root, api, id) {
     });
   };
   root.append(h('section', { class: 'panel proc', 'aria-labelledby': 'procHeading' },
-    h('div', { class: 'proc-head' }, h('h2', { id: 'procHeading' }, p.name), button('Start over', () => start(), 'quietbtn')),
-    h('p', { class: 'note' }, LIMIT),
+    h('h2', { id: 'procHeading' }, p.name),
     h('p', {}, p.patient),
     work,
+    h('p', { class: 'note' }, LIMIT),
     h('details', { class: 'proc-more' }, h('summary', {}, 'Key facts'), h('ul', { class: 'proc-notes' }, p.facts.map((t) => h('li', {}, t)))),
     h('details', { class: 'proc-more' }, h('summary', {}, 'Sources and limits'),
       h('ul', { class: 'sources' }, p.sources.map((s) => h('li', {}, h('a', { href: s.url, rel: 'noopener' }, s.label)))),
       h('p', { class: 'help' }, 'Teaching values with no source yet:'),
       h('ul', { class: 'proc-notes help' }, p.unsourced.map((t) => h('li', {}, t)))),
     h('p', { class: 'meta' }, `Last updated ${UPDATED}`)));
+  api.setNow({ actions: [{ label: 'Start over', onClick: start, id: 'startOver' }] });
   start();
   return {
     destroy() {

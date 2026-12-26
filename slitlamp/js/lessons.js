@@ -60,12 +60,9 @@ function showList(root, api, lessons, asked) {
         el('p', { className: 'meta', textContent: `About ${l.minutes} minutes` })),
     );
   }
-  const top = next
-    ? el('a', { className: 'primary lesson-go', href: `#learn/${next.id}`, textContent: `${count ? 'Continue' : 'Start'}: ${next.title}` })
-    : el('p', { textContent: 'You have done every lesson. Open any of them to do it again.' });
   root.replaceChildren(
     el('p', { className: 'progress', textContent: `${count} of ${lessons.length} done` }),
-    el('p', {}, top),
+    ...(next ? [] : [el('p', { textContent: 'You have done every lesson. Open any of them to do it again.' })]),
     list,
   );
   const go = next && { label: count ? 'Continue' : 'Start', onClick: () => { location.hash = `#learn/${next.id}`; }, primary: true, id: 'startLesson' };
@@ -82,7 +79,11 @@ function showLesson(root, api, lesson, findings) {
   const SHOW_ME = { label: 'Show me', onClick: showMe, primary: true, id: 'showMe' };
   const RESTART = { label: 'Restart', onClick: restart, id: 'restart' };
   const before = { eye: api.getFlags().eye, dye: api.getFlags().dye };
+  const following = ORDER[ORDER.indexOf(lesson.id) + 1];
+  const nextHref = following ? `#learn/${following}` : '#cases';
+  const nextLabel = following ? 'Next lesson' : 'Try a case';
   let feedback = '';
+  let shownAt = 0;
   let shownScene = null;
   let ready = false;
   let saved = false;
@@ -147,8 +148,7 @@ function showLesson(root, api, lesson, findings) {
   }
 
   function buildEnd() {
-    const following = ORDER[ORDER.indexOf(lesson.id) + 1];
-    const link = el('a', { className: 'primary lesson-go', href: following ? `#learn/${following}` : '#cases', textContent: following ? 'Next lesson' : 'Try a case' });
+    const link = el('a', { className: 'lesson-link', href: nextHref, textContent: nextLabel });
     if (following) loadLesson(following).then((l) => { link.textContent = `Next lesson: ${l.title}`; }, () => {});
     return el('div', { className: 'next', id: 'tryNext', hidden: true },
       el('h3', { textContent: 'Lesson complete' }),
@@ -208,6 +208,12 @@ function showLesson(root, api, lesson, findings) {
     // Never hide what has focus without handing focus on
     if (hadFocus && !hadFocus.checkVisibility()) (finished ? end.querySelector('a') : items[cur].li).focus({ preventScroll: true });
 
+    if (cur !== shownAt) {
+      shownAt = cur;
+      api.save('lesson', finished ? null : { id: lesson.id, step: cur });
+      api.reveal?.(finished ? end : items[cur].li);
+    }
+
     if (finished && !saved) {
       saved = true;
       api.save('lessons', { ...api.load('lessons', {}), [lesson.id]: { done: true, at: new Date().toISOString() } });
@@ -219,11 +225,11 @@ function showLesson(root, api, lesson, findings) {
     const flags = api.getFlags();
     if (flags.markers !== markers || flags.control !== control) api.setFlags({ markers, control });
     api.setNow({
-      count: finished ? 'Lesson complete.' : `Step ${cur + 1} of ${steps.length}:`,
-      text: finished ? 'The next lesson and ideas to try are at the end of the steps.' : step.text,
-      hint: finished ? '' : step.type === 'choice' ? 'Pick your answer in the list of steps below.' : items[cur].note.textContent,
+      count: finished ? '' : `Step ${cur + 1} of ${steps.length}:`,
+      text: finished ? 'Go on, or try the ideas below the steps.' : step.text,
+      hint: finished ? '' : step.type === 'choice' ? 'Pick your answer in the list of steps.' : items[cur].note.textContent,
       feedback,
-      actions: finished ? [RESTART] : actionsFor(step, cur),
+      actions: finished ? [{ label: nextLabel, onClick: () => { location.hash = nextHref; }, primary: true, id: 'goNext' }, RESTART] : actionsFor(step, cur),
     });
   }
 
@@ -257,6 +263,19 @@ function showLesson(root, api, lesson, findings) {
     render(api.get());
   }
 
+  /** After a reload, or a look at something else: the same step, with the lamp as the steps before it left it. */
+  function resume() {
+    const left = api.load('lesson', null);
+    if (left?.id !== lesson.id || !(left.step > 0 && left.step < steps.length)) return;
+    ready = false;
+    const { patch, flags } = progress.resume(left.step);
+    api.setFlags(flags);
+    api.set(patch);
+    feedback = 'You are back where you left off.';
+    ready = true;
+    render(api.get());
+  }
+
   function showMe() {
     const i = progress.current();
     const step = steps[i];
@@ -279,6 +298,7 @@ function showLesson(root, api, lesson, findings) {
   let dye = false;
   api.setTitle?.(lesson.title);
   begin();
+  resume();
   const offs = [
     api.subscribe((state) => render(state)),
     api.onSettle(() => judge()),

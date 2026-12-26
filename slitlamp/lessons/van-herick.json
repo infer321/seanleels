@@ -176,7 +176,7 @@
         {
           "value": "dilate",
           "label": "Put in dilating drops now",
-          "why": "Do not dilate a shallow chamber until the angle has been checked."
+          "why": "Dilating can set off an attack. That is rare, but have the angle checked first."
         },
         {
           "value": "gonio",
@@ -192,7 +192,8 @@
         5,
         4,
         6,
-        0
+        0,
+        7
       ]
     }
   ],
@@ -217,7 +218,7 @@
       "url": "https://www.healthpartners.com/institute/wp-content/uploads/2018/05/3-SA-45-SLE-Handouts-new.pdf"
     },
     {
-      "label": "Leung et al. Light and viewing angle in the van Herick test. Clin Exp Optom 2012;95:72-7",
+      "label": "Leung et al. Light and viewing angle in the van Herick test. Clin Exp Optom 2012;95:72-7 (abstract)",
       "url": "https://doi.org/10.1111/j.1444-0938.2011.00646.x"
     },
     {
@@ -225,12 +226,16 @@
       "url": "https://www.aao.org/disease-review/gonioscopic-grading-systems"
     },
     {
-      "label": "Johnson et al. Van Herick compared with gonioscopy. Am J Ophthalmol 2018;195:63-71",
+      "label": "Johnson et al. Van Herick compared with gonioscopy. Am J Ophthalmol 2018;195:63-71 (abstract)",
       "url": "https://doi.org/10.1016/j.ajo.2018.07.026"
     },
     {
       "label": "AAO Young Ophthalmologists: Slit lamp 101",
       "url": "https://aao.org/young-ophthalmologists/yo-info/article/slit-lamp-101"
+    },
+    {
+      "label": "Friedman et al. Attacks after dilation in angle-closure suspects. Ophthalmol Glaucoma 2022 (abstract)",
+      "url": "https://doi.org/10.1016/j.ogla.2022.04.003"
     }
   ]
 }
