@@ -1,6 +1,7 @@
 // Lets you work the 3D lamp by its own parts. Every lever writes to state.js, exactly like its slider.
 import { get, set, settleSoon, getFlags, subscribeFlags, subscribe } from './state.js';
 import { LIMITS } from './optics.js';
+import { createDial } from './dial.js';
 
 const $ = (id) => document.getElementById(id);
 const range = (key) => LIMITS[key].max - LIMITS[key].min;
@@ -82,21 +83,100 @@ export async function createLevers({ getText }) {
     el.setAttribute('aria-valuemax', LIMITS[l.key].max);
     if (l.name !== 'filter' && l.name !== 'joystick') el.setAttribute('aria-orientation', 'vertical');
     el.innerHTML = '<span class="ring"></span><span class="tag-name"></span>';
+    el.querySelector('.tag-name').textContent = l.label;
     el.addEventListener('pointerdown', (e) => grab(l, e, el, lamp.spotHeight(l.name)));
     el.addEventListener('keydown', (e) => press(l, e));
+    el.addEventListener('focus', () => { if (el.matches(':focus-visible')) open(l); });
+    el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') point(l.name); });
+    el.addEventListener('pointerleave', () => point(null));
     $('levers').append(el);
-    return { l, el, tag: el.querySelector('.tag-name') };
+    return { l, el };
   });
   const valueOf = (l) => (l.text ? l.text(get()[l.key]) : l.also && Math.abs(get()[l.also]) >= 0.05 ? `${getText(l.key)}, ${getText(l.also)}` : getText(l.key));
   subscribe((state) => {
-    for (const { l, el, tag } of markers) {
+    for (const { l, el } of markers) {
       const text = valueOf(l);
       el.setAttribute('aria-valuenow', state[l.key]);
       el.setAttribute('aria-valuetext', text);
-      tag.textContent = `${l.label} ${text}`;
     }
   });
-  const need = () => markers.forEach(({ l, el }) => el.classList.toggle('is-needed', getFlags().control === l.name));
+
+  // The dial: the part you clicked, large, in the corner where it covers the fewest others
+  const box = $('dial');
+  const dial = createDial(box, {
+    step: (l, key) => press(l, { key, preventDefault() {} }),
+    text: valueOf,
+    onClose: () => {
+      const { el } = markers.find((m) => m.l === dial.lever());
+      close();
+      el.focus({ preventScroll: true, focusVisible: false });
+    },
+  });
+  let pointed = null; // the part under the mouse
+  const outline = () => {
+    const name = dial.lever()?.name;
+    lamp.outline([pointed, name]);
+    markers.forEach(({ l, el }) => {
+      el.classList.toggle('is-open', l.name === name);
+      el.classList.toggle('is-pointed', l.name === pointed);
+    });
+  };
+  function point(name) {
+    if (name === pointed) return;
+    pointed = name;
+    outline();
+  }
+  function open(l) {
+    if (dial.lever() === l) return;
+    dial.open(l);
+    const [w, h, dw, dh] = [stand.clientWidth, stand.clientHeight, box.offsetWidth, box.offsetHeight];
+    // Where the rings are, not only the parts: some rings had to move aside
+    place();
+    const spots = markers.flatMap((m) => [{ own: m.l === l, ...m.ring }, { own: m.l === l, ...lamp.spotAt(m.l.name) }]);
+    const covered = ([right, bottom]) => {
+      const [x, y] = [right ? w - dw : 0, bottom ? h - dh : 0];
+      return spots.reduce((n, s) => n + (s.x > x - 22 && s.x < x + dw + 22 && s.y > y - 22 && s.y < y + dh + 22 ? (s.own ? 100 : 1) : 0), 0);
+    };
+    const [right, bottom] = [[1, 0], [0, 0], [1, 1], [0, 1]].reduce((best, c) => (covered(c) < covered(best) ? c : best));
+    box.classList.toggle('at-left', !right);
+    box.classList.toggle('at-bottom', !!bottom);
+    outline();
+  }
+  function close() {
+    dial.close();
+    outline();
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !dial.lever() || document.querySelector('dialog[open]')) return;
+    const { el } = markers.find((m) => m.l === dial.lever());
+    const back = box.contains(document.activeElement);
+    close();
+    if (back) el.focus({ preventScroll: true });
+  });
+  window.addEventListener('hashchange', () => { if (!getFlags().control) close(); });
+
+  // A lesson opens the dial its step needs. Not on a phone, where the dial would cover half the lamp
+  // The hand may not be done with the last one, so the dial never changes under it
+  let asked = null;
+  let swap = 0;
+  let worked = -Infinity; // when a part or the dial was last worked
+  const PAUSE = 1200;
+  box.addEventListener('pointerup', () => { worked = performance.now(); });
+  const follow = () => {
+    const wait = scene.querySelector('.is-held') ? PAUSE : dial.lever() ? worked + PAUSE - performance.now() : 0;
+    if (wait > 0) swap = setTimeout(follow, wait);
+    else if (asked) open(byName[asked]);
+  };
+  const need = () => {
+    const { control } = getFlags();
+    markers.forEach(({ l, el }) => el.classList.toggle('is-needed', control === l.name));
+    scene.classList.toggle('guided', !!control);
+    if (control === asked) return;
+    asked = control;
+    clearTimeout(swap);
+    if (!control) close();
+    else if (window.matchMedia('(min-width: 960px)').matches) follow();
+  };
   subscribeFlags(need);
   lamp.setFlags(getFlags(), true);
   subscribeFlags((flags) => lamp.setFlags(flags));
@@ -131,6 +211,7 @@ export async function createLevers({ getText }) {
     }
     for (const { m, x, y, x0, y0, seen } of at) {
       const out = !seen || !inside({ x, y });
+      m.ring = { x, y };
       m.el.toggleAttribute('data-hidden', out);
       m.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
       const off = Math.hypot(x0 - x, y0 - y);
@@ -157,6 +238,7 @@ export async function createLevers({ getText }) {
     const axes = l.name === 'joystick' ? lamp.joystickAxes() : null;
     let moved = false;
     marker.classList.add('is-held');
+    open(l);
     scene.classList.add('dragging');
     const move = (ev) => {
       if (ev.pointerId !== e.pointerId) return;
@@ -178,9 +260,8 @@ export async function createLevers({ getText }) {
       el.removeEventListener('pointerup', end);
       el.removeEventListener('pointercancel', end);
       marker.classList.remove('is-held');
+      worked = performance.now();
       scene.classList.remove('dragging');
-      // A tap on the drum or the filter lever is one click, back to the first after the last
-      if (!moved && l.stepped && ev.type === 'pointerup') set({ [l.key]: start[l.key] === LIMITS[l.key].max ? 0 : start[l.key] + 1 }, { settled: false, pace: 'step' });
       settleSoon();
     };
     el.addEventListener('pointermove', move);
@@ -193,7 +274,8 @@ export async function createLevers({ getText }) {
     const big = e.shiftKey ? 5 : 1;
     const dir = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 5, PageDown: -5 }[e.key];
     let patch;
-    if (e.key === 'Home') patch = { [l.key]: LIMITS[l.key].min };
+    if (l.name === 'angle' && /Left|Right/.test(e.key)) patch = { illumAngle: s.illumAngle - dir * big }; // the way it swings on the screen
+    else if (e.key === 'Home') patch = { [l.key]: LIMITS[l.key].min };
     else if (e.key === 'End') patch = { [l.key]: LIMITS[l.key].max };
     else if (!dir) return;
     else if (l.name === 'joystick' && /Left|Right/.test(e.key)) patch = { aimX: snap('aimX', s.aimX + dir * big * l.keys) };
@@ -218,12 +300,15 @@ export async function createLevers({ getText }) {
     if (hit) return grab(byName[hit.control], e, canvas, hit.y);
     canvas.setPointerCapture(e.pointerId);
     let [x, y] = [e.clientX, e.clientY];
+    let far = 0;
     const walk = (ev) => {
       lamp.orbit(ev.clientX - x, e.pointerType === 'touch' ? 0 : ev.clientY - y);
       [x, y] = [ev.clientX, ev.clientY];
+      far = Math.max(far, Math.hypot(x - e.clientX, y - e.clientY));
       places.forEach((b) => b.setAttribute('aria-pressed', 'false'));
     };
     const stop = () => {
+      if (far < 4) close(); // a click on the empty room
       canvas.removeEventListener('pointermove', walk);
       canvas.removeEventListener('pointerup', stop);
       canvas.removeEventListener('pointercancel', stop);
@@ -233,8 +318,13 @@ export async function createLevers({ getText }) {
     canvas.addEventListener('pointercancel', stop);
   });
   canvas.addEventListener('pointermove', (e) => {
-    if (e.pointerType === 'mouse' && !e.buttons) scene.classList.toggle('on-part', !!lamp.pick(...local(e)));
+    if (e.pointerType === 'mouse' && !e.buttons) {
+      const hit = lamp.pick(...local(e));
+      scene.classList.toggle('on-part', !!hit);
+      point(hit ? hit.control : null);
+    }
   });
+  canvas.addEventListener('pointerleave', () => point(null));
   // On a touch screen a finger on a part works the part; anywhere else it scrolls the page
   canvas.addEventListener('touchstart', (e) => {
     if (lamp.pick(...local(e.touches[0]))) e.preventDefault();
@@ -254,8 +344,7 @@ export async function createLevers({ getText }) {
     if (scene.clientWidth) place();
   };
   names.addEventListener('click', () => showNames(names.getAttribute('aria-pressed') !== 'true'));
-  // On a phone the names would cover the lamp, so they start hidden there
-  showNames(window.matchMedia('(min-width: 960px)').matches);
+  showNames(false);
 
   new ResizeObserver(() => lamp.resize()).observe(stand);
   lamp.resize();

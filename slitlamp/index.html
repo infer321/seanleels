@@ -120,6 +120,7 @@
           <div class="stand" id="stand">
             <canvas id="lamp3d" aria-hidden="true"></canvas>
             <div class="levers" id="levers" role="group" aria-label="Levers and knobs"></div>
+            <div class="dial" id="dial" role="group" hidden></div>
           </div>
           <div class="scene-tools">
             <div class="places" role="group" aria-label="Where you stand">
@@ -134,7 +135,7 @@
           <svg id="lamp" class="lamp" viewBox="-24 -4 344 220" role="img" aria-labelledby="lampTitle" aria-describedby="lampDesc"></svg>
           <figcaption>Top view. The light arm swings around the eye; the joystick moves the light and the microscope in and out together.</figcaption>
         </figure>
-        <p class="note" id="roomNote">Drag a part or its ring. Drag the empty room to walk around the lamp.</p>
+        <p class="note" id="roomNote">Click a part to open its dial, or drag the part itself. Drag the empty room to walk around the lamp.</p>
       </section>
 
       <details class="panel sliders" id="sliders">
@@ -205,7 +206,8 @@
 
   <h3>Work the lamp</h3>
   <ul class="rules">
-    <li><b>Drag.</b> Drag a part of the lamp, or the ring on it. Tap the magnification drum or the filter lever to click it on by one.</li>
+    <li><b>Drag.</b> Drag a part of the lamp, or the ring on it.</li>
+    <li><b>Click.</b> Click a part to open its dial, a large copy that moves the same way and shows the number. Click the empty room to close it.</li>
     <li><b>Look around.</b> Drag the empty room. "Whole lamp", "Eye" and "Above" move you to a set place.</li>
     <li><b>Phone.</b> A finger on a part works that part. Anywhere else, it scrolls the page.</li>
     <li><b>Prefer sliders?</b> Open "Use sliders instead" under the lamp. They do the same things.</li>
@@ -220,7 +222,7 @@
     <div><dt>Page Up, Page Down</dt><dd>Also bigger steps</dd></div>
     <div><dt>Home, End</dt><dd>Go to one end of its travel</dd></div>
     <div><dt>Up arrow on the joystick</dt><dd>Push toward the patient, to focus deeper</dd></div>
-    <div><dt>Esc</dt><dd>Close this panel or the tour</dd></div>
+    <div><dt>Esc</dt><dd>Close this panel, the tour or the dial</dd></div>
   </dl>
 
   <h3>What it does not show</h3>

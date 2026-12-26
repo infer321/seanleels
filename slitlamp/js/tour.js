@@ -4,7 +4,7 @@ import { load, save } from './store.js';
 const STEPS = [
   { at: ['.stage'], text: 'This is what you see through the oculars. It changes as you work the lamp.' },
   // The 3D lamp's width knob, or its slider when the 3D lamp is off
-  { at: ['#scene:not([hidden]) #lever-width:not([data-hidden])', '#scene:not([hidden])', '#sliders'], text: 'Drag a ring on the lamp to move that part. Try the slit width.', flat: 'These sliders work the lamp. Try the slit width.' },
+  { at: ['#scene:not([hidden]) #lever-width:not([data-hidden])', '#scene:not([hidden])', '#sliders'], text: 'Click a ring on the lamp to open that part’s dial, or drag it. Try the slit width.', flat: 'These sliders work the lamp. Try the slit width.' },
   { at: ['#now'], text: 'This strip tells you what to do next. It stays in sight on every screen.' },
   { at: ['#places'], text: 'Start with a lesson in Learn. Cases, Procedures and Free practice are here too.' },
 ];
