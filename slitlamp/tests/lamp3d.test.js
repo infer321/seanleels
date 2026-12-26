@@ -197,7 +197,8 @@ page('a knob turned past its end stops there', async (h) => {
 });
 
 page('the dial never covers the part it belongs to', async (h) => {
-  for (const place of ['seat', 'eye', 'above']) {
+  for (const [place, height] of [['seat', 900], ['eye', 900], ['above', 900], ['seat', 720]]) {
+    await h.p.setViewportSize({ width: 1280, height });
     await h.p.click(`[data-place="${place}"]`);
     await h.p.waitForTimeout(150);
     for (const id of await h.p.$$eval('.lever:not([data-hidden])', (els) => els.map((e) => e.id))) {
@@ -213,9 +214,62 @@ page('the dial never covers the part it belongs to', async (h) => {
 page('a lesson opens the dial its step needs', async (h) => {
   assert.equal(await h.p.textContent('.dial-name'), 'Magnification');
   await h.p.locator('.dial-keys button').last().click();
-  await h.p.waitForTimeout(400);
+  await h.p.waitForTimeout(500);
+  assert.equal(await h.p.textContent('.dial-name'), 'Magnification', 'not under the hand');
+  await h.p.waitForTimeout(1200);
   assert.equal(await h.p.textContent('.dial-name'), 'Light arm');
 }, { at: '#learn/optic-section' });
+
+page('pushing the joystick dial sideways does not change the focus', async (h) => {
+  await h.p.click('#lever-joystick');
+  const a = await h.get();
+  await turn(h, [70, 78], [100, 78]);
+  const b = await h.get();
+  assert.ok(b.aimX > a.aimX);
+  assert.equal(b.focus, a.focus);
+});
+
+page('a click on a number goes to it, and holding a button keeps going', async (h) => {
+  await h.p.click('#lever-mag');
+  await turn(h, [70, 110]);
+  assert.equal((await h.get()).magIndex, 1);
+  await h.p.click('#lever-height');
+  await turn(h, [126, 95]);
+  assert.ok((await h.get()).slitHeight >= 6.5);
+  await h.p.click('#lever-angle');
+  await h.p.locator('.dial-keys button').first().hover();
+  await h.p.mouse.down();
+  await h.p.waitForTimeout(1100);
+  await h.p.mouse.up();
+  const held = (await h.get()).illumAngle;
+  assert.ok(held > 33, `${held}`);
+  await h.p.waitForTimeout(200);
+  assert.equal((await h.get()).illumAngle, held, 'stops when let go');
+});
+
+page('Esc in the middle of a dial drag, and another page, both close it cleanly', async (h) => {
+  await h.p.click('#lever-width');
+  const b = await h.p.locator('.dial-face').boundingBox();
+  await h.p.mouse.move(b.x + 70, b.y + 70);
+  await h.p.mouse.down();
+  await h.p.mouse.move(b.x + 70, b.y + 50);
+  await h.p.keyboard.press('Escape');
+  await h.p.mouse.move(b.x + 70, b.y + 20);
+  await h.p.mouse.up();
+  assert.equal(await h.p.isVisible('#dial'), false);
+  await h.p.click('#lever-width');
+  await h.p.evaluate(() => { location.hash = '#cases'; });
+  await h.p.waitForTimeout(300);
+  assert.equal(await h.p.isVisible('#dial'), false);
+});
+
+page('the light arm swings the way the arrow points', async (h) => {
+  await h.p.locator('#lever-angle').focus();
+  await h.p.keyboard.press('ArrowRight');
+  assert.equal((await h.get()).illumAngle, 29);
+  await h.p.keyboard.press('ArrowLeft');
+  assert.equal((await h.get()).illumAngle, 30);
+});
 
 page('the parts themselves can be dragged, not only their rings', async (h) => {
   await h.p.click('#namesBtn'); // with names on, a ring sits on its part

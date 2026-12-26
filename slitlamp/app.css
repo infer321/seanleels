@@ -213,7 +213,7 @@ button { font: inherit; cursor: pointer; }
   pointer-events: none;
 }
 .lever.to-left .tag-name { left: auto; right: calc(100% - var(--space-2)); }
-.names .tag-name, .lever.is-needed .tag-name, .lever:hover .tag-name, .lever:focus-visible .tag-name, .lever.is-held .tag-name { display: block; }
+.names .tag-name, .lever.is-needed .tag-name, .lever.is-pointed .tag-name, .lever:hover .tag-name, .lever:focus-visible .tag-name, .lever.is-held .tag-name { display: block; }
 .lever:hover, .lever:focus-visible, .lever.is-held { z-index: 1; }
 /* The dial already names the open part */
 .lever.is-open .tag-name { display: none; }
@@ -231,11 +231,12 @@ button { font: inherit; cursor: pointer; }
 .dial.at-left { right: auto; left: var(--space-2); }
 .dial.at-bottom { top: auto; bottom: var(--space-2); }
 .dial-head { display: flex; justify-content: space-between; align-items: flex-start; }
+.dial-head { height: 68px; } /* room for the longest number, so the face below never shifts */
 .dial-head p { min-width: 0; line-height: 1.4; }
 .dial-name, .dial-value { display: block; }
 .dial-name { font-size: var(--fs-meta); }
 .dial-value { font-weight: 500; font-variant-numeric: tabular-nums; }
-.dial-face { display: block; width: 140px; height: 140px; margin-inline: auto; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.dial-face { display: block; overflow: visible; width: 140px; height: 140px; margin-inline: auto; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
 .dial-face.is-held { cursor: grabbing; }
 .dial-face text { fill: var(--scene-text); font-size: 12px; text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; }
 .d-body, .d-pad { fill: var(--scene); stroke: var(--scene-text); stroke-width: 1.5; }

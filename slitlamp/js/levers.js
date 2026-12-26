@@ -116,7 +116,10 @@ export async function createLevers({ getText }) {
   const outline = () => {
     const name = dial.lever()?.name;
     lamp.outline([pointed, name]);
-    markers.forEach(({ l, el }) => el.classList.toggle('is-open', l.name === name));
+    markers.forEach(({ l, el }) => {
+      el.classList.toggle('is-open', l.name === name);
+      el.classList.toggle('is-pointed', l.name === pointed);
+    });
   };
   function point(name) {
     if (name === pointed) return;
@@ -127,7 +130,9 @@ export async function createLevers({ getText }) {
     if (dial.lever() === l) return;
     dial.open(l);
     const [w, h, dw, dh] = [stand.clientWidth, stand.clientHeight, box.offsetWidth, box.offsetHeight];
-    const spots = markers.map((m) => ({ own: m.l === l, ...lamp.spotAt(m.l.name) }));
+    // Where the rings are, not only the parts: some rings had to move aside
+    place();
+    const spots = markers.flatMap((m) => [{ own: m.l === l, ...m.ring }, { own: m.l === l, ...lamp.spotAt(m.l.name) }]);
     const covered = ([right, bottom]) => {
       const [x, y] = [right ? w - dw : 0, bottom ? h - dh : 0];
       return spots.reduce((n, s) => n + (s.x > x - 22 && s.x < x + dw + 22 && s.y > y - 22 && s.y < y + dh + 22 ? (s.own ? 100 : 1) : 0), 0);
@@ -142,19 +147,35 @@ export async function createLevers({ getText }) {
     outline();
   }
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && dial.lever() && !document.querySelector('dialog[open]')) close();
+    if (e.key !== 'Escape' || !dial.lever() || document.querySelector('dialog[open]')) return;
+    const { el } = markers.find((m) => m.l === dial.lever());
+    const back = box.contains(document.activeElement);
+    close();
+    if (back) el.focus({ preventScroll: true });
   });
+  window.addEventListener('hashchange', () => { if (!getFlags().control) close(); });
 
   // A lesson opens the dial its step needs. Not on a phone, where the dial would cover half the lamp
+  // The hand may not be done with the last one, so the dial never changes under it
   let asked = null;
+  let swap = 0;
+  let worked = -Infinity; // when a part or the dial was last worked
+  const PAUSE = 1200;
+  box.addEventListener('pointerup', () => { worked = performance.now(); });
+  const follow = () => {
+    const wait = scene.querySelector('.is-held') ? PAUSE : dial.lever() ? worked + PAUSE - performance.now() : 0;
+    if (wait > 0) swap = setTimeout(follow, wait);
+    else if (asked) open(byName[asked]);
+  };
   const need = () => {
     const { control } = getFlags();
     markers.forEach(({ l, el }) => el.classList.toggle('is-needed', control === l.name));
     scene.classList.toggle('guided', !!control);
     if (control === asked) return;
     asked = control;
+    clearTimeout(swap);
     if (!control) close();
-    else if (window.matchMedia('(min-width: 960px)').matches) open(byName[control]);
+    else if (window.matchMedia('(min-width: 960px)').matches) follow();
   };
   subscribeFlags(need);
   lamp.setFlags(getFlags(), true);
@@ -190,6 +211,7 @@ export async function createLevers({ getText }) {
     }
     for (const { m, x, y, x0, y0, seen } of at) {
       const out = !seen || !inside({ x, y });
+      m.ring = { x, y };
       m.el.toggleAttribute('data-hidden', out);
       m.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
       const off = Math.hypot(x0 - x, y0 - y);
@@ -238,6 +260,7 @@ export async function createLevers({ getText }) {
       el.removeEventListener('pointerup', end);
       el.removeEventListener('pointercancel', end);
       marker.classList.remove('is-held');
+      worked = performance.now();
       scene.classList.remove('dragging');
       settleSoon();
     };
@@ -251,7 +274,8 @@ export async function createLevers({ getText }) {
     const big = e.shiftKey ? 5 : 1;
     const dir = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 5, PageDown: -5 }[e.key];
     let patch;
-    if (e.key === 'Home') patch = { [l.key]: LIMITS[l.key].min };
+    if (l.name === 'angle' && /Left|Right/.test(e.key)) patch = { illumAngle: s.illumAngle - dir * big }; // the way it swings on the screen
+    else if (e.key === 'Home') patch = { [l.key]: LIMITS[l.key].min };
     else if (e.key === 'End') patch = { [l.key]: LIMITS[l.key].max };
     else if (!dir) return;
     else if (l.name === 'joystick' && /Left|Right/.test(e.key)) patch = { aimX: snap('aimX', s.aimX + dir * big * l.keys) };

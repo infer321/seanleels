@@ -7,7 +7,7 @@ const RAD = Math.PI / 180;
 const SIZE = 140; // the drawing's own units
 const MID = SIZE / 2;
 const frac = (key, v) => (v - LIMITS[key].min) / (LIMITS[key].max - LIMITS[key].min);
-const snap = (key, v) => Math.round(v / LIMITS[key].step) * LIMITS[key].step;
+const snap = (key, v) => Number((Math.round(v / LIMITS[key].step) * LIMITS[key].step).toFixed(2));
 const line = (x1, y1, x2, y2, cls = 'd-line') => `<line class="${cls}" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/>`;
 const words = (x, y, text) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}">${text}</text>`;
 
@@ -21,6 +21,7 @@ function knob(key, marks, label = (v) => v) {
   return {
     svg: `${scale}<g data-move><circle class="d-body" cx="${MID}" cy="${MID}" r="42"/>${grip}${line(MID, 60, MID, 34, 'd-mark')}</g>`,
     pose: (g, s) => g.setAttribute('transform', `rotate(${turn(s[key]).toFixed(1)} ${MID} ${MID})`),
+    tap: (s, p) => ({ [key]: snap(key, Math.min(LIMITS[key].max, Math.max(LIMITS[key].min, (angle(p) / 270 + 0.5) * (LIMITS[key].max - LIMITS[key].min) + LIMITS[key].min))) }),
     // Adds up small turns, so it can go past the bottom without a jump
     drag: (s) => {
       let v = s[key];
@@ -40,6 +41,7 @@ function wheel(key, marks, label, place, value) {
     svg: `<clipPath id="dialRim"><rect x="43" y="6" width="54" height="128"/></clipPath><rect class="d-body" x="42" y="5" width="56" height="130" rx="2"/>
       <g clip-path="url(#dialRim)"><g data-move>${rim}${marks.map((v) => words(MID, place(v), label(v))).join('')}</g></g>${line(28, MID, 42, MID, 'd-mark')}${line(98, MID, 112, MID, 'd-mark')}`,
     pose: (g, s) => g.setAttribute('transform', `translate(0 ${(MID - place(s[key])).toFixed(1)})`),
+    tap: (s, p) => ({ [key]: value(place(s[key]) + p.y - MID) }),
     drag: (s, from) => (p) => ({ [key]: value(place(s[key]) + from.y - p.y) }),
   };
 }
@@ -57,20 +59,21 @@ function arm() {
       ${words(10, 48, '60°')}${words(130, 48, '60°')}${words(X, 126, '0°')}<circle class="d-body" cx="${X}" cy="${Y}" r="9"/>${words(X, 9, 'Patient')}
       <g data-move>${line(X, Y + 9, X, Y + R - 12, 'd-mark')}<rect class="d-body" x="${X - 12}" y="${Y + R - 26}" width="24" height="26" rx="2"/></g>`,
     pose: (g, s) => g.setAttribute('transform', `rotate(${s.illumAngle.toFixed(1)} ${X} ${Y})`),
+    tap: (s, p) => ({ illumAngle: Math.round(angle(p)) }),
     drag: (s, from) => (p) => ({ illumAngle: Math.round(s.illumAngle + ((angle(p) - angle(from) + 540) % 360) - 180) }),
   };
 }
 
 /** The filter lever and its four stops. Goes to the stop under the hand. */
 function lever() {
-  const [X, Y, R] = [MID, 122, 88];
-  const turn = (i) => (i - 1.5) * 28;
+  const [X, Y, R] = [MID, 128, 84];
+  const turn = (i) => (i - 1.5) * 24;
   const at = (i, r) => [X + Math.sin(turn(i) * RAD) * r, Y - Math.cos(turn(i) * RAD) * r];
-  const nearest = ({ x, y }) => Math.min(3, Math.max(0, Math.round(Math.atan2(x - X, Y - y) / RAD / 28 + 1.5)));
+  const nearest = ({ x, y }) => Math.min(3, Math.max(0, Math.round(Math.atan2(x - X, Y - y) / RAD / 24 + 1.5)));
   return {
-    svg: `${FILTERS.map((_, i) => line(...at(i, R + 4), ...at(i, R + 14))).join('')}<g data-move>${line(X, Y, X, Y - R + 12, 'd-mark')}<circle class="d-body" cx="${X}" cy="${Y - R + 12}" r="13"/></g><circle class="d-body" cx="${X}" cy="${Y}" r="8"/>`,
+    svg: `${FILTERS.map((f, i) => line(...at(i, R + 4), ...at(i, R + 10)) + words(...at(i, R + 20), f.name.match(/green|blue|^\w+/i)[0].replace('Red', 'Green').replace('Cobalt', 'Blue'))).join('')}<g data-move>${line(X, Y, X, Y - R + 12, 'd-mark')}<circle class="d-body" cx="${X}" cy="${Y - R + 12}" r="13"/></g><circle class="d-body" cx="${X}" cy="${Y}" r="8"/>`,
     pose: (g, s) => g.setAttribute('transform', `rotate(${turn(s.filter)} ${X} ${Y})`),
-    tap: (p) => ({ filter: nearest(p) }),
+    tap: (s, p) => ({ filter: nearest(p) }),
     drag: () => (p) => ({ filter: nearest(p) }),
   };
 }
@@ -95,7 +98,7 @@ const DIALS = {
   brightness: { ...knob('brightness', [0.1, 0.4, 0.7, 1], (v) => Math.round(v * 100)), keys: LESS_MORE },
   width: { ...wheel('slitWidth', [0.05, 0.1, 0.2, 0.5, 1, 2, 4, 8], (v) => v, widthPlace, (y) => W.min * Math.pow(W.max / W.min, Math.min(1, Math.max(0, y / 240)))), keys: LESS_MORE },
   mag: { ...wheel('magIndex', MAG_STEPS.map((_, i) => i), (i) => `${MAG_STEPS[i]}×`, (i) => i * 40, (y) => Math.min(MAG_STEPS.length - 1, Math.max(0, Math.round(y / 40)))), keys: LESS_MORE },
-  angle: { ...arm(), keys: [['ArrowUp', '←', 'Swing left'], ['ArrowDown', '→', 'Swing right']] },
+  angle: { ...arm(), keys: [['ArrowLeft', '←', 'Swing left'], ['ArrowRight', '→', 'Swing right']] },
   filter: { ...lever(), keys: [['ArrowDown', '←', 'Previous filter'], ['ArrowUp', '→', 'Next filter']] },
   joystick: { ...pad(), keys: [['ArrowLeft', '←', 'Slide left'], ['ArrowUp', '↑', 'Push in, toward the patient'], ['ArrowDown', '↓', 'Pull back'], ['ArrowRight', '→', 'Slide right']] },
 };
@@ -120,8 +123,8 @@ export function createDial(box, { step, text, onClose }) {
   subscribe(show);
   $('dial-btn').addEventListener('click', onClose);
 
-  const point = (e) => {
-    const b = face.getBoundingClientRect();
+  // `b` is where the drawing was when the hand took hold, so nothing that shifts it can move the control
+  const point = (e, b) => {
     return { x: ((e.clientX - b.left) / b.width) * SIZE, y: ((e.clientY - b.top) / b.height) * SIZE };
   };
   let held = null;
@@ -132,27 +135,50 @@ export function createDial(box, { step, text, onClose }) {
     if (e.button || held) return;
     e.preventDefault();
     face.setPointerCapture(e.pointerId);
-    const from = point(e);
-    held = { id: e.pointerId, last: from, move: DIALS[l.name].drag({ ...get() }, from) };
+    const b = face.getBoundingClientRect();
+    const from = point(e, b);
+    const start = { ...get() };
+    held = { id: e.pointerId, b, from, start, last: from, moved: false, move: DIALS[l.name].drag(start, from) };
     face.classList.add('is-held');
-    if (DIALS[l.name].tap) put(DIALS[l.name].tap(from));
   });
   face.addEventListener('pointermove', (e) => {
     if (e.pointerId !== held?.id) return;
-    const p = point(e);
+    const p = point(e, held.b);
+    if (!held.moved && Math.hypot(p.x - held.from.x, p.y - held.from.y) < 3) return;
+    held.moved = true;
     put(held.move(p, held.last));
     held.last = p;
   });
+  // A click on a number goes to it
+  face.addEventListener('pointerup', (e) => {
+    if (e.pointerId !== held?.id || held.moved) return;
+    const { tap } = DIALS[l.name];
+    if (tap) set(tap(held.start, held.from), { settled: false, pace: l.stepped ? 'step' : 'glide' });
+  });
   // Also runs when the button is let go outside the window, or the browser takes the pointer away
   face.addEventListener('lostpointercapture', () => {
+    if (!held) return;
     held = null;
     face.classList.remove('is-held');
     settleSoon();
   });
 
+  // Hold a button to keep going
+  let again = 0;
+  const letGo = () => clearInterval(again);
+  for (const type of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(type, letGo);
+  const drop = () => {
+    letGo();
+    if (!held) return;
+    held = null;
+    face.classList.remove('is-held');
+    settleSoon();
+  };
+
   return {
     open(lever) {
       if (l === lever) return;
+      drop();
       l = lever;
       box.hidden = false;
       box.setAttribute('aria-label', `${l.label} dial`);
@@ -163,11 +189,19 @@ export function createDial(box, { step, text, onClose }) {
         const b = document.createElement('button');
         Object.assign(b, { type: 'button', className: 'dial-btn', textContent: sign, ariaLabel: `${l.label}: ${label.toLowerCase()}` });
         b.addEventListener('click', () => step(l, key));
+        b.addEventListener('pointerdown', (e) => {
+          if (e.button) return;
+          const t0 = performance.now();
+          letGo();
+          if (!l.stepped) again = setInterval(() => { if (performance.now() - t0 > 400) step(l, key); }, 60);
+        });
+        b.addEventListener('pointerleave', letGo);
         return b;
       }));
       show(get());
     },
     close() {
+      drop();
       l = null;
       box.hidden = true;
     },
