@@ -101,10 +101,9 @@ h2 { font-family: var(--serif); font-weight: 500; font-size: var(--fs-h3); line-
 }
 /* Wide: the panel, the lamp and the view side by side, the sliders last */
 @media (min-width: 1280px) {
-  .scene { max-height: 520px; } /* the room is narrower here, and a taller one would crop the ends of the lamp */
   .js .sim { grid-template: "now now now" auto "screen room stage" auto "screen sliders stage" 1fr / minmax(0, 7fr) minmax(0, 9fr) minmax(0, 6fr); }
   /* One lesson, case or procedure: the panel is as tall as the lamp and scrolls by itself */
-  [data-layout="do"] .sim { grid-template-columns: minmax(0, 7fr) minmax(0, 8fr) minmax(0, 7fr); }
+  [data-layout="do"] .sim { grid-template-columns: minmax(320px, 6fr) minmax(0, 9fr) minmax(0, 7fr); }
   [data-layout="do"] .screen { position: sticky; top: calc(var(--now-h, 0px) + var(--space-5)); max-height: max(400px, calc(100vh - 264px)); overflow-y: auto; scrollbar-gutter: stable; scrollbar-width: thin; }
 }
 
@@ -216,6 +215,45 @@ button { font: inherit; cursor: pointer; }
 .lever.to-left .tag-name { left: auto; right: calc(100% - var(--space-2)); }
 .names .tag-name, .lever.is-needed .tag-name, .lever:hover .tag-name, .lever:focus-visible .tag-name, .lever.is-held .tag-name { display: block; }
 .lever:hover, .lever:focus-visible, .lever.is-held { z-index: 1; }
+/* The dial already names the open part */
+.lever.is-open .tag-name { display: none; }
+
+/* With a mouse the rings stay faint until it is near. In a lesson only the one the step needs is bright */
+@media (hover: hover) and (pointer: fine) {
+  .lever .ring { opacity: 0.55; }
+  .guided .lever .ring { opacity: 0.35; }
+  .lever.is-needed .ring, .lever.is-open .ring, .lever:hover .ring, .lever:focus-visible .ring, .lever.is-held .ring, .names .ring { opacity: 1; }
+}
+
+/* The dial: a large copy of the part you clicked */
+.dial { position: absolute; top: var(--space-2); right: var(--space-2); z-index: 2; display: flex; flex-direction: column; gap: var(--space-1); width: 194px; padding: var(--space-2); background: var(--scene); border: 1px solid var(--scene-line); border-radius: var(--radius); color: var(--scene-text); }
+.dial[hidden] { display: none; }
+.dial.at-left { right: auto; left: var(--space-2); }
+.dial.at-bottom { top: auto; bottom: var(--space-2); }
+.dial-head { display: flex; justify-content: space-between; align-items: flex-start; }
+.dial-head p { min-width: 0; line-height: 1.4; }
+.dial-name, .dial-value { display: block; }
+.dial-name { font-size: var(--fs-meta); }
+.dial-value { font-weight: 500; font-variant-numeric: tabular-nums; }
+.dial-face { display: block; width: 140px; height: 140px; margin-inline: auto; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.dial-face.is-held { cursor: grabbing; }
+.dial-face text { fill: var(--scene-text); font-size: 12px; text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; }
+.d-body, .d-pad { fill: var(--scene); stroke: var(--scene-text); stroke-width: 1.5; }
+.d-pad { stroke: var(--scene-line); }
+.d-line { fill: none; stroke: var(--scene-text); stroke-width: 1.5; }
+.d-grip { stroke: var(--scene-line); stroke-width: 1; }
+.d-mark { stroke: var(--scene-accent); stroke-width: 3; }
+.d-dot { fill: var(--scene-accent); }
+.dial-keys { display: flex; }
+.dial-btn { flex: none; width: var(--tap); height: var(--tap); padding: 0; background: none; border: 0; color: var(--scene-text); font-size: var(--fs-h3); line-height: 1; }
+.dial-keys .dial-btn { flex: 1; border: 1px solid var(--scene-line); border-radius: var(--radius); }
+.dial-keys .dial-btn + .dial-btn { border-left: 0; }
+.dial-btn:hover { color: var(--scene-accent); }
+.dial-btn:focus-visible { outline-color: var(--scene-accent); outline-offset: 0; }
+@media (max-width: 959.98px) {
+  .dial { display: grid; grid-template: "face head" 1fr "face keys" auto / auto 176px; gap: 0 var(--space-2); width: auto; }
+  .dial-face { grid-area: face; width: 112px; height: 112px; }
+}
 .scene-tools { display: flex; flex-wrap: wrap; justify-content: space-between; padding: 0 var(--space-2); border-top: 1px solid var(--scene-line); }
 .places { display: flex; flex-wrap: wrap; }
 .scenebtn { min-height: var(--tap); padding: 0 var(--space-2); background: none; border: 0; color: var(--scene-text); font-size: var(--fs-meta); }

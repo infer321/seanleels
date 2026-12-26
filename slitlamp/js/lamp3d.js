@@ -626,6 +626,7 @@ export function createLamp3D(canvas, { reduced, onRender }) {
     h = r.height;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(w, h, false);
+    size.value.set(w, h);
     aimCamera();
     render();
   }
@@ -687,6 +688,27 @@ export function createLamp3D(canvas, { reduced, onRender }) {
     render();
   }
 
+  // A thin gold line around a part: its own shape again, pushed out by 2 px and seen from behind
+  const line = new T.MeshBasicMaterial({ color: 0xe8c98e, side: 1, toneMapped: false }); // 1: back faces only
+  const size = { value: new T.Vector2(1, 1) };
+  line.onBeforeCompile = (shader) => {
+    shader.uniforms.size = size;
+    shader.vertexShader = `uniform vec2 size;\n${shader.vertexShader}`.replace('#include <project_vertex>', `#include <project_vertex>
+      vec2 away = (projectionMatrix * vec4(normalize(normalMatrix * normal), 0.0)).xy;
+      gl_Position.xy += away / max(length(away), 0.0001) * 4.0 / size * gl_Position.w;`);
+  };
+  const outlines = {};
+  const wrap = (o, control) => {
+    const own = o.userData.control || control;
+    for (const child of [...o.children]) wrap(child, own);
+    if (!own || !o.isMesh) return;
+    const edge = new T.Mesh(o.geometry, line);
+    edge.visible = false;
+    o.add(edge);
+    (outlines[own] ||= []).push(edge);
+  };
+  wrap(scene, null);
+
   const ray = new T.Raycaster();
   const aimRay = (px, py) => {
     camera.updateMatrixWorld();
@@ -715,11 +737,21 @@ export function createLamp3D(canvas, { reduced, onRender }) {
     goTo,
     orbit,
     place: () => place,
+    /** Draws the gold line around these parts, and no others. */
+    outline(names) {
+      let changed = false;
+      for (const [name, edges] of Object.entries(outlines)) for (const edge of edges) {
+        const on = names.includes(name);
+        changed ||= edge.visible !== on;
+        edge.visible = on;
+      }
+      if (changed) render();
+    },
     /** Which control is under this point, if any. */
     pick(px, py) {
       aimRay(px, py);
       for (const h3 of ray.intersectObjects(scene.children, true)) {
-        if (h3.object === air || h3.object === patch) continue;
+        if (h3.object === air || h3.object === patch || h3.object.material === line) continue;
         for (let o = h3.object; o; o = o.parent) if (o.userData.control) return { control: o.userData.control, y: h3.point.y };
         return null;
       }
