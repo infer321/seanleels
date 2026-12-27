@@ -1,7 +1,7 @@
 // The cases screen: a list named by complaint, and one case at a time. The rules for what counts are in case-core.js.
 import { whyMissed } from './coach.js';
 import { EYE, setEye, sag } from './optics.js';
-import { PARTS, PART_NAMES, STATUS, NEEDED, createCase, lookAt, statusOf, finish, nextCase, noteText } from './case-core.js';
+import { PARTS, PART_NAMES, STATUS, NEEDED, createCase, lookAt, statusOf, finish, isDue, nextCase, noteText } from './case-core.js';
 
 const DATA_URL = new URL('../cases/cases.json', import.meta.url);
 const CSS_URL = new URL('../css/cases.css', import.meta.url).href;
@@ -54,8 +54,12 @@ function openList(root, api, data, unknown) {
   const records = api.load('cases', {}) || {};
   const next = nextCase(data.cases, records);
   const solved = data.cases.filter((c) => statusOf(records[c.id]) === 'solved').length;
+  const due = data.cases.filter((c) => isDue(records[c.id]));
   root.replaceChildren(
     unknown ? el('p', { role: 'alert', text: 'There is no case with that address. Pick one here.' }) : '',
+    due.length ? el('h3', { text: 'Look again' }) : '',
+    due.length ? el('p', { class: 'note', text: 'You missed something here a few days ago.' }) : '',
+    due.length ? el('ul', { class: 'list' }, due.map((c) => el('li', { class: 'item case-item' }, el('a', { href: `#cases/${c.id}`, text: c.title })))) : '',
     el('p', { class: 'case-count', text: `${solved} of ${data.cases.length} solved. Made-up patients.` }),
     next
       ? ''
@@ -248,7 +252,8 @@ function openCase(root, api, data, item, { applyFindings, isVisible, howToSee, F
         if (!s.plan) return complain('Pick a next step first.');
         if (s.reason === '') return complain('Pick a reason first.');
         run.put({ stage: 'feedback' });
-        save(finish(records()[item.id], run.result().status, run.get(), new Date().toISOString()));
+        const result = run.result();
+        save(finish(records()[item.id], result.status, run.get(), new Date().toISOString(), result.missed.length));
         go('feedback');
       }, 'primary')),
     ],

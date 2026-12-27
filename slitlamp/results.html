@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Your results · Slit Lamp Simulator</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/images/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=Newsreader:opsz,wght@6..72,400;6..72,500&amp;display=swap">
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="css/page.css">
+</head>
+<body>
+<main class="page">
+  <p class="page-top no-print"><a href="./">← Back to the simulator</a></p>
+  <h1>Practice results</h1>
+  <p>For showing a preceptor. This is kept on your own device and anyone using it could change it, so it is a record of practice, not a certificate.</p>
+  <noscript><p>Your results are read from this device, so this page needs JavaScript.</p></noscript>
+  <p class="signline">Name: <span></span></p>
+  <p id="resultsMade" class="small"></p>
+  <div id="results"></div>
+  <p class="signline">Seen by: <span></span></p>
+  <p class="no-print"><button type="button" id="print" class="secondary" hidden>Print</button></p>
+  <p class="small">For learning. Not medical advice, and not yet checked by a clinician. <a href="https://seanleels.com/">Sean Lee</a></p>
+</main>
+<script type="module" src="js/results.js"></script>
+</body>
+</html>

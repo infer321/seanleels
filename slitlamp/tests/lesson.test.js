@@ -208,3 +208,11 @@ test('the two van Herick eyes have the gaps the answers say', { skip: !real && '
   assert.ok(ratio('narrow') < 0.25, 'grade 1');
   real.applyFindings([]);
 });
+
+test('every lesson starts with a made-up patient and why, and every exam goal keeps the settings to itself', async () => {
+  for (const id of ORDER) {
+    const l = JSON.parse(await readFile(new URL(`../lessons/${id}.json`, import.meta.url)));
+    assert.ok(l.patient && l.why, id);
+    for (const s of l.steps.filter((x) => !isQuestion(x))) assert.ok(s.goal && !/\d|×|°|\bmm\b/.test(s.goal), `${id} ${s.id}: ${s.goal}`);
+  }
+});

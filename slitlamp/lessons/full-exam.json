@@ -4,6 +4,8 @@
   "purpose": "Put it together in the same order every time.",
   "minutes": 5,
   "updated": "Dec 2026",
+  "patient": "A new patient comes in for a routine eye check.",
+  "why": "The same order every time means you don't skip a part when you are busy.",
   "intro": "Use the same order for every eye, so you miss nothing: lids, conjunctiva, cornea, anterior chamber, iris, lens. Start with the right eye. This eye is healthy.",
   "introSrc": [
     0,
@@ -35,7 +37,8 @@
       "src": [
         0,
         2
-      ]
+      ],
+      "goal": "Start where the exam starts."
     },
     {
       "id": "white",
@@ -61,7 +64,8 @@
       "src": [
         0,
         2
-      ]
+      ],
+      "goal": "Next part, on the left side."
     },
     {
       "id": "cornea",
@@ -98,7 +102,8 @@
       "src": [
         0,
         2
-      ]
+      ],
+      "goal": "Next part."
     },
     {
       "id": "chamber",
@@ -132,7 +137,8 @@
         1,
         3,
         4
-      ]
+      ],
+      "goal": "Next part."
     },
     {
       "id": "iris",
@@ -159,7 +165,8 @@
       "src": [
         0,
         2
-      ]
+      ],
+      "goal": "Next part, left of the pupil."
     },
     {
       "id": "lens",
@@ -184,7 +191,8 @@
       "src": [
         0,
         2
-      ]
+      ],
+      "goal": "Last part."
     },
     {
       "id": "order",

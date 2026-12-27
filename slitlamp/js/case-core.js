@@ -108,10 +108,13 @@ export function statusOf(record) {
   return record.status || (record.draft ? 'started' : 'new');
 }
 
-/** The record to store when a case is finished. */
-export function finish(record, status, draft, at) {
-  return { status, best: record?.best === 'solved' ? 'solved' : status, draft, at };
+/** The record to store when a case is finished. `missed` is how many signs were not seen. */
+export function finish(record, status, draft, at, missed = 0) {
+  return { status, best: record?.best === 'solved' ? 'solved' : status, draft, at, again: status !== 'solved' || missed > 0 };
 }
+
+export const DUE_DAYS = 2; // how long before a case with something missed is offered again (a teaching default)
+export const isDue = (record, now = Date.now()) => !!record?.again && now - Date.parse(record.at) >= DUE_DAYS * 864e5;
 
 /** The next case nobody has started, then the next one not solved. Returns null when all are solved. */
 export function nextCase(cases, records, after = null) {

@@ -683,3 +683,59 @@ page('at 200% zoom the eye scrolls away, so there is room to work', async (h) =>
   assert.ok(bottom < 200, `the pinned part ends at ${bottom} of 450`);
 }, { viewport: { width: 720, height: 450 } });
 
+
+page('a finished lesson can be taken again as an exam: no hints, no coach, no Show me', async (h) => {
+  await h.p.evaluate(() => localStorage.setItem('slitlamp:lessons', '{"optic-section":{"done":true}}'));
+  await h.p.reload();
+  await h.p.waitForSelector('.step');
+  await h.p.click('#takeExam');
+  await h.p.waitForTimeout(300);
+  assert.equal(await h.p.textContent('#nowText'), 'Pick a power that shows the layers.');
+  assert.equal(await h.p.textContent('#nowHint'), '');
+  assert.equal(await h.p.isVisible('#coach'), false);
+  assert.equal(await h.p.isVisible('#coachField'), false);
+  assert.equal(await h.p.locator('#showMe').count(), 0);
+  assert.equal(await h.p.isVisible('#keyBtn'), false);
+  assert.doesNotMatch(await h.p.textContent('#steps'), /45°|0\.2 mm/);
+  await h.set({ magIndex: 2, illumAngle: 45, slitWidth: 0.1, slitHeight: 8, focus: 0 });
+  await h.p.waitForTimeout(500);
+  await h.p.selectOption('#quiz-A', 'front');
+  await h.p.selectOption('#quiz-B', 'front');
+  await h.p.selectOption('#quiz-C', 'front');
+  await h.p.click('.quiz button');
+  assert.equal(await h.p.textContent('#feedback'), 'Not yet.');
+  await h.answer();
+  await h.p.waitForTimeout(300);
+  await h.set({ illumAngle: 0 });
+  await h.p.waitForTimeout(500);
+  await h.set({ illumAngle: 45 });
+  await h.p.waitForTimeout(500);
+  await h.set({ focus: LENS_FOCUS });
+  await h.p.waitForTimeout(500);
+  const rec = await h.p.evaluate(() => JSON.parse(localStorage.getItem('slitlamp:lessons'))['optic-section']);
+  assert.equal(rec.exam.wrong, 1);
+  assert.ok(rec.done);
+  assert.match(await h.p.textContent('#nowText'), /Exam finished/);
+});
+
+page('a missed case is offered again after a few days, and the top of the page says so', async (h) => {
+  await h.p.evaluate(() => localStorage.setItem('slitlamp:cases', JSON.stringify({ 'case-2': { status: 'missed', best: 'missed', again: true, at: '2026-01-01T00:00:00Z' } })));
+  await h.p.reload();
+  await h.p.waitForSelector('.step');
+  assert.match(await h.p.textContent('#places a[href="#cases"]'), /1 to review/);
+  await h.p.click('#places a[href="#cases"]');
+  await h.p.waitForSelector('.list');
+  assert.match(await h.p.textContent('#screen'), /Look again/);
+  assert.match(await h.p.textContent('#screen a[href="#cases/case-2"]'), /./);
+});
+
+page('the checklist and results pages open, and results read what was done here', async (h) => {
+  await h.p.evaluate(() => localStorage.setItem('slitlamp:lessons', '{"optic-section":{"done":true,"at":"2026-12-01"}}'));
+  const root = h.p.url().replace(/[?#].*/, '');
+  await h.p.goto(`${root}results.html`);
+  await h.p.waitForSelector('#results li');
+  assert.match(await h.p.textContent('#results'), /Optic section of the corneaDone/);
+  assert.match(await h.p.textContent('main'), /not a certificate/);
+  await h.p.goto(`${root}checklist.html`);
+  assert.ok((await h.p.locator('.check li').count()) >= 12);
+});

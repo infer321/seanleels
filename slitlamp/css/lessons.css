@@ -7,3 +7,4 @@
 .lesson-question { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); }
 .lesson-question .choices { align-self: stretch; }
 .lesson-labels { font-family: var(--sans); }
+.lesson-exam { align-self: flex-start; }

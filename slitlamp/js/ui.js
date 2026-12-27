@@ -9,6 +9,7 @@ import { load, save, clearAll } from './store.js';
 import { HOME, PLACES, address, pageTitle, startRouter } from './router.js';
 import { createTour } from './tour.js';
 import { ORDER, nextUndone } from './lesson-core.js';
+import { isDue } from './case-core.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -395,6 +396,9 @@ const allOpen = () => load('open') === true || Object.values(load('lessons', {})
 function showPlaces() {
   const all = allOpen();
   document.documentElement.dataset.open = all ? 'all' : 'first';
+  // A case with something missed comes back a few days later
+  const due = Object.values(load('cases', {}) || {}).filter((r) => isDue(r)).length;
+  document.querySelector('#places a[href="#cases"]').textContent = due ? `Cases, ${due} to review` : 'Cases';
   if (!!getFlags().plain === all) setFlags({ plain: !all });
 }
 
