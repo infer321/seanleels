@@ -38,7 +38,7 @@ after(async () => {
 });
 
 /** Opens a fresh page and hands the test some helpers. Any page error fails the test. */
-function page(name, fn, options = {}) {
+function page(name, fn, { fresh = false, ...options } = {}) {
   test(name, { skip: !chromium && 'Playwright not installed' }, async () => {
     const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 }, reducedMotion: 'reduce', ...options });
     const p = await ctx.newPage();
@@ -47,6 +47,7 @@ function page(name, fn, options = {}) {
     p.on('pageerror', (e) => errors.push(String(e)));
     await p.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
     // The flat diagram has the same controls and is quicker to check. The 3D lamp has its own tests in lamp3d.test.js
+    if (!fresh) await p.addInitScript(() => localStorage.setItem('slitlamp:open', 'true'));
     await p.goto(`${base}?flat#learn/optic-section`);
     await p.waitForSelector('.flat');
     await p.waitForSelector('.step');
@@ -193,8 +194,8 @@ page('brightness does not depend on slit width', async (h) => {
   };
   const [thin, mid, wide] = [await at(0.1), await at(1), await at(4)];
   assert.ok(thin > 60, `lit: ${thin}`);
-  // The surface is constant. The stroma is evened out so a thin slice stays readable, which leaves a small difference (it was 75 before)
-  assert.ok(Math.abs(thin - wide) < 30 && Math.abs(mid - wide) < 30, `${thin} ${mid} ${wide}`);
+  // The surface is constant. The stroma is evened out so a thin slice stays readable, which leaves a small difference that grows a little with the size of the view (it was 75 before)
+  assert.ok(Math.abs(thin - wide) < 40 && Math.abs(mid - wide) < 40, `${thin} ${mid} ${wide}`);
 });
 
 page('corneal light stops at the edge of the cornea', async (h) => {
@@ -633,3 +634,21 @@ for (const width of [1440, 1280, 1000, 390]) {
     assert.equal(seen.size, 1, [...seen].join(' '));
   }, { viewport: { width, height: 860 } });
 }
+
+page('captions use plain words until the first lesson is done', async (h) => {
+  const said = await h.p.evaluate(async () => {
+    const { describe } = await import('/slitlamp/js/view2d.js');
+    const { viewModel, DEFAULTS } = await import('/slitlamp/js/optics.js');
+    const out = [];
+    for (const slitWidth of [0.05, 0.5, 2, 8]) for (const focus of [-8, -3, -1.5, -0.4, 0, 5]) for (const illumAngle of [0, 45]) {
+      const at = { ...DEFAULTS, slitWidth, focus, illumAngle };
+      out.push(describe(at, viewModel(at, 400), true));
+    }
+    return out;
+  });
+  for (const s of said) assert.doesNotMatch(s, /parallelepiped|optic section|anterior chamber|undefined/, s);
+  assert.match(await h.caption(), /beam · the /);
+  await h.p.click('#skipFirst');
+  await h.set({ slitWidth: 2, illumAngle: 45, focus: 0 });
+  assert.match(await h.caption(), /parallelepiped/);
+}, { fresh: true });

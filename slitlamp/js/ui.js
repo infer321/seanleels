@@ -6,8 +6,9 @@ import { createLamp } from './lamp.js';
 import { createMotion } from './motion.js';
 import { createLevers } from './levers.js';
 import { load, save, clearAll } from './store.js';
-import { PLACES, address, pageTitle, startRouter } from './router.js';
+import { HOME, PLACES, address, pageTitle, startRouter } from './router.js';
 import { createTour } from './tour.js';
+import { ORDER, nextUndone } from './lesson-core.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -243,7 +244,11 @@ function createApi(route, view) {
     return drop;
   };
   const api = {
-    get, set, reset, getFlags, setFlags, load, save, view,
+    get, set, reset, getFlags, setFlags, load, view,
+    save: (key, value) => {
+      save(key, value);
+      showPlaces();
+    },
     subscribe: own(subscribe),
     onSettle: own(onSettle),
     subscribeFlags: own(subscribeFlags),
@@ -299,6 +304,9 @@ async function show(route, view) {
     restInstrument();
   }
 
+  // Someone who followed a link to a case has found the other places already
+  if (route.place !== HOME && !allOpen()) save('open', true);
+  showPlaces();
   const name = route.id ? route.id.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase()) : PLACES[route.place];
   document.documentElement.dataset.layout = route.id ? 'do' : 'choose';
   document.documentElement.dataset.place = route.place;
@@ -379,6 +387,31 @@ function arrive(route) {
   }
 }
 
+// ---- The first visit ----
+
+/** Cases, procedures and free practice wait until the first lesson is done, or until the learner asks for them. Any work saved before counts too. */
+const allOpen = () => load('open') === true || Object.values(load('lessons', {}) || {}).some((l) => l?.done) || ['cases', 'procedures'].some((k) => Object.keys(load(k, {}) || {}).length > 0);
+
+function showPlaces() {
+  const all = allOpen();
+  document.documentElement.dataset.open = all ? 'all' : 'first';
+  if (!!getFlags().plain === all) setFlags({ plain: !all });
+}
+
+$('skipFirst').addEventListener('click', () => {
+  save('open', true);
+  showPlaces();
+  document.querySelector('#places a').focus();
+});
+
+/** The bare address opens a lesson, not a list: the one left half done, or the next one. */
+function startAddress() {
+  if (location.hash.replace(/^#\/?/, '')) return;
+  const left = load('lesson')?.id;
+  const id = ORDER.includes(left) ? left : nextUndone(load('lessons', {}));
+  if (id) history.replaceState(null, '', address({ place: HOME, id }));
+}
+
 // ---- Help ----
 
 function bindHelp(tour, again) {
@@ -437,17 +470,15 @@ document.querySelector('.skip-link').addEventListener('click', (e) => {
   $('screenTitle').focus();
 });
 
+startAddress();
 startRouter((next, first) => {
   route = next;
   closeHelp();
-  if (next.id) tour.end(false);
+  if (next.id) tour.end();
   const mine = visit + 1;
   const since = performance.now();
   const opened = show(next, view);
-  if (first) {
-    if (!next.id) tour.offer();
-    return;
-  }
+  if (first) return;
   $('screenTitle').focus({ preventScroll: true });
   arrive(next);
   // The strip and the panel change size as the screen fills in, so check once more, unless it was slow and the learner has moved on

@@ -14,52 +14,52 @@
   <meta property="og:description" content="Practice the slit lamp exam in a browser, with guided lessons, cases and procedures.">
   <link rel="icon" href="/images/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
-  <script>document.documentElement.classList.add('js'); document.documentElement.dataset.layout = /^#\w+\/./.test(location.hash) ? 'do' : 'choose';</script>
+  <script>document.documentElement.classList.add('js'); document.documentElement.dataset.layout = /^#\w+\/./.test(location.hash) || !location.hash ? 'do' : 'choose';</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=Newsreader:opsz,wght@6..72,400;6..72,500&amp;display=swap">
   <!-- The ?v= numbers make browsers fetch new code after a change. Written by tests/stamp.mjs -->
   <script type="importmap">{ "imports": {
-  "./js/case-core.js": "./js/case-core.js?v=f697ed84",
-  "./js/cases.js": "./js/cases.js?v=f697ed84",
-  "./js/coach.js": "./js/coach.js?v=f697ed84",
-  "./js/dial.js": "./js/dial.js?v=f697ed84",
-  "./js/eye-texture.js": "./js/eye-texture.js?v=f697ed84",
-  "./js/findings/data.js": "./js/findings/data.js?v=f697ed84",
-  "./js/findings/index.js": "./js/findings/index.js?v=f697ed84",
-  "./js/findings/model.js": "./js/findings/model.js?v=f697ed84",
-  "./js/findings/painters.js": "./js/findings/painters.js?v=f697ed84",
-  "./js/findings/visibility.js": "./js/findings/visibility.js?v=f697ed84",
-  "./js/lamp.js": "./js/lamp.js?v=f697ed84",
-  "./js/lamp3d.js": "./js/lamp3d.js?v=f697ed84",
-  "./js/lesson-core.js": "./js/lesson-core.js?v=f697ed84",
-  "./js/lessons.js": "./js/lessons.js?v=f697ed84",
-  "./js/levers.js": "./js/levers.js?v=f697ed84",
-  "./js/motion.js": "./js/motion.js?v=f697ed84",
-  "./js/optics.js": "./js/optics.js?v=f697ed84",
-  "./js/practice.js": "./js/practice.js?v=f697ed84",
-  "./js/procedures/data.js": "./js/procedures/data.js?v=f697ed84",
-  "./js/procedures/dom.js": "./js/procedures/dom.js?v=f697ed84",
-  "./js/procedures/foreign-body-view.js": "./js/procedures/foreign-body-view.js?v=f697ed84",
-  "./js/procedures/foreign-body.js": "./js/procedures/foreign-body.js?v=f697ed84",
-  "./js/procedures/index.js": "./js/procedures/index.js?v=f697ed84",
-  "./js/procedures/tonometry-view.js": "./js/procedures/tonometry-view.js?v=f697ed84",
-  "./js/procedures/tonometry.js": "./js/procedures/tonometry.js?v=f697ed84",
-  "./js/procedures/yag-view.js": "./js/procedures/yag-view.js?v=f697ed84",
-  "./js/procedures/yag.js": "./js/procedures/yag.js?v=f697ed84",
-  "./js/router.js": "./js/router.js?v=f697ed84",
-  "./js/state.js": "./js/state.js?v=f697ed84",
-  "./js/store.js": "./js/store.js?v=f697ed84",
-  "./js/tour.js": "./js/tour.js?v=f697ed84",
-  "./js/ui.js": "./js/ui.js?v=f697ed84",
-  "./js/view2d.js": "./js/view2d.js?v=f697ed84",
-  "./vendor/three.min.js": "./vendor/three.min.js?v=f697ed84"
+  "./js/case-core.js": "./js/case-core.js?v=26964df2",
+  "./js/cases.js": "./js/cases.js?v=26964df2",
+  "./js/coach.js": "./js/coach.js?v=26964df2",
+  "./js/dial.js": "./js/dial.js?v=26964df2",
+  "./js/eye-texture.js": "./js/eye-texture.js?v=26964df2",
+  "./js/findings/data.js": "./js/findings/data.js?v=26964df2",
+  "./js/findings/index.js": "./js/findings/index.js?v=26964df2",
+  "./js/findings/model.js": "./js/findings/model.js?v=26964df2",
+  "./js/findings/painters.js": "./js/findings/painters.js?v=26964df2",
+  "./js/findings/visibility.js": "./js/findings/visibility.js?v=26964df2",
+  "./js/lamp.js": "./js/lamp.js?v=26964df2",
+  "./js/lamp3d.js": "./js/lamp3d.js?v=26964df2",
+  "./js/lesson-core.js": "./js/lesson-core.js?v=26964df2",
+  "./js/lessons.js": "./js/lessons.js?v=26964df2",
+  "./js/levers.js": "./js/levers.js?v=26964df2",
+  "./js/motion.js": "./js/motion.js?v=26964df2",
+  "./js/optics.js": "./js/optics.js?v=26964df2",
+  "./js/practice.js": "./js/practice.js?v=26964df2",
+  "./js/procedures/data.js": "./js/procedures/data.js?v=26964df2",
+  "./js/procedures/dom.js": "./js/procedures/dom.js?v=26964df2",
+  "./js/procedures/foreign-body-view.js": "./js/procedures/foreign-body-view.js?v=26964df2",
+  "./js/procedures/foreign-body.js": "./js/procedures/foreign-body.js?v=26964df2",
+  "./js/procedures/index.js": "./js/procedures/index.js?v=26964df2",
+  "./js/procedures/tonometry-view.js": "./js/procedures/tonometry-view.js?v=26964df2",
+  "./js/procedures/tonometry.js": "./js/procedures/tonometry.js?v=26964df2",
+  "./js/procedures/yag-view.js": "./js/procedures/yag-view.js?v=26964df2",
+  "./js/procedures/yag.js": "./js/procedures/yag.js?v=26964df2",
+  "./js/router.js": "./js/router.js?v=26964df2",
+  "./js/state.js": "./js/state.js?v=26964df2",
+  "./js/store.js": "./js/store.js?v=26964df2",
+  "./js/tour.js": "./js/tour.js?v=26964df2",
+  "./js/ui.js": "./js/ui.js?v=26964df2",
+  "./js/view2d.js": "./js/view2d.js?v=26964df2",
+  "./vendor/three.min.js": "./vendor/three.min.js?v=26964df2"
 } }</script>
-  <link rel="stylesheet" href="tokens.css?v=f697ed84">
-  <link rel="stylesheet" href="app.css?v=f697ed84">
-  <link rel="stylesheet" href="css/lessons.css?v=f697ed84">
-  <link rel="stylesheet" href="css/cases.css?v=f697ed84">
-  <link rel="stylesheet" href="css/procedures.css?v=f697ed84">
+  <link rel="stylesheet" href="tokens.css?v=26964df2">
+  <link rel="stylesheet" href="app.css?v=26964df2">
+  <link rel="stylesheet" href="css/lessons.css?v=26964df2">
+  <link rel="stylesheet" href="css/cases.css?v=26964df2">
+  <link rel="stylesheet" href="css/procedures.css?v=26964df2">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to the simulator</a>
@@ -77,6 +77,7 @@
       <a href="#procedures">Procedures</a>
       <a href="#practice">Free practice</a>
     </nav>
+    <button type="button" class="quietbtn" id="skipFirst">Skip to cases and practice</button>
     <p class="limit">Not yet checked by a clinician: the optics, cases and procedures.</p>
   </header>
 
@@ -132,8 +133,8 @@
         <p class="caption" id="viewCaption">View through the oculars</p>
         <div class="view-tools">
           <span class="eye-name" id="eyeName">Right eye</span>
-          <button type="button" class="quietbtn" id="keyBtn" aria-pressed="false">Show anatomy key</button>
           <label class="coach-field" id="coachField" hidden><input type="checkbox" role="switch" id="coachSwitch"> Coach</label>
+          <button type="button" class="quietbtn" id="keyBtn" aria-pressed="false">Show anatomy key</button>
         </div>
         <p class="note" id="keyNote" hidden>At routine magnification you see two bright surfaces with grey stroma between. The thin layers (epithelium, Bowman layer, Descemet membrane, endothelium) are mostly not seen one by one.</p>
         <p class="note" id="markerNote" hidden>Letters A, B and C mark parts of the section for the naming step.</p>
@@ -251,7 +252,7 @@
     <li><b>Phone.</b> A finger on a part works that part. Anywhere else, it scrolls the page.</li>
     <li><b>Prefer sliders?</b> Open "Use sliders instead" under the lamp. They do the same things.</li>
   </ul>
-  <button type="button" class="secondary" id="tourAgain">Show the tour again</button>
+  <button type="button" class="secondary" id="tourAgain">Show the tour</button>
 
   <h3>Keyboard</h3>
   <dl class="keys">
@@ -295,6 +296,6 @@
   <p class="note" id="clearDone" role="status"></p>
 </dialog>
 
-<script type="module" src="js/ui.js?v=f697ed84"></script>
+<script type="module" src="js/ui.js?v=26964df2"></script>
 </body>
 </html>
