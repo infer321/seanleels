@@ -1,5 +1,6 @@
 // The cases screen: a list named by complaint, and one case at a time. The rules for what counts are in case-core.js.
 import { whyMissed } from './coach.js';
+import { LOOKS } from './eye-texture.js';
 import { EYE, setEye, sag } from './optics.js';
 import { PARTS, PART_NAMES, STATUS, NEEDED, createCase, lookAt, statusOf, finish, isDue, nextCase, noteText } from './case-core.js';
 
@@ -85,7 +86,9 @@ function openCase(root, api, data, item, { applyFindings, isVisible, howToSee, F
 
   function putEye() {
     api.reset();
-    api.setFlags({ eye: item.eye, dye: run.get().dye, anatomyKey: false, markers: false, control: null });
+    // Patients don't all look alike. The same case always brings the same one
+    const look = [...item.id].reduce((n, ch) => n + ch.charCodeAt(0), 0) % LOOKS.length;
+    api.setFlags({ eye: item.eye, dye: run.get().dye, anatomyKey: false, markers: false, control: null, everted: false, look });
     applyFindings(item.signs.map((s) => ({ id: s.id, ...s.params })));
     // A lens sign brings its own wide pupil. A healthy eye on a dilated visit gets the same one, so the pupil gives nothing away
     if (item.dilated && !item.signs.length) {

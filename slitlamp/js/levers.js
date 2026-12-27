@@ -23,6 +23,8 @@ const LEVERS = [
     key1: (s, n) => ({ slitWidth: n > 0 ? Math.max(s.slitWidth + 0.01, s.slitWidth * 1.12) : Math.min(s.slitWidth - 0.01, s.slitWidth / 1.12) }),
   },
   { name: 'height', label: 'Slit height', key: 'slitHeight', keys: 0.5, move: (s, dx, dy) => ({ slitHeight: snap('slitHeight', s.slitHeight + ((dx - dy) / PX) * range('slitHeight')) }) },
+  { name: 'swivel', label: 'Slit turn', key: 'slitTurn', keys: 5, move: (s, dx) => ({ slitTurn: snap('slitTurn', s.slitTurn + (dx / PX) * range('slitTurn')) }) },
+  { name: 'incline', label: 'Tilt', key: 'slitTilt', keys: 5, move: (s, dx, dy) => ({ slitTilt: snap('slitTilt', s.slitTilt - (dy / PX) * range('slitTilt')) }) },
   { name: 'filter', label: 'Filter', key: 'filter', keys: 1, stepped: true, move: (s, dx) => ({ filter: s.filter + Math.round(dx / CLICK) }) },
   { name: 'mag', label: 'Magnification', key: 'magIndex', keys: 1, stepped: true, move: (s, dx, dy) => ({ magIndex: s.magIndex + Math.round(-dy / CLICK) }) },
   {

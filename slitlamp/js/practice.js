@@ -1,4 +1,6 @@
 // Free practice: either eye, dye or no dye, and any sign to look for.
+import { SEVERITY } from './findings/model.js';
+import { LOOKS } from './eye-texture.js';
 import { adviseHealthy, adviseSign } from './coach.js';
 import { FINDINGS, applyFindings, isVisible, howToSee } from './findings/index.js';
 
@@ -19,6 +21,15 @@ export function mount(root, api) {
     <div class="field">
       <label for="practiceFinding">What to look at</label>
       <select id="practiceFinding"><option value="">Healthy eye</option></select>
+    </div>
+    <div class="field" id="practiceAmountField" hidden>
+      <label for="practiceAmount">How bad</label>
+      <select id="practiceAmount"><option value="mild">Mild</option><option value="usual" selected>Usual</option><option value="severe">Severe</option></select>
+      <p class="note">The mild and severe sizes are drawn by eye.</p>
+    </div>
+    <div class="field">
+      <label for="practiceLook">Eye color</label>
+      <select id="practiceLook"></select>
     </div>
     <div class="practice-about" id="practiceAbout" hidden>
       <p id="practiceText"></p>
@@ -41,6 +52,8 @@ export function mount(root, api) {
     list.forEach((f) => g.append(new Option(f.name, f.id)));
     $('practiceFinding').append(g);
   }
+
+  LOOKS.forEach((l, i) => $('practiceLook').append(new Option(l.name, i)));
 
   function drawEye() {
     api.setFlags({ eye });
@@ -66,7 +79,8 @@ export function mount(root, api) {
 
   function choose(next) {
     id = next;
-    applyFindings(id ? [{ id }] : []);
+    $('practiceAmountField').hidden = !id;
+    applyFindings(id ? [{ id, ...SEVERITY[id]?.[{ mild: 0, severe: 1 }[$('practiceAmount').value]] }] : []);
     const f = FINDINGS[id];
     $('practiceAbout').hidden = !f;
     if (f) {
@@ -97,6 +111,8 @@ export function mount(root, api) {
       api.setFlags({ dye: e.target.checked });
       judge();
     } else if (e.target.id === 'practiceFinding') choose(e.target.value);
+    else if (e.target.id === 'practiceAmount') choose(id);
+    else if (e.target.id === 'practiceLook') api.setFlags({ look: Number(e.target.value) });
   });
   $('practiceShow').addEventListener('click', () => {
     const how = howToSee(id);

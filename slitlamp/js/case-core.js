@@ -16,8 +16,11 @@ export function partsInView(state) {
   const x = Math.abs(state.aimX || 0);
   const y = Math.abs(state.aimY || 0);
   const off = Math.hypot(x, y);
-  const halfW = state.slitWidth / 2;
-  const halfH = state.slitHeight / 2;
+  // A turned slit covers more side to side and less up and down
+  const turn = ((state.slitTurn || 0) * Math.PI) / 180;
+  const [cos, sin] = [Math.abs(Math.cos(turn)), Math.abs(Math.sin(turn))];
+  const halfW = (state.slitWidth * cos + state.slitHeight * sin) / 2;
+  const halfH = (state.slitHeight * cos + state.slitWidth * sin) / 2;
   const nearest = Math.hypot(Math.max(0, x - halfW), Math.max(0, y - halfH));
   const farthest = Math.hypot(x + halfW, y + halfH);
   if (x + halfW > EYE.irisRadius && Math.abs(f - EYE.limbusDepth) <= DEEP_MARGIN * 2) parts.push('conjunctiva');
@@ -34,7 +37,7 @@ export function partsInView(state) {
 
 /** Lamp settings that look at one part. Used when a learner asks for help, so nobody gets stuck. */
 export function lookAt(part) {
-  const base = { slitWidth: 1, slitHeight: 6, illumAngle: 35, magIndex: 1, aimX: 0, aimY: 0, filter: 0, brightness: 1 };
+  const base = { slitWidth: 1, slitHeight: 6, illumAngle: 35, magIndex: 1, aimX: 0, aimY: 0, filter: 0, brightness: 1, slitTurn: 0, slitTilt: 0 };
   const at = (depth) => Math.round((EYE.corneaThickness / 2 - depth) * 10) / 10;
   if (part === 'conjunctiva') return { ...base, slitWidth: 3, slitHeight: 8, magIndex: 0, aimX: 5.5, focus: at(EYE.limbusDepth) };
   if (part === 'cornea') return { ...base, focus: 0 };

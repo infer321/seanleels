@@ -5,9 +5,9 @@ import { focusBand } from './lesson-core.js';
 
 // The order to fix things in: enough light, find the spot, set the beam, and focus last, because everything before it can change the focus.
 // One exception: a blurry view is brought into focus before it is magnified (see focusFirst)
-const ORDER = ['brightness', 'filter', 'aimX', 'aimY', 'magIndex', 'illumAngle', 'slitWidth', 'slitHeight', 'focus'];
+const ORDER = ['brightness', 'filter', 'slitTurn', 'slitTilt', 'aimX', 'aimY', 'magIndex', 'illumAngle', 'slitWidth', 'slitHeight', 'focus'];
 // Closer than this to passing, and it says "a little" (teaching defaults, not clinical values). The drum and the filter click, so they never are
-const LITTLE = { aimX: 0.7, aimY: 0.7, illumAngle: 8, slitWidth: 0.3, slitHeight: 1, focus: 0.5, brightness: 0.15 };
+const LITTLE = { slitTurn: 15, slitTilt: 5, aimX: 0.7, aimY: 0.7, illumAngle: 8, slitWidth: 0.3, slitHeight: 1, focus: 0.5, brightness: 0.15 };
 
 /** The joystick position that focuses on a place where this lamp is aimed. */
 export function focusFor(state, place) {
@@ -67,7 +67,7 @@ function focusFirst(keys, state, goal) {
 
 /** The part of the lamp that each control is worked with (see levers.js), so the lit part and the dial can match what the coach says. */
 export const PART = {
-  brightness: 'brightness', filter: 'filter', aimX: 'joystick', aimY: 'twist', magIndex: 'mag',
+  brightness: 'brightness', filter: 'filter', slitTurn: 'swivel', slitTilt: 'incline', aimX: 'joystick', aimY: 'twist', magIndex: 'mag',
   illumAngle: 'angle', slitWidth: 'width', slitHeight: 'height', focus: 'joystick',
 };
 
@@ -80,6 +80,8 @@ export function line(change, state, place = null) {
   const little = gap <= LITTLE[key] ? ' a little' : '';
   switch (key) {
     case 'brightness': return up ? `The light is too dim. Turn the brightness up${little}.` : `The light is too bright. Turn the brightness down${little}.`;
+    case 'slitTurn': return to ? `Turn the slit to ${Math.abs(to)}° with the top to your ${to > 0 ? 'right' : 'left'}.` : 'The slit is turned. Turn it back upright.';
+    case 'slitTilt': return to ? `Tip the light to ${to}°.` : 'The light is tipped. Set the tilt back to zero.';
     case 'filter': return `This needs a different light. Turn the filter to ${filterName(to)}.`;
     case 'aimX': return up ? `You are too far left. Push the joystick right${little}.` : `You are too far right. Push the joystick left${little}.`;
     case 'aimY': return up ? `You are too low. Turn the joystick ring up${little}.` : `You are too high. Turn the joystick ring down${little}.`;
@@ -145,6 +147,8 @@ export function adviseSign(id, state, flags, isVisible, how) {
 const LACK = {
   dye: () => 'fluorescein dye',
   brightness: (c) => (c.up ? 'more light' : 'less light'),
+  slitTurn: (c) => (c.to ? 'a turned slit' : 'an upright slit'),
+  slitTilt: (c) => (c.to ? 'a tipped light' : 'the light level'),
   filter: (c) => (c.to === 0 ? 'the filter open' : `the ${filterName(c.to)} filter`),
   aimX: (c) => `the lamp farther ${c.up ? 'right' : 'left'}`,
   aimY: (c) => `the lamp ${c.up ? 'higher' : 'lower'}`,
@@ -156,7 +160,7 @@ const LACK = {
 };
 const CLOSE = 3; // more things off than this, and it wasn't a near miss
 // Off by more than this, or with the light on the wrong side, and it wasn't near either (teaching defaults, not clinical values)
-const FAR = { aimX: 2, aimY: 2, focus: 1.5, illumAngle: 20, slitWidth: 2, slitHeight: 3, magIndex: 1, brightness: 0.4 };
+const FAR = { slitTurn: 30, slitTilt: 10, aimX: 2, aimY: 2, focus: 1.5, illumAngle: 20, slitWidth: 2, slitHeight: 3, magIndex: 1, brightness: 0.4 };
 const far = (c) => c.gap > FAR[c.key] || (c.key === 'illumAngle' && c.from * c.to < 0);
 
 /** For the feedback after a case: what the closest look at a missed sign still lacked. `list` is from changesForSign. */

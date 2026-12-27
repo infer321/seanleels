@@ -50,8 +50,16 @@ function sheet(w, h, k) {
   return { c, x, w, h, k, X: (mm) => (mm + w) * k, Y: (mm) => (h - mm) * k };
 }
 
+/** Eye and skin colors to vary between patients (drawn by eye). `iris` is its red, green and blue at full brightness. */
+export const LOOKS = [
+  { name: 'Hazel', iris: [232, 156, 97], skin: 'rgb(158, 116, 92)' },
+  { name: 'Dark brown', iris: [168, 98, 64], skin: 'rgb(106, 72, 56)' },
+  { name: 'Blue', iris: [150, 184, 214], skin: 'rgb(190, 148, 128)' },
+  { name: 'Green', iris: [156, 180, 112], skin: 'rgb(178, 134, 108)' },
+];
+
 /** The iris and pupil, clear outside the limbus. */
-function makeIris() {
+function makeIris([red, green, blue]) {
   const s = sheet(6.1, 6.1, 74);
   const n = s.c.width;
   const img = s.x.createImageData(n, n);
@@ -103,9 +111,9 @@ function makeIris() {
     const warm = 0.5 + 0.5 * (patch(a + 0.3, u) - 0.5);
     const alpha = 1 - step(R - 0.42, R + 0.12, r);
     const inPupil = 1 - step(P - 0.04, P + 0.02, r);
-    img.data[o] = 232 * v * (1 - inPupil) + 3 * inPupil;
-    img.data[o + 1] = (148 + 16 * warm) * v * (1 - inPupil) + 3 * inPupil;
-    img.data[o + 2] = (84 + 26 * (1 - warm)) * v * (1 - inPupil) + 3 * inPupil;
+    img.data[o] = red * v * (1 - inPupil) + 3 * inPupil;
+    img.data[o + 1] = (green - 8 + 16 * warm) * v * (1 - inPupil) + 3 * inPupil;
+    img.data[o + 2] = (blue - 13 + 26 * (1 - warm)) * v * (1 - inPupil) + 3 * inPupil;
     img.data[o + 3] = 255 * alpha;
   }
   s.x.putImageData(img, 0, 0);
@@ -194,11 +202,11 @@ function makeGlobe(nasal) {
 }
 
 /** The lids: skin with a clear opening, the wet lid edge, the shade the upper lid throws, and lashes. */
-function makeLids() {
+function makeLids(skin) {
   const s = sheet(24, 18, 28);
   const { x: c, X, Y, k } = s;
   const rnd = random(9);
-  c.fillStyle = SKIN;
+  c.fillStyle = skin;
   c.fillRect(0, 0, s.c.width, s.c.height);
   const band = (mid, off, width, color, blur) => {
     c.save();
@@ -259,8 +267,6 @@ function makeLids() {
   return s;
 }
 
-export const SKIN = 'rgb(158, 116, 92)';
-
 const made = new Map();
 function keep(key, make) {
   if (!made.has(key)) {
@@ -271,14 +277,16 @@ function keep(key, make) {
 }
 
 /** The textures for the eye now on the lamp. Each is made once per anatomy. `eye` is 'OD' or 'OS'. */
-export function eyeTextures(eye) {
+export function eyeTextures(eye, look = 0) {
+  const { iris, skin } = LOOKS[look] || LOOKS[0];
   const lids = [EYE.fissureHalfWidth, EYE.upperLid, EYE.lowerLid];
   // Facing the patient, the nose is to the viewer's right of the right eye
   const nasal = eye === 'OS' ? -1 : 1;
   return {
-    iris: keep(`iris ${EYE.pupilRadius} ${EYE.irisRadius}`, makeIris),
+    skin,
+    iris: keep(`iris ${look} ${EYE.pupilRadius} ${EYE.irisRadius}`, () => makeIris(iris)),
     globe: keep(`globe ${nasal} ${EYE.irisRadius} ${EYE.fissureHalfWidth}`, () => makeGlobe(nasal)),
-    lids: keep(`lids ${lids}`, makeLids),
+    lids: keep(`lids ${skin} ${lids}`, () => makeLids(skin)),
   };
 }
 

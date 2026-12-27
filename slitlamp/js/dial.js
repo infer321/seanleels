@@ -94,6 +94,8 @@ function pad() {
 const LESS_MORE = [['ArrowDown', '−', 'Less'], ['ArrowUp', '+', 'More']];
 const DIALS = {
   height: { ...knob('slitHeight', [1, 2, 3, 4, 5, 6, 7, 8]), keys: LESS_MORE },
+  swivel: { ...knob('slitTurn', [-90, -45, 0, 45, 90], (v) => `${Math.abs(v)}°`), keys: [['ArrowDown', '↺', 'Turn left'], ['ArrowUp', '↻', 'Turn right']] },
+  incline: { ...knob('slitTilt', [0, 5, 10, 15, 20], (v) => `${v}°`), keys: LESS_MORE },
   twist: { ...knob('aimY', [-6, -3, 0, 3, 6], (v) => `${v < 0 ? '−' : ''}${Math.abs(v)}`), keys: [['ArrowDown', '↓', 'Lower'], ['ArrowUp', '↑', 'Higher']] },
   brightness: { ...knob('brightness', [0.1, 0.4, 0.7, 1], (v) => Math.round(v * 100)), keys: LESS_MORE },
   width: { ...wheel('slitWidth', [0.05, 0.1, 0.2, 0.5, 1, 2, 4, 8], (v) => v, widthPlace, (y) => W.min * Math.pow(W.max / W.min, Math.min(1, Math.max(0, y / 240)))), keys: LESS_MORE },

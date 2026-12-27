@@ -129,7 +129,7 @@ Browsers keep old copies of scripts and styles for hours. `index.html` asks for 
 
 ## Motion
 
-Motion shows what a control does, and nothing else moves. There are no entrances, fades or loops, and the page is still when the controls are.
+Motion shows what a control does, and nothing else moves. There are no entrances or fades. The one thing that moves on its own is the patient's eye.
 
 - **What moves:** only the ocular view and the lamp. Knobs roll, the drum and the filter lever click between stops, the joystick tilts and twists, and the arms and base travel at true scale. The camera moves only when asked. The beam, blur, magnification and lamp arm are drawn from one shared set of eased values in the same frame (`js/motion.js`), so they can't drift apart.
 - **What never eases:** slider positions, numbers, captions and lesson checks. They change at once.
@@ -141,6 +141,7 @@ Motion shows what a control does, and nothing else moves. There are no entrances
 | Step | One click of the magnification drum or filter lever | 0.3 s |
 | Glide | Show me, Reset, a click far along a slider | 0.6 s, slow enough to see what moved |
 
-- **Reduced motion:** with `prefers-reduced-motion: reduce`, the drawing goes straight to the new value.
+- **The eye is alive:** it blinks every 5 to 10 seconds and jumps a hair every 2 to 5 seconds, as a patient's does (`js/life.js`; timings by eye). "Hold eye still" stops it, it rests during procedures, and it never changes the lamp, the lesson or the caption.
+- **Reduced motion:** with `prefers-reduced-motion: reduce`, the drawing goes straight to the new value and the eye holds still.
 - **Changing place:** no transition. The panel changes at once and the lamp glides back to its start.
 - **Phones:** the current step pins under the view, so the instruction and the thing it changes are both in sight.

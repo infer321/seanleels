@@ -11,6 +11,8 @@ const NAMES = {
   illumAngle: 'The angle',
   slitWidth: 'The slit width',
   slitHeight: 'The slit height',
+  slitTurn: 'The slit turn',
+  slitTilt: 'The tilt',
   brightness: 'The brightness',
   filter: 'The filter',
   aimX: 'The aim',
@@ -209,7 +211,7 @@ export function createProgress(steps, context = () => ({})) {
   function solution() {
     const i = current();
     // Aim back at the pupil in full white light, so the lesson's targets show what they should
-    const patch = { aimX: 0, aimY: 0, filter: 0, brightness: 1 };
+    const patch = { aimX: 0, aimY: 0, filter: 0, brightness: 1, slitTurn: 0, slitTilt: 0 };
     for (const k of steps[i].keep || []) delete patch[k]; // the aim is what this lesson is about, so leave it where it is
     for (const j of leading(i)) Object.assign(patch, steps[j].target);
     Object.assign(patch, steps[i].target);

@@ -2,6 +2,7 @@
 import { get, set, settleSoon, reset, subscribe, onSettle, getFlags, setFlags, subscribeFlags } from './state.js';
 import { LIMITS, MAG_STEPS, FILTERS, setEye } from './optics.js';
 import { createView, setPainter, setOverlay } from './view2d.js';
+import { createLife } from './life.js';
 import { createLamp } from './lamp.js';
 import { createMotion } from './motion.js';
 import { createLevers } from './levers.js';
@@ -42,6 +43,8 @@ const CONTROLS = [
     text: (v) => (Math.abs(v) < 0.05 ? '0.0' : `${v > 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}`),
     aria: (v) => (Math.abs(v) < 0.05 ? 'centered' : `${Math.abs(v).toFixed(1)} ${v > 0 ? 'back, away from the patient, focusing in front' : 'forward, toward the patient, focusing deeper'}`),
   },
+  { key: 'slitTurn', id: 'cTurn', text: (v) => (v ? `${Math.abs(v)}°, top to the ${v > 0 ? 'right' : 'left'}` : 'Upright') },
+  { key: 'slitTilt', id: 'cTilt', text: (v) => `${v}°` },
   { key: 'magIndex', id: 'cMag', text: (v) => `${MAG_STEPS[v]}×` },
   { key: 'aimX', id: 'cAimX', text: (v) => shifted(v, 'right', 'left') },
   { key: 'aimY', id: 'cAimY', text: (v) => shifted(v, 'up', 'down') },
@@ -123,12 +126,33 @@ function bindView() {
     new ResizeObserver(() => document.documentElement.style.setProperty(name, `${Math.ceil(el.getBoundingClientRect().height)}px`)).observe(el);
   }
 
+  const stillBtn = $('stillBtn');
+  let still = !!load('still', false);
+  const life = createLife((eye) => view.live(eye), { still, busy: () => location.hash.startsWith('#/procedure') });
+  const showStill = () => {
+    stillBtn.setAttribute('aria-pressed', String(still));
+    stillBtn.textContent = still ? 'Let the eye move' : 'Hold eye still';
+  };
+  stillBtn.addEventListener('click', () => {
+    still = !still;
+    save('still', still);
+    life.hold(still);
+    showStill();
+  });
+  showStill();
+  // With reduced motion the eye never moves, so there is nothing to hold
+  stillBtn.hidden = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const flip = $('flipBtn');
+  flip.addEventListener('click', () => setFlags({ everted: !getFlags().everted }));
+
   const key = $('keyBtn');
   key.addEventListener('click', () => {
     setFlags({ anatomyKey: !getFlags().anatomyKey });
   });
   const showFlags = (flags) => {
     key.setAttribute('aria-pressed', String(!!flags.anatomyKey));
+    flip.setAttribute('aria-pressed', String(!!flags.everted));
+    flip.textContent = flags.everted ? 'Put the lid back' : 'Flip upper lid';
     key.textContent = flags.anatomyKey ? 'Hide anatomy key' : 'Show anatomy key';
     $('eyeName').textContent = `${flags.eye === 'OS' ? 'Left' : 'Right'} eye${flags.dye ? ', dye in' : ''}`;
     $('keyNote').hidden = !flags.anatomyKey || flags.markers;
@@ -279,7 +303,7 @@ function restInstrument() {
   setPainter(null);
   setOverlay(null);
   setEye();
-  setFlags({ anatomyKey: false, markers: false, control: null, eye: 'OD', dye: false, findings: [] });
+  setFlags({ anatomyKey: false, markers: false, control: null, eye: 'OD', dye: false, findings: [], look: 0, everted: false });
   reset();
 }
 
