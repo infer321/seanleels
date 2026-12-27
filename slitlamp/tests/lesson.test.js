@@ -54,6 +54,16 @@ test('the corneal section is as deep as refraction makes it', () => {
   }
 });
 
+test('hints hold wherever the lamp is, and each control has one name', async () => {
+  for (const id of ORDER) {
+    const text = await readFile(new URL(`../lessons/${id}.json`, import.meta.url), 'utf8');
+    for (const { hint, hintBefore, hintAfter } of JSON.parse(text).steps) {
+      for (const t of [hint, hintBefore, hintAfter]) if (t) assert.doesNotMatch(t, /You are too|You are in too/i, `${id}: which way to move is the coach's job`);
+    }
+    assert.doesNotMatch(text, /height ring/i, id);
+  }
+});
+
 test('the lens front is 3.6 mm behind the corneal apex, as in two published model eyes', () => {
   assert.ok(Math.abs(EYE.chamberDepth - 3.6) < 1e-9);
 });

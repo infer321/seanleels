@@ -97,7 +97,7 @@ test('coach: on a healthy eye it centers the pupil, then the focus, and then say
   assert.equal(at({}), 'Centered, and the cornea is sharp.');
   assert.equal(at({ aimX: -3 }), 'You are too far left. Push the joystick right.');
   assert.equal(at({ aimX: 1.4 }), 'You are too far right. Push the joystick left a little.');
-  assert.equal(at({ aimY: -4 }), 'You are too low. Turn the height ring up.');
+  assert.equal(at({ aimY: -4 }), 'You are too low. Turn the joystick ring up.');
   assert.equal(at({ focus: 0.7 }), 'The cornea is blurry. Push the joystick in a little.');
   assert.equal(at({ focus: -2.6 }), 'The front of the lens is blurry. Push the joystick in a little.');
   assert.equal(at({ focus: -6.6 }), 'The back of the lens is blurry. Push the joystick in a little.');

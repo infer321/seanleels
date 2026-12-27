@@ -532,6 +532,41 @@ page('the coach says what is off and which way to move, once the control stops',
   assert.match(await coachLine(p), /in too close\. Turn the magnification down to 16×/, 'an earlier step that came undone goes first');
 });
 
+page('when an earlier step comes undone, the strip, the lit part and the coach all name the same thing', async ({ p, show, set, feedback }) => {
+  const now = () => p.evaluate(async () => ({ text: nowText.textContent, hint: nowHint.textContent, coach: coach.textContent, control: (await import('/slitlamp/js/state.js')).getFlags().control }));
+  await show(2); // on to "narrow the slit"
+  assert.match((await now()).text, /^Narrow the slit/);
+  assert.equal((await now()).control, 'width');
+  await set({ illumAngle: 60 });
+  const off = await now();
+  assert.match(off.coach, /Swing the light arm in/);
+  assert.equal(off.control, 'angle');
+  assert.match(off.text, /^Put step 2 back first\. .*arm/);
+  assert.equal(off.hint, '');
+  assert.doesNotMatch(await feedback(), /Good/, 'old praise is gone');
+  await set({ magIndex: 0 }); // now two are off: the first to fix wins, everywhere
+  const both = await now();
+  assert.match(both.coach, /magnification up/);
+  assert.equal(both.control, 'mag');
+  assert.match(both.text, /^Put step 1 back first/);
+  await set({ magIndex: 2, illumAngle: 45 });
+  const back = await now();
+  assert.match(back.text, /^Narrow the slit/);
+  assert.equal(back.control, 'width');
+});
+
+page('a step is said once: the panel is a checklist beside the strip, and on a phone it has the hint', async ({ p, show, feedback }) => {
+  assert.ok(await p.isVisible('#nowHint'));
+  assert.ok(await p.isHidden('.step[data-state="current"] .step-note'));
+  assert.ok(await p.isHidden('#progress'));
+  await show(6);
+  await p.click('#showMe');
+  assert.ok(!(await feedback()).includes((await p.textContent('#nowHint')) || 'nothing'), 'the message and the hint differ');
+  await p.setViewportSize({ width: 390, height: 844 });
+  assert.ok(await p.isHidden('#nowHint'));
+  assert.ok(await p.isVisible('.step[data-state="current"] .step-note'));
+});
+
 page('the coach follows a whole lesson, there and back, and hands over to the question', async ({ p, show, answer, set }) => {
   await show(5);
   assert.equal(await coachLine(p), 'Step done. Now answer the question.');

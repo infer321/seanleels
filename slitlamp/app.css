@@ -436,6 +436,10 @@ select[aria-invalid="true"] { border-color: var(--risk); }
 .step[data-state="current"] .step-text { color: var(--heading); font-weight: 500; }
 .step-note { font-size: var(--fs-meta); color: var(--muted); }
 .step-note:empty { display: none; }
+/* With the strip above the lamp, the panel is a plain checklist: the count and the hint are already up there. Phones hide the strip's hint instead */
+@media screen and (min-width: 960px) {
+  .step[data-state="current"] .step-note, #progress { display: none; }
+}
 .step[data-state="changed"] .step-note { color: var(--warn); }
 .quiz { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); align-items: end; gap: var(--space-3); }
 .quiz-field { display: flex; flex-direction: column; gap: var(--space-1); }

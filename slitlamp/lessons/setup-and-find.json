@@ -43,8 +43,8 @@
     {
       "id": "raise",
       "control": "twist",
-      "text": "Twist the joystick to raise the beam to the level of the pupil.",
-      "hint": "On a real lamp, clockwise raises the beam and counterclockwise lowers it.",
+      "text": "Turn the joystick ring to raise the beam to the level of the pupil.",
+      "hint": "On a real lamp you twist the joystick itself. Clockwise raises the beam and counterclockwise lowers it.",
       "done": "Good. The beam is level with the pupil.",
       "check": {
         "aimY": {
@@ -68,7 +68,7 @@
       "id": "center",
       "control": "joystick",
       "text": "Move the joystick sideways until the pupil is in the center.",
-      "hint": "You are too far to the right. Slide the lamp left.",
+      "hint": "The joystick slides the whole lamp. The eye stays where it is.",
       "done": "Centered.",
       "check": {
         "aimX": {

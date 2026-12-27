@@ -16,7 +16,7 @@
       "id": "lids",
       "control": "twist",
       "text": "Lids. Stay at low power and lower the lamp to the lower lid.",
-      "hint": "Twist the joystick down until you see the edge of the lid. Look along the lashes. Check the upper lid too.",
+      "hint": "Turn the joystick ring down until you see the edge of the lid. Look along the lashes. Check the upper lid too.",
       "done": "Good. Lids and lashes come first.",
       "check": {
         "aimY": {
