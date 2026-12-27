@@ -739,3 +739,14 @@ page('the checklist and results pages open, and results read what was done here'
   await h.p.goto(`${root}checklist.html`);
   assert.ok((await h.p.locator('.check li').count()) >= 12);
 });
+
+page('"This looks wrong" writes an email that says where the learner was, and no one is named as checker', async (h) => {
+  await h.p.evaluate(() => wrongLink.addEventListener('click', (e) => e.preventDefault()));
+  await h.set({ magIndex: 2 });
+  await h.p.click('#wrongLink');
+  const href = decodeURIComponent(await h.p.getAttribute('#wrongLink', 'href'));
+  assert.match(href, /^mailto:slee0339@usc\.edu\?subject=Slit lamp simulator/);
+  assert.match(href, /learn\/optic-section/);
+  assert.match(href, /magIndex 2/);
+  assert.equal(await h.p.textContent('#checkedBy'), 'no one yet');
+});

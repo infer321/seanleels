@@ -141,6 +141,13 @@ function bindView() {
   return { canvas, redraw: () => motion.redraw() };
 }
 
+// An email the learner reads and sends themselves. It says where they were and how the lamp was set, so the mistake can be found again
+$('wrongLink').addEventListener('click', () => {
+  const s = Object.entries(get()).map(([k, v]) => `${k} ${Math.round(v * 100) / 100}`).join(', ');
+  const body = `What looks wrong:\n\n\nWhere: ${location.href}\nStep: ${$('nowText').textContent}\nEye: ${getFlags().eye}${getFlags().dye ? ', dye in' : ''}\nLamp: ${s}`;
+  $('wrongLink').href = `mailto:slee0339@usc.edu?subject=${encodeURIComponent('Slit lamp simulator: this looks wrong')}&body=${encodeURIComponent(body)}`;
+});
+
 // ---- Screens ----
 
 const MODULES = { learn: './lessons.js', cases: './cases.js', procedures: './procedures/index.js', practice: './practice.js' };

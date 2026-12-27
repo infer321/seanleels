@@ -20,6 +20,7 @@ const S = {
   roYag2: { label: 'Review of Optometry, Take charge of cataract care with laser capsulotomy', url: 'https://www.reviewofoptometry.com/article/Take-Charge-of-Cataract-Care-with-Laser-Capsulotomy' },
   crst: { label: 'CRSToday 2021, Nd:YAG Capsulotomy', url: 'https://crstoday.com/crst-issues/mar-2021/ndyag-capsulotomy/44430/?single=true' },
   yagEnergy: { label: 'Nd:YAG capsulotomy energy and complications, 474 eyes (PMC4424716)', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4424716' },
+  spaide: { label: 'Spaide et al., Ophthalmology 2020;127:1498-1506: how far two readers differ', url: 'https://doi.org/10.1016/j.ophtha.2020.04.033' },
   gstt: { label: 'Guy’s and St Thomas’ NHS, YAG laser capsulotomy', url: 'https://guysandstthomas.nhs.uk/health-information/yag-laser-capsulotomy' },
 };
 
@@ -37,12 +38,13 @@ export const PROCEDURES = [
       'Thick bands read too high: dry the tip. Thin bands read too low: ask for a few blinks.',
       'Halves of unequal size read too high. Center the tip first.',
       'The half circles move with the pulse. That is normal.',
+      'Two readers of the same eye can differ by about 4 mmHg. This practice asks you to be within 2, which is stricter.',
       'A thick cornea can read too high. A thin one can read too low.',
       'If the cornea has more than 3 diopters of astigmatism, turn the tip so its red mark lines up with the flattest axis.',
       'Do not touch an eye that may be torn, or a cornea with an infection or a missing surface.',
       'Disinfect the tip between patients the way its maker says. For this one the maker says no alcohol.',
     ],
-    sources: [S.ifu, S.iop, S.statT, S.moran, S.optician, S.pulse],
+    sources: [S.ifu, S.iop, S.statT, S.moran, S.optician, S.pulse, S.spaide],
     unsourced: [
       'How many mmHg a thick or thin band adds or takes away (1 mmHg per 0.1 mm here). Only the direction is sourced.',
       'How much unequal halves add. It follows from the geometry of this model.',
