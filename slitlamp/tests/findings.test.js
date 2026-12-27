@@ -79,6 +79,12 @@ test('taking away what a sign needs hides it', () => {
   assert.equal(without('cells', { magIndex: 0 }), false);
   assert.equal(without('narrowAngle', { illumAngle: 30 }), false);
   for (const id of ['cortical', 'psc']) assert.equal(without(id, { focus: 0 }), false);
+  for (const patch of [{}, { illumAngle: 20, slitWidth: 1, slitHeight: 5, aimX: 0 }]) {
+    assert.equal(without('psc', { ...patch, focus: -3.4 }), false, 'the front of the lens is not where this cataract sits');
+    assert.equal(without('psc', { ...patch, focus: patch.aimX === 0 ? -7.3 : -7.1 }), true, 'the back of the lens is');
+  }
+  for (const focus of [-3.5, -4.3, -5.3]) assert.equal(without('nuclear', { focus }), true, `the center of the lens is thick: ${focus}`);
+  assert.equal(without('nuclear', { focus: -8 }), false);
   for (const id of IDS) {
     assert.equal(without(id, { focus: 5 }), false, `${id} out of focus`);
     assert.equal(without(id, { aimY: 6, slitHeight: 1 }), false, `${id} beam elsewhere`);
@@ -88,7 +94,7 @@ test('taking away what a sign needs hides it', () => {
 test('sharp corneal signs agree with optics.inFocus', () => {
   for (const id of ['abrasion', 'dendrite', 'foreignBody', 'kp']) {
     const [state, flags] = setUp(id, flagsFor(id));
-    for (let focus = -5; focus <= 5; focus += 0.1) {
+    for (let focus = optics.LIMITS.focus.min; focus <= 5; focus += 0.1) {
       const s = { ...state, focus };
       if (isVisible(id, s, flags)) assert.equal(optics.inFocus(s, 'cornea'), true, `${id} ${focus}`);
     }
@@ -160,14 +166,15 @@ function fakeContext(log) {
     set: (t, k, v) => { colorOK(v); t[k] = v; return true; },
   });
 }
-function paint(list, state, flags = {}) {
+function paint(list, state, flags = {}, time = 0) {
   optics.setEye(eyePatches(list));
   const size = 480;
   const vm = optics.viewModel(state, size);
   const s = vm.pxPerMm;
   const log = [];
-  const layers = { eye: fakeContext(log), cornea: fakeContext(log), lens: fakeContext(log) };
+  const layers = { eye: fakeContext(log), cornea: fakeContext(log), lens: fakeContext(log), deep: fakeContext(log), aqueous: fakeContext(log) };
   const env = {
+    time,
     X: (x) => size / 2 + (x - vm.aimX) * s, Y: (y) => size / 2 - (y - vm.aimY) * s, s, vm, state, flags: { eye: 'OD', dye: false, findings: list, ...flags }, EYE: optics.EYE, size, layers,
     rgba: (c, a) => `rgba(${c}, ${a})`,
     lit(c, depthAt, fn) {
@@ -185,6 +192,24 @@ function paint(list, state, flags = {}) {
   }
   return log.length;
 }
+
+test('the beam holds as many cells as the grade says, wherever a learner may count them', () => {
+  globalThis.Path2D ??= FakePath;
+  const RANGE = { 0.5: [1, 5], 1: [6, 15], 2: [16, 25], 3: [26, 50], 4: [51, 200] }; // SUN
+  for (const [grade, [lo, hi]] of Object.entries(RANGE)) {
+    const { setup } = howToSee('cells');
+    const counts = [];
+    for (const magIndex of [2, 3]) for (const illumAngle of [45, 60, -50]) for (const focus of [-2.7, -2.9, setup.focus]) for (const time of [0, 7, 40]) {
+      const s = { ...optics.DEFAULTS, ...setup, magIndex, illumAngle, focus };
+      const drawn = (list) => paint(list, s, {}, time);
+      // Each cell is drawn with three calls: beginPath, arc, fill
+      counts.push((drawn([{ id: 'cells', grade: +grade }]) - drawn([])) / 3);
+    }
+    const mean = counts.reduce((a, b) => a + b) / counts.length;
+    assert.ok(mean >= lo && mean <= hi, `grade ${grade} holds ${mean.toFixed(1)}: ${counts}`);
+    if (+grade === 2) for (const n of counts) assert.ok(n >= lo && n <= hi, `the lesson asks for this grade, so every look has to count right: ${counts}`);
+  }
+});
 
 test('the painter draws without error at the extremes', () => {
   globalThis.Path2D ??= FakePath;

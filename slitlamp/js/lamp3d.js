@@ -5,7 +5,7 @@
 // manual names "the knob on the power supply which adjusts the intensity of the slit illumination", and the BQ 900 manual lists
 // an illumination control fitted in or on the table, with a knob marked 1 to 10. Here it sits on the table by the examiner's hand.
 import * as T from '../vendor/three.min.js';
-import { EYE, LIMITS, MAG_STEPS, FILTERS, focalDepth, lightGain } from './optics.js';
+import { EYE, LIMITS, MAG_STEPS, FILTERS, focalDepth, focusLean, lightGain } from './optics.js';
 
 const RAD = Math.PI / 180;
 const MIRROR = 9.6; // distance from the eye to the mirror
@@ -19,7 +19,7 @@ export const TURN = {
   mag: (i) => i * 72 * RAD,
   filter: (i) => (i - 1.5) * 24 * RAD,
   brightness: (b) => (frac('brightness', b) - 0.5) * 270 * RAD,
-  tilt: (mm) => -(mm / LIMITS.focus.max) * 20 * RAD,
+  tilt: (focus) => focusLean(focus) * 20 * RAD,
   side: (mm) => -(mm / LIMITS.aimX.max) * 20 * RAD,
   twist: (mm) => -(mm / LIMITS.aimY.max) * 270 * RAD,
 };
@@ -553,7 +553,7 @@ export function createLamp3D(canvas, { reduced, onRender }) {
     const z = -focalDepth(state.focus) / 10;
     base.position.set(x, 0, z);
     lift.position.y = y;
-    parts.stick.rotation.set(TURN.tilt(-state.focus), 0, TURN.side(state.aimX));
+    parts.stick.rotation.set(TURN.tilt(state.focus), 0, TURN.side(state.aimX));
     parts.ring.rotation.y = TURN.twist(state.aimY);
     for (const wheel of parts.wheels) wheel.rotation.x = z / 1.6;
     const a = state.illumAngle * RAD;

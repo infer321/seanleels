@@ -71,7 +71,6 @@ export function eyePatches(list) {
 export const corneaFront = (r) => sag(Math.min(r, EYE.irisRadius), EYE.corneaRadiusFront);
 export const corneaBack = (r) => (optics.corneaBackAt ? optics.corneaBackAt(r) : EYE.corneaThickness + sag(Math.min(r, EYE.irisRadius), EYE.corneaRadiusBack));
 export const irisDepth = (r) => (optics.irisDepthAt ? optics.irisDepthAt(r) : EYE.irisDepth);
-export const LENS_THICKNESS = 4; // mm (UNSOURCED)
 
 /** How strongly the retina glows back through the pupil: light almost straight on, going in through the pupil. 0 to 1 (limit UNSOURCED). */
 export const RETRO_ANGLE = 8;

@@ -1,5 +1,5 @@
 // Draws the view through the oculars on a canvas. This is an illustration (see DESIGN.md), so raw colors and blur are allowed here.
-import { EYE, viewModel, sag, magOf, focusPlace, hitsCornea, irisDepthAt, corneaBackAt, lightGain, roomLight, SECTION_MAX_WIDTH, FILTERS } from './optics.js';
+import { EYE, viewModel, sag, magOf, focusPlace, hitsCornea, irisDepthAt, corneaBackAt, lensBackAt, lightGain, roomLight, SECTION_MAX_WIDTH, FILTERS } from './optics.js';
 import { eyeTextures, place, fissure, lidEdge, SKIN } from './eye-texture.js';
 
 const COL = {
@@ -64,7 +64,7 @@ function layerScale(blur) {
 export function createView(canvas, { onDescribe } = {}) {
   const ctx = canvas.getContext('2d');
   // One layer per depth, so each can be blurred by its own distance from the focal plane
-  const layers = ['eye', 'cornea', 'lens'].map(() => {
+  const layers = ['eye', 'cornea', 'lens', 'deep', 'aqueous'].map(() => {
     const c = document.createElement('canvas');
     return { c, x: c.getContext('2d'), k: 1 };
   });
@@ -97,10 +97,12 @@ export function createView(canvas, { onDescribe } = {}) {
     const X = (x) => cx + x * s;
     const Y = (y) => cy - y * s;
 
-    const [eye, cornea, lens] = layers;
+    const [eye, cornea, lens, deep, aqueous] = layers;
     eye.blur = vm.blurIris * dpr;
     cornea.blur = vm.blurCornea * dpr;
     lens.blur = vm.blurLens * dpr;
+    deep.blur = vm.blurLensBack * dpr; // the back of the lens is 4 mm behind its front, so it has a blur of its own
+    aqueous.blur = 0; // floating cells each work out their own
     for (const l of layers) {
       l.k = layerScale(l.blur);
       const px = Math.round(canvas.width * l.k);
@@ -113,7 +115,7 @@ export function createView(canvas, { onDescribe } = {}) {
     eye.x.fillStyle = COL.field;
     eye.x.fillRect(0, 0, size, size);
     drawEye(eye.x, X, Y, s, state, art, size);
-    const env = { X, Y, s, vm, state, flags, EYE, size, rgba, layers: { eye: eye.x, cornea: cornea.x, lens: lens.x } };
+    const env = { X, Y, s, vm, state, flags, EYE, size, rgba, layers: { eye: eye.x, cornea: cornea.x, lens: lens.x, deep: deep.x, aqueous: aqueous.x } };
     env.lit = (c, depthAt, paint) => {
       c.save();
       strip(c, X, Y, depthAt, vm.aimY - vm.halfHeight, vm.aimY + vm.halfHeight, vm, null);
@@ -122,16 +124,14 @@ export function createView(canvas, { onDescribe } = {}) {
       c.restore();
     };
     painter?.('base', env);
-    eye.x.globalCompositeOperation = 'screen';
-    cornea.x.globalCompositeOperation = 'screen';
-    lens.x.globalCompositeOperation = 'screen';
+    for (const l of layers) l.x.globalCompositeOperation = 'screen';
     // Light only reaches what the lids leave open
     for (const l of layers) {
       l.x.save();
       fissure(l.x, X, Y);
       l.x.clip();
     }
-    drawBeam({ eye: eye.x, cornea: cornea.x, lens: lens.x }, X, Y, state, vm, flags, art);
+    drawBeam({ eye: eye.x, cornea: cornea.x, lens: lens.x, deep: deep.x }, X, Y, state, vm, flags, art);
     painter?.('light', env);
     for (const l of layers) {
       l.x.restore();
@@ -150,6 +150,11 @@ export function createView(canvas, { onDescribe } = {}) {
     drawBlurred(ctx, eye, canvas.width, eye.blur);
     ctx.globalCompositeOperation = 'screen';
     drawBlurred(ctx, lens, canvas.width, lens.blur);
+    // Over the glow from the retina, not added to it: an opacity at the back of the lens blocks that light
+    ctx.globalCompositeOperation = 'source-over';
+    drawBlurred(ctx, deep, canvas.width, deep.blur);
+    ctx.globalCompositeOperation = 'screen';
+    drawBlurred(ctx, aqueous, canvas.width, 0);
     drawBlurred(ctx, cornea, canvas.width, cornea.blur);
     ctx.globalCompositeOperation = 'source-over';
     ctx.restore();
@@ -295,6 +300,10 @@ function drawBeam(L, X, Y, state, vm, flags, art) {
       strip(c, X, Y, (y) => lensFront(y) + k * step, y0, y1, vm, rgba([170, 186, 204], cortexA * (1 - k / (N + 4))));
     }
     strip(c, X, Y, lensFront, y0, y1, vm, rgba([236, 240, 245], 0.45), 1);
+    // The back of the lens: a fainter line that sharpens only when the focus is pushed all the way in. A wide beam leaves it clear,
+    // like the rest of the lens (brightness UNSOURCED)
+    const thin = Math.max(0, 1 - w / 1.5);
+    if (thin) within(L.deep, X, Y, s, 0, EYE.pupilRadius, () => strip(L.deep, X, Y, (y) => lensBackAt(Math.hypot(vm.aimX, y)), y0, y1, vm, rgba([236, 240, 245], 0.3 * thin), 1));
   });
 
   // Iris and sclera: the still textures, seen where the beam reaches them, in the color of the light

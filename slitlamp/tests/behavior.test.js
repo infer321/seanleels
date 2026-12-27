@@ -127,6 +127,40 @@ page('a wide beam lights the iris beside the pupil, not a block of lens', async 
   assert.ok(r - b > 40, `iris-colored light, got r ${r} b ${b}`);
 });
 
+page('a healthy pupil stays black in a wide beam, and a cataract does not', async (h) => {
+  const lens = async (id) => {
+    await h.p.evaluate(async (list) => (await import('/slitlamp/js/findings/index.js')).applyFindings(list), id ? [{ id }] : []);
+    await h.set({}); // waits for the redraw
+    return lum(await h.px(0));
+  };
+  const iris = async () => Math.max(lum(await h.px(3)), lum(await h.px(-3))); // the beam slides across it as the focus moves
+  for (const slitWidth of [4, 6, 8]) {
+    for (const focus of [0, LENS_FOCUS, -7.3]) {
+      await h.set({ slitWidth, slitHeight: 8, illumAngle: 30, focus, magIndex: 0 });
+      const healthy = await lens();
+      assert.ok(healthy < 45, `pupil ${healthy} at ${slitWidth} mm, focus ${focus}`);
+      assert.ok(healthy < 0.6 * (await iris()), 'darker than the iris around it');
+      assert.ok((await lens('nuclear')) > healthy + 15, 'a cataract is brighter');
+    }
+  }
+});
+
+page('the back of the lens sharpens only when the focus reaches it', async (h) => {
+  // The brightest step between neighboring pixels across the middle of the pupil, with a cataract at the back of the lens
+  const edge = (focus) => h.p.evaluate(async (f) => {
+    (await import('/slitlamp/js/findings/index.js')).applyFindings([{ id: 'psc' }]);
+    (await import('/slitlamp/js/state.js')).set({ slitWidth: 1, slitHeight: 4, illumAngle: 20, magIndex: 1, aimX: 0, aimY: 0, focus: f });
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const c = document.getElementById('ocular');
+    const row = c.getContext('2d').getImageData(0, c.height / 2, c.width, 1).data;
+    let most = 0;
+    for (let x = Math.round(c.width * 0.4); x < c.width * 0.6; x++) most = Math.max(most, Math.abs(row[x * 4] - row[x * 4 + 4]));
+    return most;
+  }, focus);
+  const [front, back] = [await edge(LENS_FOCUS - 1.5), await edge(-7.3)];
+  assert.ok(back > 3 * front, `front ${front}, back ${back}`);
+});
+
 page('the lamp diagram moves toward the eye when the joystick goes toward the patient', async (h) => {
   await h.set({ focus: -5 });
   const toward = await h.top('#lampScope');

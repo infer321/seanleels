@@ -1,5 +1,5 @@
 // Top-down diagram of the slit lamp: eye, microscope, light arm and beam. Moves with the controls.
-import { magOf } from './optics.js';
+import { magOf, focusLean } from './optics.js';
 
 const EYE = { x: 160, y: 196 };
 
@@ -29,7 +29,7 @@ export function createLamp(svg) {
     const rad = (a * Math.PI) / 180;
     $('lampArm').setAttribute('transform', `rotate(${-a} ${EYE.x} ${EYE.y})`);
     // The joystick moves the light and the microscope together. The eye is at the bottom, so toward the patient (negative) is down
-    $('lampBase').setAttribute('transform', `translate(0 ${-state.focus * 2})`);
+    $('lampBase').setAttribute('transform', `translate(0 ${-focusLean(state.focus) * 10})`);
     const half = Math.max(0.6, Math.min(8, state.slitWidth * 0.8));
     const far = 118;
     const fx = EYE.x - Math.sin(rad) * far;

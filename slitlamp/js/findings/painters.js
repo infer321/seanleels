@@ -3,9 +3,9 @@
 // seed, so the eye looks the same on every redraw. Shapes are built in mm around the pupil center, y up.
 import * as optics from '../optics.js';
 
-import { paramsOf, nasalSide, hyphemaHeight, corneaFront, corneaBack, irisDepth, redReflex, cellCount, seeded, LENS_THICKNESS } from './model.js';
+import { paramsOf, nasalSide, hyphemaHeight, corneaFront, corneaBack, irisDepth, redReflex, cellCount, seeded } from './model.js';
 
-const { EYE, FILTERS, blurAt, sag } = optics;
+const { EYE, FILTERS, blurAt, focalDepth, lensBackAt, sag } = optics;
 const TAU = Math.PI * 2;
 const SIGN_IN_ROOM_LIGHT = 0.6; // how solid a sign looks outside the beam (a teaching default, UNSOURCED)
 const gainOf = (b) => (optics.lightGain ? optics.lightGain(b) : b);
@@ -160,13 +160,16 @@ function soft(c, path, color, a, inner = 0.5, n = 7) {
 /**
  * Clear cornea and lens scatter little light. In a thin section their lines look bright; opened up, the block should let the iris
  * and the black pupil show through, or nothing on it stands out. The view draws both widths the same, so this thins the wide block.
+ * With the slit wide open they thin out further, so a healthy pupil stays black: gray there would read as a cataract.
  * The healthy eye gets it too. If view2d.js takes this over, it sets env.clearMedia and this steps aside. (Amount UNSOURCED)
  */
 function clearMedia(k) {
   if (k.env.clearMedia) return;
   const wide = Math.max(0, Math.min(1, (k.state.slitWidth - 0.3) / 1.2));
   if (!wide) return;
-  for (const [c, a] of [[k.layers.cornea, 0.62], [k.layers.lens, 0.6 + 0.25 * k.blue]]) {
+  // Not in blue light: there the dye on the cornea is what the wide beam is for
+  const open = Math.max(0, Math.min(1, (k.state.slitWidth - 1.5) / 2.5)) * (1 - k.blue);
+  for (const [c, a] of [[k.layers.cornea, 0.62 + 0.26 * open], [k.layers.lens, Math.max(0.6 + 0.25 * k.blue, 0.6 + 0.33 * open)]]) {
     k.over(c, 'destination-out', () => { c.fillStyle = `rgba(0, 0, 0, ${(a * wide).toFixed(3)})`; c.fillRect(0, 0, k.env.size, k.env.size); });
   }
 }
@@ -406,11 +409,30 @@ function flare(k, p) {
 }
 
 const BOX = { x: 5, y: 5 }; // half the width and height of the block of aqueous that is filled with cells
+const AQUEOUS = 3; // mm of it in front of the pupil
+const REACH = 1.2; // mm in front of or behind the focus where a cell still shows as a speck (UNSOURCED)
+const COUNTED = 1.7; // mm of the aqueous in reach, with the focus just in front of the lens where cells are counted
+/**
+ * As many cells as make the 1 mm by 1 mm beam hold what the grade says, at the focus where they are counted. The aqueous is cut into
+ * equal blocks with one cell somewhere in each. That keeps the count near the grade wherever the beam lands, as pure chance would not.
+ */
 const cellField = (grade) => once(`cells${grade}`, () => {
   const rnd = seeded(61);
-  // A 1 mm by 1 mm beam crosses about 3 mm of aqueous
-  const n = Math.round((cellCount(grade) / 3) * BOX.x * 2 * BOX.y * 2 * 3);
-  return Array.from({ length: n }, () => ({ x: (rnd() * 2 - 1) * BOX.x, y: (rnd() * 2 - 1) * BOX.y, u: rnd(), r: 0.7 + rnd() * 0.6, a: 0.75 + rnd() * 0.25, w: rnd() * TAU }));
+  const density = cellCount(grade) / COUNTED;
+  if (!density) return [];
+  const layers = Math.max(1, Math.round(AQUEOUS * Math.cbrt(density)));
+  const side = Math.round(Math.sqrt((density * AQUEOUS * BOX.x * 2 * BOX.y * 2) / layers));
+  const inside = () => 0.15 + rnd() * 0.7; // off the edges of its block, so two cells seldom overlap
+  const list = [];
+  for (let l = 0; l < layers; l++) {
+    for (let i = 0; i < side * side; i++) {
+      list.push({
+        x: (((i % side) + inside()) / side * 2 - 1) * BOX.x, y: ((Math.floor(i / side) + inside()) / side * 2 - 1) * BOX.y, u: (l + inside()) / layers,
+        r: 0.7 + rnd() * 0.6, a: 0.75 + rnd() * 0.25, w: rnd() * TAU,
+      });
+    }
+  }
+  return list;
 });
 const DRIFT = 0.06; // mm per second (UNSOURCED)
 
@@ -426,6 +448,7 @@ function cells(k, p) {
   const c = k.layers.aqueous || k.layers.lens;
   const own = k.layers.aqueous ? 0 : vm.blurLens;
   const t = clock(env);
+  const focus = focalDepth(state.focus);
   const halfW = state.slitWidth / 2;
   const halfH = state.slitHeight / 2;
   const dot = Math.max(0.6, 0.016 * k.s); // px: a cell is far smaller than the eye can size, so it reads as a point of light
@@ -440,12 +463,13 @@ function cells(k, p) {
     const from = corneaBack(off) + 0.05;
     const to = off < EYE.pupilRadius ? lensFront(off) : irisDepth(off);
     const depth = from + (to - from) * q.u;
-    if (Math.abs(x - vm.xAt(depth, y)) > halfW) continue;
+    const away = Math.abs(depth - focus);
+    if (away > REACH || Math.abs(x - vm.xAt(depth, y)) > halfW) continue;
     // Each cell is as sharp as its own depth allows; the layer adds its share of blur later
     const blur = Math.max(0, blurAt(depth, state, env.size) - own);
-    if (blur > 5) continue;
     const r = dot * q.r + blur * 0.35;
-    c.fillStyle = k.beam([250, 250, 240], q.a * Math.min(1, ((dot * q.r) / r) ** 0.9));
+    // It fades over the last bit instead of blinking out as the focus moves
+    c.fillStyle = k.beam([250, 250, 240], q.a * Math.min(1, ((dot * q.r) / r) ** 0.9) * Math.min(1, (REACH - away) / 0.2));
     c.beginPath();
     c.arc(env.X(x), env.Y(y), r, 0, TAU);
     c.fill();
@@ -535,7 +559,7 @@ function nuclear(k, p, glow) {
   const j = Math.min(4, i + 1);
   const color = colors[i].map((v, n) => v + (colors[j][n] - v) * (g - i));
   const c = k.layers.lens;
-  const mid = EYE.chamberDepth + LENS_THICKNESS / 2;
+  const mid = EYE.chamberDepth + EYE.lensThickness / 2;
   const half = 1.25;
   const R = 3.1;
   const curve = (y) => Math.sqrt(Math.max(0, 1 - (Math.hypot(k.vm.aimX, y) / R) ** 2));
@@ -622,7 +646,7 @@ function cortical(k, p, glow, side) {
 }
 
 function psc(k, p, glow) {
-  const c = k.layers.lens;
+  const c = k.layers.deep || k.layers.lens; // blurred by its own depth: with the front of the lens sharp, this is not
   const r = p.size / 2;
   const plaque = blob(91, 0.3, 50, 1.04);
   const grains = speckle(92, 260, 0.02, 0.085, 0.62);
@@ -641,7 +665,7 @@ function psc(k, p, glow) {
         c.fill(bubbles);
       }));
     }
-    const back = () => EYE.chamberDepth + LENS_THICKNESS - 0.25;
+    const back = (y) => lensBackAt(Math.hypot(k.vm.aimX, y)) - 0.1; // just inside the back
     k.env.lit(c, back, (cc) => k.mm(cc, 0.1, -0.1, r, () => {
       soft(cc, plaque, (a) => k.beam([214, 204, 168], a), glow ? 0.2 : 0.6, 0.4, 8);
       cc.fillStyle = k.beam([244, 236, 206], glow ? 0.15 : 0.5);

@@ -1,7 +1,7 @@
 // The dial beside the lamp: one large copy of the part you clicked, that turns, swings or slides the way the part does.
 // It holds the only number in the room. levers.js says which part is open and how a step changes it.
 import { get, set, settleSoon, subscribe } from './state.js';
-import { LIMITS, MAG_STEPS, FILTERS } from './optics.js';
+import { LIMITS, MAG_STEPS, FILTERS, focusLean } from './optics.js';
 
 const RAD = Math.PI / 180;
 const SIZE = 140; // the drawing's own units
@@ -86,7 +86,7 @@ function pad() {
   return {
     svg: `<circle class="d-pad" cx="${MID}" cy="${MID}" r="51"/>${line(MID, 26, MID, 114, 'd-grip')}${line(26, MID, 114, MID, 'd-grip')}${words(MID, 9, 'Patient')}${words(MID, 132, 'You')}
       <g data-move><circle class="d-body" cx="${MID}" cy="${MID}" r="14"/><circle class="d-dot" cx="${MID}" cy="${MID}" r="4"/></g>`,
-    pose: (g, s) => g.setAttribute('transform', `translate(${((s.aimX / LIMITS.aimX.max) * TRAVEL).toFixed(1)} ${((s.focus / LIMITS.focus.max) * TRAVEL).toFixed(1)})`),
+    pose: (g, s) => g.setAttribute('transform', `translate(${((s.aimX / LIMITS.aimX.max) * TRAVEL).toFixed(1)} ${(focusLean(s.focus) * TRAVEL).toFixed(1)})`),
     drag: (s, from) => (p) => ({ aimX: snap('aimX', s.aimX + (p.x - from.x) * per('aimX')), focus: snap('focus', s.focus + (p.y - from.y) * per('focus')) }),
   };
 }
