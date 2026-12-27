@@ -528,3 +528,32 @@ for (const [width, height] of [[390, 844], [375, 667]]) {
     }, { at, viewport: { width, height } });
   }
 }
+
+page('changing the address lets go of a part being dragged', async (h) => {
+  const [x, y] = await h.center('#lever-height');
+  await h.p.mouse.move(x, y);
+  await h.p.mouse.down();
+  await h.p.mouse.move(x + 20, y - 20);
+  await h.p.evaluate(() => { location.hash = '#cases'; });
+  await h.p.waitForTimeout(300);
+  const a = await h.get();
+  await h.p.mouse.move(x + 200, y - 200);
+  assert.deepEqual(await h.get(), a);
+  await h.p.mouse.up();
+});
+
+page('Tab goes past the parts without opening a dial; an arrow key opens it', async (h) => {
+  await h.p.locator('#lever-angle').focus();
+  await h.p.keyboard.press('Tab');
+  assert.equal(await h.p.isVisible('#dial'), false);
+  await h.p.keyboard.press('ArrowUp');
+  assert.equal(await h.p.isVisible('#dial'), true);
+});
+
+page('when a lesson swaps the dial under the keyboard, the focus stays in the dial', async (h) => {
+  await h.p.locator('.dial-keys button').last().focus();
+  for (let i = 0; i < 2; i++) await h.p.keyboard.press('Enter');
+  await h.p.waitForTimeout(3000);
+  assert.equal(await h.p.textContent('.dial-name'), 'Light arm');
+  assert.equal(await h.p.evaluate(() => !!document.activeElement.closest('#dial')), true);
+}, { at: '#learn/optic-section' });

@@ -179,6 +179,7 @@ export function createDial(box, { step, text, onClose }) {
     open(lever) {
       if (l === lever) return;
       drop();
+      const had = box.contains(document.activeElement);
       l = lever;
       box.hidden = false;
       box.setAttribute('aria-label', `${l.label} dial`);
@@ -198,6 +199,8 @@ export function createDial(box, { step, text, onClose }) {
         b.addEventListener('pointerleave', letGo);
         return b;
       }));
+      // The buttons were just replaced, so give the keyboard its place back
+      if (had) $('dial-keys').firstChild.focus({ preventScroll: true });
       show(get());
     },
     close() {

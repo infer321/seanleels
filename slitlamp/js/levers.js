@@ -86,8 +86,12 @@ export async function createLevers({ getText }) {
     el.innerHTML = '<span class="ring"></span><span class="tag-name"></span>';
     el.querySelector('.tag-name').textContent = l.label;
     el.addEventListener('pointerdown', (e) => grab(l, e, el, lamp.spotHeight(l.name)));
-    el.addEventListener('keydown', (e) => press(l, e));
-    el.addEventListener('focus', () => { if (el.matches(':focus-visible')) open(l); });
+    // The dial opens when the part is worked, not merely passed with Tab
+    el.addEventListener('keydown', (e) => {
+      if (/^(Arrow|Page|Home|End|Enter| )/.test(e.key)) open(l);
+      if (e.key === 'Enter' || e.key === ' ') e.preventDefault();
+      press(l, e);
+    });
     el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') point(l.name); });
     el.addEventListener('pointerleave', () => point(null));
     $('levers').append(el);
@@ -268,7 +272,8 @@ export async function createLevers({ getText }) {
       if (Object.entries(patch).some(([k, v]) => v !== get()[k])) set(patch, { settled: false, pace: l.stepped ? 'step' : 'track' });
     };
     const end = (ev) => {
-      if (ev.pointerId !== e.pointerId) return;
+      if (ev.pointerId !== undefined && ev.pointerId !== e.pointerId) return;
+      window.removeEventListener('hashchange', end);
       el.removeEventListener('pointermove', move);
       el.removeEventListener('pointerup', end);
       el.removeEventListener('pointercancel', end);
@@ -280,6 +285,7 @@ export async function createLevers({ getText }) {
     el.addEventListener('pointermove', move);
     el.addEventListener('pointerup', end);
     el.addEventListener('pointercancel', end);
+    window.addEventListener('hashchange', end); // another screen: the hand lets go
   }
 
   function press(l, e) {

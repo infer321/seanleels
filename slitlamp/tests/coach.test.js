@@ -157,3 +157,18 @@ test('case feedback: dye and the filter are named', () => {
   const how = howToSee('abrasion');
   assert.equal(whyMissed(changesForSign('abrasion', { ...how.setup, filter: 0 }, { ...getFlags(), dye: false }, isVisible, how)), 'You were close. Your best look still needed fluorescein dye and the cobalt blue filter.');
 });
+
+test('case feedback: "close" is only said when it was', () => {
+  const near = (key, from, to, extra = {}) => ({ key, from, to, gap: Math.abs(to - from), up: to > from, ...extra });
+  assert.match(whyMissed([near('magIndex', 1, 2)]), /^You were close/);
+  assert.equal(whyMissed([near('illumAngle', -45, 40)]), 'Your best look still needed the light from the other side.');
+  for (const far of [near('magIndex', 0, 3), near('aimX', -5, 0), near('focus', 3, -1), near('illumAngle', 0, 45), near('slitWidth', 8, 0.2)]) {
+    assert.match(whyMissed([far]), /^Your best look still needed/, far.key);
+  }
+  assert.equal(whyMissed(null), '', 'saved before the closest look was kept: say nothing rather than guess');
+});
+
+test('case feedback: an older saved case gets no made-up reason', () => {
+  const old = { stage: 'feedback', parts: [], seen: [], dye: false, note: {}, dx: '', plan: '', reason: '' };
+  assert.equal(createCase({ signs: [{ id: 'kp' }] }, old).get().near, null);
+});

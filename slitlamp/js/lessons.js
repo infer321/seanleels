@@ -206,7 +206,9 @@ function showLesson(root, api, lesson, findings) {
     if (!step) return api.setCoach('Good. That was the last step.');
     const noDye = progress.solutionFlags().dye && !api.getFlags().dye;
     const done = isQuestion(step) ? 'Now answer the question.' : '';
-    const say = noDye ? 'There is no dye in the eye. Put it in.' : !fixes ? '' : fixes.length ? line(fixes[0], api.get(), progress.place()) : done;
+    // The step's own test may not mind the light, but nobody can examine an eye they can't see
+    const dim = api.get().brightness < 0.2 && !fixes?.some((f) => f.key === 'brightness') ? 'The light is too dim. Turn the brightness up.' : '';
+    const say = noDye ? 'There is no dye in the eye. Put it in.' : dim ? dim : !fixes ? '' : fixes.length ? line(fixes[0], api.get(), progress.place()) : done;
     api.setCoach(say && good + say);
   }
 

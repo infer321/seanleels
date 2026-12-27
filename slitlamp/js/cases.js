@@ -231,8 +231,8 @@ function openCase(root, api, data, item, { applyFindings, isVisible, howToSee, F
     ],
     dx: () => [
       heading('Diagnosis'),
-      historyAgain(),
       choices('dx', 'What is the most likely diagnosis?', item.dx.options.map((o) => ({ id: o, label: data.diagnoses[o] })), run.get().dx, (dx) => run.put({ dx })),
+      historyAgain(),
       problem(),
       actions(button('Back', () => go('note')), button('Choose the next step', () => (run.get().dx ? go('plan') : complain('Pick one diagnosis first.')), 'primary')),
     ],
@@ -295,7 +295,7 @@ function openCase(root, api, data, item, { applyFindings, isVisible, howToSee, F
         : el('p', { text: 'There was no disease to find.' }),
       r.seen.length ? signList(r.seen) : '',
       r.missed.length ? el('h3', { text: 'What you missed' }) : '',
-      r.missed.length ? signList(r.missed, (sign) => whyMissed(s.near[sign])) : '',
+      r.missed.length ? signList(r.missed, (sign) => whyMissed(s.near ? s.near[sign] : null)) : '',
       r.skipped.length ? el('p', { class: 'note', text: `Parts you did not look at: ${r.skipped.map((p) => PART_NAMES[p].toLowerCase()).join(', ')}.` }) : '',
       el('h3', { text: `Your exam note: ${r.noteRight} of ${PARTS.length} right` }),
       el('ul', { class: 'list' }, r.note.map((n) => el('li', { class: 'item case-answer' }, el('span', { class: 'case-answer-text' }, el('b', { text: `${PART_NAMES[n.part]}. ` }), labelOf(n.part, n.given), n.right ? '' : el('span', { class: 'case-fix', text: `Look for: ${labelOf(n.part, n.answer).toLowerCase()}.` })), right(n.right)))),
