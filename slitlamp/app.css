@@ -30,7 +30,11 @@ b { font-weight: 600; color: var(--heading); }
 .quiet { display: inline-flex; align-items: center; align-self: flex-start; min-height: var(--tap); font-size: var(--fs-meta); text-decoration: none; }
 .quiet:hover { text-decoration: underline; }
 .places-nav { display: none; }
-.js .places-nav { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); }
+.js[data-open="all"] .places-nav { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); }
+/* Until the first lesson is done, one quiet button stands where the places will be */
+#skipFirst { display: none; }
+[data-open="first"] #skipFirst { display: block; }
+[data-open="first"] #keyBtn { display: none; }
 .places-nav a { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--muted); text-decoration: none; border-block: 2px solid transparent; }
 .places-nav a:hover { color: var(--heading); border-bottom-color: var(--border-strong); }
 .places-nav a[aria-current] { color: var(--heading); font-weight: 500; border-bottom-color: var(--accent); }
@@ -42,7 +46,7 @@ b { font-weight: 600; color: var(--heading); }
   .top-row { display: contents; }
   #helpBtn { order: 4; }
   .title-row { order: 1; }
-  .places-nav { order: 2; margin-left: auto; }
+  .places-nav, #skipFirst { order: 2; margin-left: auto; }
   .limit { order: 5; width: 100%; }
 }
 @media (min-width: 1536px) { .limit { order: 1; width: auto; } }
@@ -83,7 +87,7 @@ h2 { font-family: var(--serif); font-weight: 500; font-size: var(--fs-h3); line-
 @media (min-width: 960px) {
   .js .sim {
     display: grid;
-    grid-template: "now now" "room stage" "screen stage" "sliders stage" / minmax(0, 8fr) minmax(0, 5fr);
+    grid-template: "now now" "room stage" "screen stage" "sliders stage" / minmax(0, 10fr) minmax(var(--eye-col), 11fr);
     align-items: start;
     row-gap: 0;
   }
@@ -94,7 +98,16 @@ h2 { font-family: var(--serif); font-weight: 500; font-size: var(--fs-h3); line-
   .screen { grid-area: screen; }
   .stage { grid-area: stage; position: sticky; top: calc(var(--now-h, 0px) + var(--space-5)); }
   html { scroll-padding-top: calc(var(--now-h, 0px) + var(--space-5)); }
-  .eyepiece { width: min(100%, calc(100vh - 400px), 520px); min-width: 240px; }
+  /* The view is the largest thing on the page: as tall as the window allows, and always wider than the lamp */
+  .js .sim { --eye: clamp(300px, min(calc(100vh - 344px), 50vw), 760px); --eye-col: calc(var(--eye) + 2 * var(--space-4) + 2px); }
+  .stage { padding-inline: var(--space-4); }
+  .eyepiece { width: 100%; max-width: var(--eye); }
+  /* Which eye, and the coach's switch, sit in the corners the round view leaves empty */
+  .view-tools { display: contents; }
+  .eye-name, .coach-field { position: absolute; top: var(--space-1); min-height: var(--tap); display: inline-flex; align-items: center; }
+  .eye-name { left: var(--space-3); }
+  .coach-field { right: var(--space-3); }
+  .stage .quietbtn { order: 2; }
   [data-layout="choose"] .now { min-height: 0; }
 }
 @media (min-width: 960px) and (max-width: 1279.98px) {
@@ -102,8 +115,8 @@ h2 { font-family: var(--serif); font-weight: 500; font-size: var(--fs-h3); line-
 }
 /* Wide: the panel, the lamp and the view side by side, the sliders last */
 @media (min-width: 1280px) {
-  .js .sim { grid-template: "now now now" auto "screen room stage" auto "screen sliders stage" 1fr / minmax(320px, 5fr) minmax(0, 12fr) minmax(0, 8fr); }
-  .stage { padding-inline: var(--space-4); }
+  .js .sim { grid-template: "now now now" auto "screen room stage" auto "screen sliders stage" 1fr / minmax(300px, 1fr) minmax(0, calc(var(--eye-col) - var(--space-2))) var(--eye-col); }
+  .js .sim { --eye: clamp(300px, min(calc(100vh - 344px), 38vw), 760px); }
   /* One lesson, case or procedure: the panel is as tall as the lamp and scrolls by itself */
   [data-layout="do"] .screen { position: sticky; top: calc(var(--now-h, 0px) + var(--space-5)); max-height: max(440px, calc(100vh - 262px)); overflow-y: auto; scrollbar-gutter: stable; scrollbar-width: thin; }
 }
@@ -264,6 +277,19 @@ button { font: inherit; cursor: pointer; }
 @media (max-width: 959.98px) {
   .dial { display: grid; grid-template: "face head" 1fr "face keys" auto / auto 176px; gap: 0 var(--space-2); width: auto; }
   .dial-face { grid-area: face; width: 112px; height: 112px; }
+  .js .places-nav, #skipFirst { padding-inline: 0; }
+}
+/* On a phone the open dial is a bar at the bottom edge: the eye and the step are pinned above, the one control below, and the lamp shows between them */
+@media (max-width: 959.98px) and (min-height: 560px) {
+  .dial, .dial.at-left, .dial.at-bottom { position: fixed; inset: auto 0 0; z-index: 3; grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--space-4); padding: var(--space-1) var(--space-4); border-width: 1px 0 0; border-radius: 0; }
+  .dial-head { height: auto; }
+  .dial-open body { padding-bottom: calc(var(--space-13) - var(--space-1)); }
+  .dial-open { scroll-padding-bottom: var(--space-13); }
+}
+/* A short window has a narrow lamp, so the dial over it is smaller too */
+@media (min-width: 1280px) and (max-height: 800px) {
+  .dial { width: 168px; }
+  .dial-face { width: 112px; height: 112px; }
 }
 .scene-tools { display: flex; flex-wrap: wrap; justify-content: space-between; padding: 0 var(--space-2); border-top: 1px solid var(--scene-line); }
 .places { display: flex; flex-wrap: wrap; }

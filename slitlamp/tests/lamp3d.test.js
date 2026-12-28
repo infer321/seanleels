@@ -453,6 +453,27 @@ for (const [name, setup] of [
   }, { setup });
 }
 
+for (const [width, height] of [[390, 844], [375, 667]]) {
+  page(`at ${width} px, a lesson keeps the eye, the step and its one control on the screen, however far it is scrolled`, async (h) => {
+    for (const y of [0, 300, 1e5]) {
+      await h.p.evaluate((to) => scrollTo(0, to), y);
+      await h.p.waitForTimeout(150);
+      const at = await h.p.evaluate(() => ['.eyepiece', '#now', '#dial'].map((s) => document.querySelector(s).getBoundingClientRect()).map((r) => [r.top, r.bottom]));
+      if (y) assert.ok(at[0][0] >= 0, `eye ${at[0]}`);
+      assert.ok(at[2][1] <= height + 1 && at[2][0] >= at[1][1], `strip ${at[1]}, dial ${at[2]}`);
+    }
+    await h.p.evaluate(() => scrollTo(0, 0));
+    assert.equal(await h.p.textContent('.dial-name'), 'Magnification');
+    assert.equal((await h.get()).magIndex, 2);
+    await h.p.locator('.dial-keys button').first().tap();
+    assert.equal((await h.get()).magIndex, 1);
+    // Nothing at the end of the page is stuck under it
+    await h.p.evaluate(() => scrollTo(0, 1e5));
+    const [foot, top] = await h.p.evaluate(() => [document.querySelector('.foot').getBoundingClientRect().bottom, document.querySelector('#dial').getBoundingClientRect().top]);
+    assert.ok(foot <= top + 1, `${foot} ${top}`);
+  }, { at: '#learn/setup-and-find', viewport: { width, height }, hasTouch: true, isMobile: true });
+}
+
 page('on a phone, view, step and every lever are in sight together, and levers are 44 px apart', async (h) => {
   await h.p.evaluate(() => {
     const s = document.getElementById('scene');

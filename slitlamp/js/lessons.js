@@ -88,6 +88,7 @@ function showLesson(root, api, lesson, findings) {
   let shownScene = null;
   let ready = false;
   let saved = false;
+  let firstDone = false; // this was the first lesson anyone finished here, so the other places have just come up
   let coachedAt = 0; // the step the coach last spoke about
   let fixes = null; // what the lamp still needs for this step, the first thing first (see coach.js). Null when there is no telling
 
@@ -251,6 +252,7 @@ function showLesson(root, api, lesson, findings) {
 
     if (finished && !saved) {
       saved = true;
+      firstDone = !Object.values(api.load('lessons', {}) || {}).some((l) => l?.done);
       api.save('lessons', { ...api.load('lessons', {}), [lesson.id]: { done: true, at: new Date().toISOString() } });
     }
     const step = steps[cur];
@@ -264,7 +266,7 @@ function showLesson(root, api, lesson, findings) {
     if (flags.markers !== markers || flags.control !== control) api.setFlags({ markers, control });
     api.setNow({
       count: finished ? '' : `Step ${cur + 1} of ${steps.length}:`,
-      text: finished ? 'Go on, or try the ideas below the steps.' : back !== null ? `Put step ${back + 1} back first. ${steps[back].text}` : step.text,
+      text: finished ? `Go on, or try the ideas below the steps.${firstDone ? ' Cases, Procedures and Free practice are now at the top of the page.' : ''}` : back !== null ? `Put step ${back + 1} back first. ${steps[back].text}` : step.text,
       hint: finished || back !== null || feedback.includes(hint) ? '' : hint, // never the same words twice
       feedback,
       actions: finished ? [{ label: nextLabel, onClick: () => { location.hash = nextHref; }, primary: true, id: 'goNext' }, RESTART] : actionsFor(step, cur),
@@ -274,7 +276,7 @@ function showLesson(root, api, lesson, findings) {
   /** The strip's two buttons. A question sits below the lamp, so the strip takes you to it. */
   function actionsFor(step, i) {
     if (step.action) return [{ label: step.action, onClick: () => act(step, i), primary: true, id: 'doIt' }, { ...SHOW_ME, primary: false }];
-    if (!isQuestion(step)) return [SHOW_ME, RESTART];
+    if (!isQuestion(step)) return i ? [SHOW_ME, RESTART] : [SHOW_ME];
     const go = () => {
       const { li, extra } = items[i];
       li.scrollIntoView({ block: 'nearest' });

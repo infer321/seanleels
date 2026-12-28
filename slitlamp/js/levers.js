@@ -130,6 +130,7 @@ export async function createLevers({ getText }) {
   function open(l) {
     if (dial.lever() === l) return;
     dial.open(l);
+    document.documentElement.classList.add('dial-open');
     const [w, h, dw, dh] = [stand.clientWidth, stand.clientHeight, box.offsetWidth, box.offsetHeight];
     // Where the rings are, not only the parts: some rings had to move aside
     place();
@@ -145,6 +146,7 @@ export async function createLevers({ getText }) {
   }
   function close() {
     over = false;
+    document.documentElement.classList.remove('dial-open');
     dial.close();
     outline();
   }
@@ -157,7 +159,7 @@ export async function createLevers({ getText }) {
   });
   window.addEventListener('hashchange', () => { if (!getFlags().control) close(); });
 
-  // A lesson opens the dial its step needs. Not on a phone, where the dial would cover half the lamp
+  // A lesson opens the dial its step needs. On a phone it is a bar at the bottom edge, but a very short one has no room for that
   // The hand may not be done with the last one, so the dial never changes under it
   let asked = null;
   let swap = 0;
@@ -186,7 +188,7 @@ export async function createLevers({ getText }) {
     asked = control;
     clearTimeout(swap);
     if (!control) close();
-    else if (window.matchMedia('(min-width: 960px)').matches) follow();
+    else if (window.matchMedia('(min-width: 960px), (min-height: 560px)').matches) follow();
   };
   subscribeFlags(need);
   lamp.setFlags(getFlags(), true);

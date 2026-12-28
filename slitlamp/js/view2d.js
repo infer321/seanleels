@@ -169,7 +169,7 @@ export function createView(canvas, { onDescribe } = {}) {
       overlay(ctx, env);
       ctx.restore();
     }
-    if (onDescribe) onDescribe(describe(goal, viewModel(goal, size)));
+    if (onDescribe) onDescribe(describe(goal, viewModel(goal, size), flags.plain));
   }
 
   return { draw, resize };
@@ -472,8 +472,25 @@ function drawMarkers(ctx, X, Y, state, vm, size) {
   label(ctx, 'A', p.back, [near, size * 0.8], side, size);
 }
 
-/** Plain-language description of the view, for the caption and for screen readers. */
-export function describe(state, vm) {
+// Before the first lesson is done, the caption keeps to words anyone knows
+const PLAIN_FOCUS = {
+  'cornea in focus': 'the cornea, the clear front window, is sharp',
+  'lens front in focus': 'the front of the lens is sharp',
+  'lens back in focus': 'the back of the lens is sharp',
+  'focused in front of the cornea': 'the sharp spot is still in front of the eye',
+  'focused near the cornea': 'the cornea is almost sharp',
+  'focused in the anterior chamber': 'the sharp spot is between the cornea and the lens',
+  'focused inside the lens': 'the sharp spot is inside the lens',
+  'focused behind the lens': 'the sharp spot is behind the lens',
+};
+
+/** A description of the view, for the caption and for screen readers. `plain` leaves out the terms the lessons have not taught yet. */
+export function describe(state, vm, plain = false) {
+  if (plain) {
+    const width = state.slitWidth < 1 ? 'Thin' : state.slitWidth <= 3 ? 'Medium' : 'Wide';
+    const light = hitsCornea(state) ? `${width} beam` : 'The beam misses the cornea';
+    return `${light} · ${PLAIN_FOCUS[focusPlace(state)]} · ${magOf(state)}×${state.filter ? ` · ${FILTERS[state.filter].name.toLowerCase()} filter` : ''}`;
+  }
   let beam;
   if (!hitsCornea(state)) beam = 'The beam misses the cornea';
   else if (Math.abs(state.illumAngle) <= 2) beam = 'Light straight on: the section has no depth';

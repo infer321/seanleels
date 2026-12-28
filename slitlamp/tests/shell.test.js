@@ -80,7 +80,7 @@ after(async () => {
   server?.close();
 });
 
-function page(name, fn, { hash = '', setup, toured = true, ...options } = {}) {
+function page(name, fn, { hash = '#learn', setup, fresh = false, ...options } = {}) {
   test(name, { skip: !chromium && 'Playwright not installed' }, async () => {
     const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 }, reducedMotion: 'reduce', ...options });
     const p = await ctx.newPage();
@@ -93,7 +93,7 @@ function page(name, fn, { hash = '', setup, toured = true, ...options } = {}) {
     await p.route('**/js/cases.js*', js(STAND_IN('cases')));
     await p.route('**/js/procedures/index.js*', js(STAND_IN('procedures')));
     await p.route('**/js/findings/index.js*', js(FINDINGS));
-    if (toured) await p.addInitScript(() => { if (!sessionStorage.once) { sessionStorage.once = 1; localStorage.setItem('slitlamp:tour', '"done"'); } });
+    if (!fresh) await p.addInitScript(() => { if (!sessionStorage.once) { sessionStorage.once = 1; localStorage.setItem('slitlamp:open', 'true'); } });
     const h = {
       p, ctx,
       state: () => p.evaluate(async () => {
@@ -118,7 +118,7 @@ function page(name, fn, { hash = '', setup, toured = true, ...options } = {}) {
   });
 }
 
-page('the start is the list of lessons, with the lamp and the view on the page', async ({ p, title }) => {
+page('the list of lessons, with the lamp and the view on the page', async ({ p, title }) => {
   await title('Learn · Slit Lamp Simulator');
   await p.waitForSelector('.item');
   assert.equal(await p.getAttribute('#places a[href="#learn"]', 'aria-current'), 'page');
@@ -277,7 +277,7 @@ page('clearing progress asks first, in the page, and then clears everything', as
   assert.match(await p.textContent('#clearDone'), /Cleared/);
   assert.equal(await p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('slitlamp:')).length), 0);
   await p.keyboard.press('Escape');
-  await p.click('#places a[href="#learn"]');
+  await p.click('#backLink');
   assert.equal(await p.textContent('.item .status'), 'Not started');
 }, { hash: '#learn/one' });
 
@@ -287,14 +287,12 @@ const noStorage = async ({ p }) => {
   });
 };
 page('with storage off, everything works for this visit', async ({ p }) => {
-  assert.ok(await p.isVisible('#tour'));
-  await p.click('#tourSkip');
   await p.click('.item a');
   await p.click('#showMe');
-  await p.click('#places a[href="#learn"]');
+  await p.click('#backLink');
   await p.waitForSelector('.item');
   assert.equal(await p.textContent('.item .status'), 'Done');
-}, { setup: noStorage, toured: false });
+}, { setup: noStorage, fresh: true });
 
 page('damaged saved data does not stop the page', async ({ p }) => {
   assert.ok(await p.isVisible('.item'));
@@ -303,9 +301,11 @@ page('damaged saved data does not stop the page', async ({ p }) => {
 }, { setup: ({ p }) => p.addInitScript(() => { localStorage.setItem('slitlamp:lessons', '{oops'); localStorage.setItem('slitlamp:eye', '7'); }) });
 
 // Tour
-page('the tour offers itself once, takes no focus, and is remembered', async ({ p, saved, focused }) => {
-  assert.ok(await p.isVisible('#tour'));
-  assert.equal(await focused(), '');
+page('the tour never starts by itself, and Help plays it', async ({ p, focused }) => {
+  assert.equal(await p.isVisible('#tour'), false);
+  await p.click('#helpBtn');
+  await p.click('#tourAgain');
+  assert.equal(await focused(), 'tourNext');
   const seen = [];
   for (let i = 0; i < 4; i++) {
     seen.push(await p.evaluate(() => document.querySelector('.tour-target')?.id || document.querySelector('.tour-target')?.classList[0]));
@@ -314,10 +314,6 @@ page('the tour offers itself once, takes no focus, and is remembered', async ({ 
   assert.deepEqual(seen, ['stage', 'sliders', 'now', 'places']);
   assert.equal(await p.isVisible('#tour'), false);
   assert.equal(await p.locator('.tour-target').count(), 0);
-  assert.equal(await saved('tour'), '"done"');
-  await p.goto(`${base}?flat&again`);
-  await p.waitForSelector('.item');
-  assert.equal(await p.isVisible('#tour'), false);
   await p.click('#helpBtn');
   await p.click('#tourAgain');
   assert.ok(await p.isVisible('#tour'));
@@ -325,20 +321,85 @@ page('the tour offers itself once, takes no focus, and is remembered', async ({ 
   await p.keyboard.press('Escape');
   assert.equal(await p.isVisible('#tour'), false);
   assert.equal(await focused(), 'helpBtn');
-}, { toured: false });
+});
+
+page('the tour leaves out what is not on the page yet', async ({ p }) => {
+  await p.click('#helpBtn');
+  await p.click('#tourAgain');
+  assert.match(await p.textContent('#tourCount'), /1 of 3/);
+}, { fresh: true });
 
 page('the tour never blocks: the page works under it, and a lesson closes it', async ({ p }) => {
+  await p.click('#helpBtn');
+  await p.click('#tourAgain');
   await p.click('#keyBtn');
   assert.equal(await p.getAttribute('#keyBtn', 'aria-pressed'), 'true');
   await p.click('.item a');
   await p.waitForSelector('#showMe');
   assert.equal(await p.isVisible('#tour'), false);
-}, { toured: false, viewport: { width: 390, height: 844 } });
+}, { viewport: { width: 390, height: 844 } });
 
-page('a link straight to a lesson does not start the tour', async ({ p }) => {
+// The first visit
+page('a first visit opens step 1 of the first lesson, and nothing else asks for attention', async ({ p, title, state }) => {
+  await title('About setup-and-find');
+  assert.equal(new URL(p.url()).hash, '#learn/setup-and-find');
   await p.waitForSelector('#showMe');
-  assert.equal(await p.isVisible('#tour'), false);
-}, { toured: false, hash: '#learn/one' });
+  for (const s of ['#places', '#tour', '#keyBtn']) assert.equal(await p.isVisible(s), false, s);
+  assert.ok(await p.isVisible('#skipFirst'));
+  assert.equal((await state()).flags.plain, true);
+}, { hash: '', fresh: true });
+
+page('skipping shows every place, keeps the focus, and is remembered', async ({ p, focused, state }) => {
+  await p.focus('#skipFirst');
+  await p.keyboard.press('Enter');
+  assert.ok(await p.isVisible('#places'));
+  assert.equal(await p.isVisible('#skipFirst'), false);
+  assert.equal(await p.evaluate(() => document.activeElement.getAttribute('href')), '#learn');
+  assert.equal((await state()).flags.plain, false);
+  await p.goto(`${base}?flat&again`);
+  await p.waitForSelector('#showMe');
+  assert.ok(await p.isVisible('#places'));
+}, { hash: '', fresh: true });
+
+page('finishing the first lesson shows every place at once', async ({ p }) => {
+  assert.equal(await p.isVisible('#places'), false);
+  await p.click('#showMe');
+  assert.ok(await p.isVisible('#places'));
+}, { hash: '', fresh: true });
+
+page('a link to a case still works on a first visit, and the places stay after it', async ({ p, title }) => {
+  await title('About one · Cases');
+  assert.ok(await p.isVisible('#places'));
+  await p.click('#places a[href="#learn"]');
+  await p.waitForSelector('.item');
+  assert.ok(await p.isVisible('#places'));
+}, { hash: '#cases/one', fresh: true });
+
+for (const [name, key, value, at] of [
+  ['the lesson that was left half done', 'lesson', { id: 'lens', step: 2 }, '#learn/lens'],
+  ['the next lesson that is not done', 'lessons', { 'setup-and-find': { done: true } }, '#learn/optic-section'],
+]) {
+  page(`coming back opens ${name}, with every place there`, async ({ p }) => {
+    await p.waitForSelector('#showMe');
+    assert.equal(new URL(p.url()).hash, at);
+    assert.equal(await p.isVisible('#places'), key === 'lessons');
+  }, { hash: '', fresh: true, setup: ({ p }) => p.addInitScript(([k, v]) => localStorage.setItem(`slitlamp:${k}`, JSON.stringify(v)), [key, value]) });
+}
+
+page('work saved before this rule counts: earlier cases show every place', async ({ p }) => {
+  await p.waitForSelector('#showMe');
+  assert.ok(await p.isVisible('#places'));
+}, { hash: '', fresh: true, setup: ({ p }) => p.addInitScript(() => localStorage.setItem('slitlamp:cases', '{"case-1":{"status":"solved"}}')) });
+
+for (const [width, height] of [[1440, 900], [1280, 720], [1920, 1080], [1024, 768]]) {
+  page(`the eye is bigger than the lamp at ${width} x ${height}`, async ({ p }) => {
+    await p.waitForSelector('#showMe');
+    const [eye, stage, room] = await p.$$eval('.eyepiece, .stage, .room', (els) => ['eyepiece', 'stage', 'room'].map((c) => els.find((e) => e.classList.contains(c)).getBoundingClientRect()).map((r) => ({ w: r.width, bottom: r.bottom })));
+    assert.ok(stage.w > room.w, `${stage.w} for the eye, ${room.w} for the lamp`);
+    assert.ok(eye.w > height * 0.5, `${eye.w} across`);
+    assert.ok(eye.bottom <= height, 'all of the eye is in sight');
+  }, { hash: '#learn/one', viewport: { width, height } });
+}
 
 // Help
 page('Help opens with the keyboard, closes with Escape, and gives the focus back', async ({ p, focused }) => {
@@ -417,9 +478,10 @@ for (const width of [390, 375, 320]) {
   }, { viewport: { width, height: 740 } });
 }
 
-page('on a laptop, the step, the lamp and the view fit without scrolling', async ({ p }) => {
+page('on a laptop, the step, the lamp and the eye fit without scrolling', async ({ p }) => {
   await p.waitForSelector('#showMe');
-  const bottoms = await p.$$eval('.now, .stage, .eyepiece', (els) => els.map((e) => e.getBoundingClientRect().bottom));
+  // The description under the view may run past the fold; the eye and the coach's line may not
+  const bottoms = await p.$$eval('.now, .eyepiece, .lamp-fig', (els) => els.map((e) => e.getBoundingClientRect().bottom));
   assert.ok(bottoms.every((b) => b <= 900), `${bottoms}`);
 }, { hash: '#learn/one', viewport: { width: 1440, height: 900 } });
 
