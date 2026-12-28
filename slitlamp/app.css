@@ -189,6 +189,7 @@ button { font: inherit; cursor: pointer; }
 .danger { min-height: var(--tap); padding: 0 var(--space-5); border-radius: var(--radius); font-weight: 500; background: transparent; color: var(--risk); border: 1px solid var(--risk); }
 .primary:disabled, .secondary:disabled { opacity: 0.5; cursor: default; }
 .quietbtn { min-height: var(--tap); padding: 0 var(--space-2); background: none; border: 0; color: var(--accent); font-size: var(--fs-meta); }
+a.quietbtn { display: inline-flex; align-items: center; text-decoration: none; }
 .quietbtn:disabled { opacity: 0.5; cursor: default; text-decoration: none; }
 .quietbtn:hover { color: var(--accent-hover); text-decoration: underline; text-underline-offset: 3px; }
 .panel > .secondary { align-self: flex-start; }
