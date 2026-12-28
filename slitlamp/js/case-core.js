@@ -47,6 +47,9 @@ export function lookAt(part) {
 export function createCase(data, saved = null) {
   let s = { stage: 'history', parts: [], seen: [], near: {}, dye: false, note: {}, dx: '', plan: '', reason: '', ...(saved || {}) };
 
+  // Saved before the closest look was kept: there is nothing to say about it
+  if (saved && !saved.near) s.near = null;
+
   const canAnswer = () => NEEDED.every((p) => s.parts.includes(p));
 
   /** Records one settled view, and for each sign not seen yet the closest look so far. Returns true when something new was added. */

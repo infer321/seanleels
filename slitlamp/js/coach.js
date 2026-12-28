@@ -155,11 +155,15 @@ const LACK = {
   focus: (c) => (c.up ? 'a shallower focus' : 'a deeper focus'),
 };
 const CLOSE = 3; // more things off than this, and it wasn't a near miss
+// Off by more than this, or with the light on the wrong side, and it wasn't near either (teaching defaults, not clinical values)
+const FAR = { aimX: 2, aimY: 2, focus: 1.5, illumAngle: 20, slitWidth: 2, slitHeight: 3, magIndex: 1, brightness: 0.4 };
+const far = (c) => c.gap > FAR[c.key] || (c.key === 'illumAngle' && c.from * c.to < 0);
 
 /** For the feedback after a case: what the closest look at a missed sign still lacked. `list` is from changesForSign. */
 export function whyMissed(list) {
+  if (list === null) return ''; // no record of the closest look
   if (!list?.length || list.length > CLOSE) return 'The lamp was never close to the settings that show it.';
   const parts = list.map((c) => LACK[c.key](c));
   const all = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0];
-  return `You were close. Your best look still needed ${all}.`;
+  return `${list.some(far) ? '' : 'You were close. '}Your best look still needed ${all}.`;
 }

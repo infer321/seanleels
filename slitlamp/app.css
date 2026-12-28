@@ -161,6 +161,8 @@ h2 { font-family: var(--serif); font-weight: 500; font-size: var(--fs-h3); line-
 @media (min-width: 960px) {
   .js .stage { display: flex; align-items: center; }
   .caption { order: 1; } /* it runs from one line to three, so it goes last and moves nothing */
+  /* A coach that is switched off keeps its place */
+  .stage:has(#coachField:not([hidden])) .coach[hidden] { display: block !important; visibility: hidden; }
 }
 .eyepiece { aspect-ratio: 1; margin: 0 auto; }
 .eyepiece canvas { display: block; width: 100%; height: 100%; border-radius: 50%; }
@@ -378,6 +380,13 @@ figcaption { font-size: var(--fs-meta); color: var(--muted); }
   .now-head .quiet { display: none; } /* the places are at the top of the page, and this strip has to stay short */
   /* Keep focused controls and jump targets clear of the pinned view and step */
   html { scroll-padding-top: calc(var(--stage-h, 30vh) + var(--now-h, 0px) + var(--space-4)); }
+}
+
+/* A very short window (a phone on its side, or 200% zoom): only the step stays pinned, so there is room to work */
+@media (max-width: 959.98px) and (max-height: 520px) {
+  .js .stage { position: static; }
+  .now { top: 0; }
+  html { scroll-padding-top: calc(var(--now-h, 0px) + var(--space-4)); }
 }
 
 /* The tour: one row in the page, or a bar at the bottom edge on phones */

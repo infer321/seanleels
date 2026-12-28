@@ -652,3 +652,34 @@ page('captions use plain words until the first lesson is done', async (h) => {
   await h.set({ slitWidth: 2, illumAngle: 45, focus: 0 });
   assert.match(await h.caption(), /parallelepiped/);
 }, { fresh: true });
+
+page('on a small laptop every diagnosis choice is in sight, above the next button', async (h) => {
+  await h.p.goto(h.p.url().replace(/#.*/, '#cases/case-1'));
+  await h.p.click('#caseExamine');
+  for (let i = 0; i < 6; i++) { await h.p.click('#caseHelp'); await h.p.waitForTimeout(450); }
+  await h.p.click('#caseWrite');
+  for (const s of await h.p.$$('.case-fields select')) await s.selectOption({ index: 1 });
+  await h.p.getByRole('button', { name: 'Choose the diagnosis' }).click();
+  await h.p.waitForTimeout(500);
+  const [last, bar] = await h.p.evaluate(() => [[...document.querySelectorAll('[name="case-dx"]')].at(-1).closest('label').getBoundingClientRect().bottom, document.querySelector('.next-action').getBoundingClientRect().top]);
+  assert.ok(last <= bar + 1, `choice ends ${last}, button bar starts ${bar}`);
+}, { viewport: { width: 1280, height: 720 } });
+
+page('turning the coach off does not move the words under it', async (h) => {
+  const before = await h.top('#viewCaption');
+  await h.p.click('#coachSwitch');
+  assert.ok(Math.abs((await h.top('#viewCaption')) - before) < 2);
+});
+
+page('the coach does not call a dark view fine', async (h) => {
+  await h.set({ brightness: 0.1 });
+  await h.p.waitForTimeout(500);
+  assert.match(await h.p.textContent('#coach'), /too dim/);
+});
+
+page('at 200% zoom the eye scrolls away, so there is room to work', async (h) => {
+  await h.p.evaluate(() => scrollTo(0, 600));
+  const [bottom] = await h.p.evaluate(() => [document.querySelector('#now').getBoundingClientRect().bottom]);
+  assert.ok(bottom < 200, `the pinned part ends at ${bottom} of 450`);
+}, { viewport: { width: 720, height: 450 } });
+

@@ -172,14 +172,14 @@ function buildHeadrest(m) {
   screw.position.set(L - 1.3, -13.6, -5);
   g.add(screw);
   // The bracket that carries the practice eye runs between the uprights
-  g.add(box(27.2, 0.8, 0.6, m.dull, mid, 0, -7.2, 0.2));
+  g.add(box(27.2, 0.8, 0.6, m.dull, mid, 0, -5, 0.2));
   return g;
 }
 
 function buildEye(m) {
   const g = new T.Group();
   // Practice eye, held by the bracket on the headrest
-  const post = drum(0.7, 3.6, m.dull, 0, 0, -7, 0.1);
+  const post = drum(0.7, 2.2, m.dull, 0, 0, -5.6, 0.1);
   post.rotation.x = Math.PI / 2;
   g.add(post);
   const holder = turned([[0, 0], [1.5, 0], [1.62, 0.3], [1.62, 1.75], [1.5, 1.9], [1.32, 1.9], [1.24, 1.7], [1.24, 0.5]], m.black, 0, 0, -3.1);
@@ -266,7 +266,8 @@ function buildLamp(m) {
 
   // Joystick: tilts at its ball joint, twists to raise the arms
   const JOY = [0, -27.2, 24.2];
-  base.add(turned([[3, 0], [2.95, 0.4], [2.5, 0.55], [2.3, 0.95], [1.9, 1.1], [1.7, 1.5], [1.3, 1.65], [1.1, 2.1], [0, 2.2]], m.rubber, ...JOY));
+  // The boot under it takes the hand too: the stick itself is a small target from the whole-lamp view
+  base.add(tag(turned([[3, 0], [2.95, 0.4], [2.5, 0.55], [2.3, 0.95], [1.9, 1.1], [1.7, 1.5], [1.3, 1.65], [1.1, 2.1], [0, 2.2]], m.rubber, ...JOY), 'joystick'));
   const stick = tag(new T.Group(), 'joystick');
   stick.position.set(...JOY);
   stick.add(turned([[0.5, 0], [0.5, 4.2]], m.steel));
@@ -383,7 +384,6 @@ function buildLamp(m) {
   scopeArm.add(box(3.4, 15.8, 2.8, m.paint, 0, -13.4, 19, 0.7));
   scopeArm.add(box(5.6, 1.6, 6.4, m.black, 0, -5, 19, 0.4));
   scopeArm.add(box(7.4, 7.4, 8.4, m.paint, 0, -0.4, 19.4, 1.3));
-  scopeArm.add(box(7.46, 7.46, 0.1, m.rubber, 0, -0.4, 16.6, 1.3), box(3.46, 0.1, 2.86, m.rubber, 0, -18.4, 19, 0.02));
   const nose = turned([[0, 0], [2.5, 0], [2.75, 0.3], [2.75, 1.5], [2.35, 1.7], [2.2, 0.9], [0, 0.85]], m.black, 0, 0, 14.6);
   nose.rotation.x = -Math.PI / 2;
   nose.position.z = 15.4;
@@ -437,8 +437,8 @@ function buildLamp(m) {
 }
 
 const PLACES = {
-  seat: { at: [-62, 34, 112], to: [2.5, -5.6, 8], fov: 26 },
-  eye: { at: [30, 11, 24], to: [-1.6, 0, 1.4], fov: 15 },
+  seat: { at: [-62, 34, 112], to: [4.6, -6.2, 8], fov: 26 },
+  eye: { at: [22, 24, 26], to: [-0.6, 0, 1], fov: 15 },
   above: { at: [0, 120, 40], to: [0, -10, 9], fov: 22 },
 };
 
@@ -478,7 +478,7 @@ export function createLamp3D(canvas, { reduced, onRender }) {
   parts.bright = bright;
 
   // The beam: a thin wedge of lit air, and the bright patch where it lands on the eye
-  const air = new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({ transparent: true, opacity: 0.34, vertexColors: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
+  const air = new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({ transparent: true, opacity: 0.14, vertexColors: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
   air.geometry.setAttribute('position', new T.BufferAttribute(new Float32Array(8 * 3), 3));
   // Brightest at the slit's focus, fainter toward the mirror
   air.geometry.setAttribute('color', new T.BufferAttribute(new Float32Array([...Array(12).fill(0.35), ...Array(12).fill(1)]), 3));
@@ -502,13 +502,13 @@ export function createLamp3D(canvas, { reduced, onRender }) {
   };
   const spots = {
     joystick: spot(parts.stick, 0, 4.6, 1.1),
-    twist: spot(parts.stick, 0, 10.4, 0),
+    twist: spot(parts.stick, 0, 9.2, 1.75),
     angle: spot(lightArm, 2.2, -7, 12.6),
     width: spot(lightArm, 4.1, -16.2, 12.4),
-    height: spot(lightArm, 0, 9.2, MIRROR + 4.6),
+    height: spot(lightArm, 1.25, 9.2, MIRROR + 4),
     filter: spot(parts.lever, 0, 0, 5.4),
     mag: spot(parts.mag.parent, 5.5, 0.2, 19),
-    brightness: spot(room, BRIGHT.x, -28.6, BRIGHT.z),
+    brightness: spot(room, BRIGHT.x, -30, BRIGHT.z + 1.8),
   };
 
   const camera = new T.PerspectiveCamera(30, 1, 1, 300);
