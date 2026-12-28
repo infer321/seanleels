@@ -4,6 +4,8 @@
   "purpose": "Cut a thin slice of light to judge depth.",
   "minutes": 4,
   "updated": "Dec 2026",
+  "patient": "A 45-year-old has a small white spot on the cornea. How deep does it go?",
+  "why": "A thin slice of light seen at an angle shows depth, which a wide beam hides.",
   "intro": "An optic section is a thin slice of light through the cornea, seen at an angle. The front and back of the cornea show up as two separate bright lines with the grey stroma between them, so you can judge depth: how deep a scar or foreign body sits, and roughly how thick the cornea is. The view shows a right eye lit from the temporal side, so the light comes from your left.",
   "introSrc": [
     0,
@@ -30,7 +32,8 @@
       "setup": true,
       "src": [
         2
-      ]
+      ],
+      "goal": "Pick a power that shows the layers."
     },
     {
       "id": "angle",
@@ -51,7 +54,8 @@
       "src": [
         0,
         3
-      ]
+      ],
+      "goal": "Set the light so the cornea shows depth."
     },
     {
       "id": "width",
@@ -71,7 +75,8 @@
       "src": [
         0,
         1
-      ]
+      ],
+      "goal": "Make a clean slice of light."
     },
     {
       "id": "height",
@@ -88,7 +93,8 @@
         "slitHeight": 8
       },
       "setup": true,
-      "basis": "simulator"
+      "basis": "simulator",
+      "goal": "Show the curve of the cornea."
     },
     {
       "id": "focus",
@@ -105,7 +111,8 @@
       "setup": true,
       "src": [
         2
-      ]
+      ],
+      "goal": "Make the slice sharp."
     },
     {
       "id": "name",
@@ -164,7 +171,8 @@
         "width",
         "focus"
       ],
-      "basis": "simulator"
+      "basis": "simulator",
+      "goal": "Show what happens to depth with no angle, then fix it."
     },
     {
       "id": "lens-focus",
@@ -184,7 +192,8 @@
       ],
       "src": [
         4
-      ]
+      ],
+      "goal": "Now look deeper: the front of the lens."
     }
   ],
   "next": [

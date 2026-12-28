@@ -4,6 +4,8 @@
   "purpose": "Estimate whether the drainage angle is narrow.",
   "minutes": 5,
   "updated": "Dec 2026",
+  "patient": "A 62-year-old needs the pupil dilated today.",
+  "why": "A narrow drainage angle is checked before drops go in.",
   "intro": "The van Herick test compares two widths at the edge of the cornea: the lit cornea, and the dark gap between it and the iris. A small gap warns that the drainage angle may be narrow. Do it before you put in dilating drops.",
   "introSrc": [
     0,
@@ -33,7 +35,8 @@
       "setup": true,
       "src": [
         2
-      ]
+      ],
+      "goal": "Pick your magnification."
     },
     {
       "id": "angle",
@@ -56,7 +59,8 @@
         0,
         3,
         4
-      ]
+      ],
+      "goal": "Set the light for this test."
     },
     {
       "id": "thin",
@@ -76,7 +80,8 @@
       "src": [
         4,
         2
-      ]
+      ],
+      "goal": "Set the beam for this test."
     },
     {
       "id": "limbus",
@@ -99,7 +104,8 @@
       "src": [
         0,
         4
-      ]
+      ],
+      "goal": "Go to where this test is done."
     },
     {
       "id": "normal",

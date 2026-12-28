@@ -4,6 +4,8 @@
   "purpose": "Use dye to find a scratch on the cornea.",
   "minutes": 4,
   "updated": "Dec 2026",
+  "patient": "A 28-year-old has a sharp pain after a fingernail caught their eye.",
+  "why": "A scratch can be hard to see in white light. Dye marks where the surface is missing.",
   "intro": "Fluorescein is a dye. It slides over healthy cornea but stays where the surface layer is missing. Under cobalt blue light it glows green. This eye has a corneal abrasion, a scratch of the surface.",
   "introSrc": [
     0,
@@ -33,7 +35,8 @@
         "magIndex": 1
       },
       "setup": true,
-      "basis": "simulator"
+      "basis": "simulator",
+      "goal": "Look at the cornea in white light first."
     },
     {
       "id": "dye",
@@ -51,7 +54,8 @@
       "setup": true,
       "src": [
         1
-      ]
+      ],
+      "goal": "Do what shows a scratch."
     },
     {
       "id": "wide",
@@ -72,7 +76,8 @@
         "slitHeight": 8
       },
       "setup": true,
-      "basis": "simulator"
+      "basis": "simulator",
+      "goal": "Set the beam to search the whole cornea."
     },
     {
       "id": "blue",
@@ -93,7 +98,8 @@
       "src": [
         2,
         0
-      ]
+      ],
+      "goal": "Set the light that makes the dye show."
     },
     {
       "id": "meaning",

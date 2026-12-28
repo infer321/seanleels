@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 import * as optics from '../js/optics.js';
 import { get, set, reset, getFlags, setFlags } from '../js/state.js';
 import { FINDINGS, applyFindings, isVisible, howToSee } from '../js/findings/index.js';
-import { PARTS, NEEDED, createCase, finish, judge, lookAt, nextCase, noteText, partsInView, statusOf } from '../js/case-core.js';
+import { PARTS, NEEDED, createCase, finish, judge, lookAt, nextCase, noteText, partsInView, statusOf, isDue, DUE_DAYS } from '../js/case-core.js';
 
 const data = JSON.parse(await readFile(new URL('../cases/cases.json', import.meta.url), 'utf8'));
 const { cases } = data;
@@ -195,4 +195,19 @@ test('the model note names every part, the eye, the assessment and the plan', ()
     for (const w of ['Conjunctiva', 'Cornea', 'Anterior chamber', 'Iris', 'Lens', 'Assessment', 'Plan', `(${c.eye})`]) assert.ok(text.includes(w), `${c.id} ${w}`);
     assert.doesNotMatch(text, /undefined/);
   }
+});
+
+test('a case with something missed comes back a few days later', () => {
+  const at = '2026-01-01T00:00:00Z';
+  const later = (days) => Date.parse(at) + days * 864e5;
+  for (const [status, missed] of [['missed', 0], ['retry', 0], ['solved', 1]]) {
+    const r = finish(null, status, {}, at, missed);
+    assert.equal(isDue(r, later(DUE_DAYS - 1)), false, status);
+    assert.equal(isDue(r, later(DUE_DAYS)), true, status);
+  }
+  const clean = finish(null, 'solved', {}, at, 0);
+  assert.equal(isDue(clean, later(30)), false);
+  // Practising it again and getting everything clears it
+  assert.equal(isDue(finish(finish(null, 'missed', {}, at, 1), 'solved', {}, at, 0), later(30)), false);
+  assert.equal(isDue(undefined, later(30)), false);
 });

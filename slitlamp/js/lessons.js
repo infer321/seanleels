@@ -56,7 +56,7 @@ function showList(root, api, lessons, asked) {
       el('li', { className: 'item lesson-item' },
         el('div', { className: 'lesson-row' },
           el('a', { className: 'lesson-link', href: `#learn/${l.id}`, textContent: l.title }),
-          el('span', { className: 'status', data: { state: isDone ? 'done' : 'todo' }, textContent: isDone ? 'Done' : l.id === nextId ? 'Next' : '' })),
+          el('span', { className: 'status', data: { state: isDone ? 'done' : 'todo' }, textContent: isDone ? (done[l.id].exam ? 'Done, exam too' : 'Done') : l.id === nextId ? 'Next' : '' })),
         el('p', { className: 'help', textContent: l.purpose }),
         el('p', { className: 'meta', textContent: `About ${l.minutes} minutes` })),
     );
@@ -65,6 +65,8 @@ function showList(root, api, lessons, asked) {
     el('p', { className: 'progress', textContent: `${count} of ${lessons.length} done` }),
     ...(next ? [] : [el('p', { textContent: 'You have done every lesson. Open any of them to do it again.' })]),
     list,
+    el('p', {}, el('a', { href: 'checklist.html', textContent: 'Checklist for a real slit lamp' })),
+    el('p', {}, el('a', { href: 'results.html', textContent: 'Your results, to show a preceptor' })),
   );
   const go = next && { label: count ? 'Continue' : 'Start', onClick: () => { location.hash = `#learn/${next.id}`; }, primary: true, id: 'startLesson' };
   api.setNow({ ...EMPTY, actions: go ? [go] : [], text: next ? `Next lesson: ${next.title}.` : 'Every lesson is done.', hint: next ? next.purpose : '', feedback: asked ? 'There is no lesson at that address. Here is the full list.' : '' });
@@ -89,6 +91,10 @@ function showLesson(root, api, lesson, findings) {
   let ready = false;
   let saved = false;
   let firstDone = false; // this was the first lesson anyone finished here, so the other places have just come up
+  let exam = false; // the same steps with no help: goals instead of instructions, no hints, coach or Show me
+  let wrong = 0;
+  let since = 0;
+  const words = (step) => (exam && step.goal) || step.text;
   let coachedAt = 0; // the step the coach last spoke about
   let fixes = null; // what the lamp still needs for this step, the first thing first (see coach.js). Null when there is no telling
 
@@ -98,15 +104,23 @@ function showLesson(root, api, lesson, findings) {
     const badge = el('span', { className: 'step-state' });
     const note = el('p', { className: 'step-note' });
     const extra = buildExtra(step, i);
-    const li = el('li', { className: 'step', tabIndex: -1 }, el('div', { className: 'step-head' }, el('p', { className: 'step-text', textContent: step.text }), badge), note, ...(extra ? [extra.node] : []));
+    const text = el('p', { className: 'step-text', textContent: step.text });
+    const li = el('li', { className: 'step', tabIndex: -1 }, el('div', { className: 'step-head' }, text, badge), note, ...(extra ? [extra.node] : []));
     list.append(li);
-    return { li, badge, note, extra };
+    return { li, text, badge, note, extra };
   });
   const figure = lesson.figure === 'optic-section' ? sectionFigure() : null;
   const end = buildEnd();
 
+  const intro = el('p', { className: 'lesson-intro', textContent: lesson.intro });
+  // Someone who has finished it before can go straight to the exam
+  const again = examButton('takeExam');
+  again.hidden = !api.load('lessons', {})?.[lesson.id]?.done;
   root.replaceChildren(
-    el('p', { className: 'lesson-intro', textContent: lesson.intro }),
+    el('p', { className: 'lesson-patient' }, el('b', { textContent: 'Patient (made up): ' }), lesson.patient),
+    el('p', {}, el('b', { textContent: 'Why: ' }), lesson.why),
+    again,
+    intro,
     count,
     list,
     end,
@@ -114,6 +128,10 @@ function showLesson(root, api, lesson, findings) {
     sourceList(lesson),
     el('p', { className: 'meta', textContent: `Content last updated ${lesson.updated}` }),
   );
+
+  function examButton(id) {
+    return el('button', { type: 'button', className: 'secondary lesson-exam', id, textContent: 'Try it with no help', onclick: () => startExam(true) });
+  }
 
   /** What a step has besides its words: a question to answer or a button to press. */
   function buildExtra(step, i) {
@@ -157,6 +175,10 @@ function showLesson(root, api, lesson, findings) {
     return el('div', { className: 'next', id: 'tryNext', hidden: true },
       el('h3', { textContent: 'Lesson complete' }),
       el('p', {}, link),
+      el('h3', { textContent: 'Exam' }),
+      el('p', { textContent: 'The same skills with no hints, coach or Show me.' }),
+      examButton('takeExamEnd'),
+      el('p', {}, el('a', { href: 'results.html', textContent: 'Your results, to show a preceptor' })),
       el('h3', { textContent: 'Try on your own' }),
       el('ul', { className: 'rules' }, ...lesson.next.map((t) => el('li', { textContent: t }))));
   }
@@ -165,8 +187,9 @@ function showLesson(root, api, lesson, findings) {
     if (i !== progress.current()) return;
     const { extra } = items[i];
     const problem = grade(step, extra.given());
-    extra.mark?.(!!problem);
-    feedback = problem || progress.answer(api.get()).say;
+    if (problem && exam) wrong++;
+    else extra.mark?.(!!problem);
+    feedback = problem ? (exam ? 'Not yet.' : problem) : progress.answer(api.get()).say;
     update();
   }
 
@@ -175,7 +198,7 @@ function showLesson(root, api, lesson, findings) {
     if (!ready) return;
     const say = progress.evaluate(api.get());
     // "Good" is old news once an earlier step has come undone
-    if (say || progress.broken(api.get()).length) feedback = say;
+    if (say || progress.broken(api.get()).length) feedback = exam ? (say && 'Good.') : say;
     update();
   }
 
@@ -199,6 +222,7 @@ function showLesson(root, api, lesson, findings) {
 
   /** The line under the eye. Like the judging, it waits until a control has stopped. */
   function coach() {
+    if (exam) return api.setCoach(null);
     const cur = progress.current();
     const good = cur > coachedAt ? 'Step done. ' : '';
     coachedAt = cur;
@@ -235,6 +259,8 @@ function showLesson(root, api, lesson, findings) {
       else if (i === cur) [stateName, word, text] = ['current', 'Now', step.type === 'collapse' ? (progress.sawCollapse() ? step.hintAfter : step.hintBefore) : step.hint];
       li.dataset.state = stateName;
       if (badge.textContent !== word) badge.textContent = word;
+      items[i].text.textContent = words(step);
+      if (exam && stateName !== 'locked') text = '';
       // A question keeps its hint for a wrong answer, so the hint can't give it away
       note.textContent = i === cur && step.type === 'choice' ? '' : text;
       if (extra) extra.node.hidden = i !== cur;
@@ -242,33 +268,39 @@ function showLesson(root, api, lesson, findings) {
       else li.removeAttribute('aria-current');
     });
     end.hidden = !finished;
+    intro.hidden = exam;
+    again.hidden = exam || !api.load('lessons', {})?.[lesson.id]?.done;
+    if (figure) figure.hidden = exam;
     count.textContent = finished ? `All ${steps.length} steps done` : `Step ${cur + 1} of ${steps.length}`;
     // Never hide what has focus without handing focus on
     if (hadFocus && !hadFocus.checkVisibility()) (finished ? end.querySelector('a') : items[cur].li).focus({ preventScroll: true });
 
     if (cur !== shownAt) {
       shownAt = cur;
-      api.save('lesson', finished ? null : { id: lesson.id, step: cur });
+      if (!exam) api.save('lesson', finished ? null : { id: lesson.id, step: cur });
       api.reveal?.(finished ? end : items[cur].li);
     }
 
     if (finished && !saved) {
       saved = true;
       firstDone = !Object.values(api.load('lessons', {}) || {}).some((l) => l?.done);
-      api.save('lessons', { ...api.load('lessons', {}), [lesson.id]: { done: true, at: new Date().toISOString() } });
+      const all = api.load('lessons', {}) || {};
+      const at = new Date().toISOString();
+      const record = exam ? { exam: { at, wrong, seconds: Math.round((Date.now() - since) / 1000) } } : { done: true, at };
+      api.save('lessons', { ...all, [lesson.id]: { ...all[lesson.id], ...record } });
     }
     const step = steps[cur];
     const markers = step?.type === 'quiz';
     figure?.querySelector('.lesson-labels').toggleAttribute('hidden', markers); // naming the parts is a test
     // The part the coach is talking about. The step's own part when the coach has nothing to say
-    const control = (step && (fixes?.length ? PART[fixes[0].key] : step.control)) || null;
+    const control = (!exam && step && (fixes?.length ? PART[fixes[0].key] : step.control)) || null;
     const back = step ? toPutBack(undone) : null;
-    const hint = step?.type === 'choice' ? 'Pick your answer in the list of steps.' : step && items[cur].note.textContent;
+    const hint = step?.type === 'choice' ? 'Pick your answer in the list of steps.' : (!exam && step && items[cur].note.textContent) || '';
     const flags = api.getFlags();
     if (flags.markers !== markers || flags.control !== control) api.setFlags({ markers, control });
     api.setNow({
       count: finished ? '' : `Step ${cur + 1} of ${steps.length}:`,
-      text: finished ? `Go on, or try the ideas below the steps.${firstDone ? ' Cases, Procedures and Free practice are now at the top of the page.' : ''}` : back !== null ? `Put step ${back + 1} back first. ${steps[back].text}` : step.text,
+      text: finished ? (exam ? `Exam finished. ${wrong ? `${wrong} wrong answer${wrong > 1 ? 's' : ''}.` : 'No wrong answers.'}` : `Go on, or try the ideas below the steps.${firstDone ? ' Cases, Procedures and Free practice are now at the top of the page.' : ''}`) : back !== null ? `Put step ${back + 1} back first. ${words(steps[back])}` : words(step),
       hint: finished || back !== null || feedback.includes(hint) ? '' : hint, // never the same words twice
       feedback,
       actions: finished ? [{ label: nextLabel, onClick: () => { location.hash = nextHref; }, primary: true, id: 'goNext' }, RESTART] : actionsFor(step, cur),
@@ -277,14 +309,17 @@ function showLesson(root, api, lesson, findings) {
 
   /** The strip's two buttons. A question sits below the lamp, so the strip takes you to it. */
   function actionsFor(step, i) {
-    if (step.action) return [{ label: step.action, onClick: () => act(step, i), primary: true, id: 'doIt' }, { ...SHOW_ME, primary: false }];
+    const help = exam ? [] : [{ ...SHOW_ME, primary: false }];
+    const stop = { label: 'Stop the exam', onClick: () => startExam(false), id: 'stopExam' };
+    if (exam && !step.action && !isQuestion(step)) return [stop];
+    if (step.action) return [{ label: step.action, onClick: () => act(step, i), primary: true, id: 'doIt' }, ...help];
     if (!isQuestion(step)) return i ? [SHOW_ME, RESTART] : [SHOW_ME];
     const go = () => {
       const { li, extra } = items[i];
       li.scrollIntoView({ block: 'nearest' });
       extra.node.querySelector('input, select').focus({ preventScroll: true });
     };
-    return [{ label: 'Answer', onClick: go, primary: true, id: 'goAnswer' }, { ...SHOW_ME, primary: false }];
+    return [{ label: 'Answer', onClick: go, primary: true, id: 'goAnswer' }, ...help];
   }
 
   function act(step, i) {
@@ -334,9 +369,31 @@ function showLesson(root, api, lesson, findings) {
     } else if (step.action) judge();
   }
 
+  function startExam(on) {
+    exam = on;
+    mark(on);
+    if (on) api.setFlags({ anatomyKey: false });
+    wrong = 0;
+    since = Date.now();
+    saved = false;
+    shownAt = 0;
+    shownScene = null;
+    feedback = on ? 'Exam started. No hints now.' : 'Exam stopped.';
+    api.setCoach(on ? null : '');
+    begin();
+    api.reveal?.(items[0].li);
+    api.bring?.(document.querySelector('.room'));
+  }
+
   function restart() {
     feedback = 'Restarted. The lamp is back where the lesson begins.';
     begin();
+  }
+
+  /** The anatomy key would give answers away, so the page hides it during an exam. */
+  function mark(on) {
+    if (on) document.documentElement.dataset.exam = '';
+    else delete document.documentElement.dataset.exam;
   }
 
   let dye = false;
@@ -356,6 +413,7 @@ function showLesson(root, api, lesson, findings) {
   return {
     destroy() {
       ready = false;
+      mark(false);
       offs.forEach((off) => off());
       findings?.applyFindings([]);
       api.setFlags({ ...before, markers: false, control: null });

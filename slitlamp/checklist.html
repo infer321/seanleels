@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Real slit lamp checklist · Slit Lamp Simulator</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/images/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=Newsreader:opsz,wght@6..72,400;6..72,500&amp;display=swap">
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="css/page.css">
+</head>
+<body>
+<main class="page">
+  <p class="page-top no-print"><a href="./">← Back to the simulator</a></p>
+  <h1>At a real slit lamp</h1>
+  <p>One page to take with you. Print it, and ask someone senior to watch you once.</p>
+  <h2>Before you start</h2>
+  <ul class="check">
+    <li>Set the eyepieces to zero or to your own prescription.</li>
+    <li>Set the eyepieces to the width of your eyes.</li>
+    <li>Raise or lower the chin rest until the corner of the eye meets the line on the headrest.</li>
+  </ul>
+  <h2>Find the eye</h2>
+  <ul class="check">
+    <li>Start at low power (6× or 10×).</li>
+    <li>Twist the joystick to bring the beam level with the pupil.</li>
+    <li>Slide the base in, then focus with the joystick.</li>
+  </ul>
+  <h2>Look in the same order, right eye first</h2>
+  <ul class="check">
+    <li>Lids</li>
+    <li>Conjunctiva</li>
+    <li>Cornea</li>
+    <li>Anterior chamber: cells and flare (dark room, bright 1 × 1 mm beam)</li>
+    <li>Iris</li>
+    <li>Lens (best examined after dilating)</li>
+  </ul>
+  <h2>Do not forget</h2>
+  <ul class="check">
+    <li>Judge the angle (van Herick) before dilating drops.</li>
+    <li>For a scratch, add fluorescein and use the cobalt blue filter with a wide beam.</li>
+    <li>Examine the other eye.</li>
+  </ul>
+  <details class="no-print"><summary>Sources</summary>
+    <ul class="sources">
+      <li><a href="https://eyewiki.aao.org/Slit_Lamp_Examination">EyeWiki (AAO): Slit lamp examination</a></li>
+      <li><a href="https://www.rightdecisions.scot.nhs.uk/tam-treatments-and-medicines-nhs-highland/adult-therapeutic-guidelines/eyes/ophthalmology-non-emergency-guidelines/slit-lamp-guidelines/">NHS Highland: Slit lamp guidelines</a></li>
+      <li><a href="https://www.healthpartners.com/institute/wp-content/uploads/2018/05/3-SA-45-SLE-Handouts-new.pdf">HealthPartners Institute: Slit lamp exam handout (2018)</a></li>
+      <li><a href="https://aao.org/young-ophthalmologists/yo-info/article/slit-lamp-101">AAO Young Ophthalmologists: Slit lamp 101</a></li>
+      <li><a href="https://ojs.library.dal.ca/DMJ/article/view/11641/10403">Dalhousie Medical Journal: slit lamp exam</a></li>
+      <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8935739">SUN Working Group: Standardization of uveitis nomenclature. Am J Ophthalmol 2005;140:509-16</a></li>
+      <li><a href="https://faculty.ksu.edu.sa/sites/default/files/opto_314_lecture_3_4.pdf">King Saud University, Optometry 314: slit lamp lecture</a></li>
+      <li><a href="https://webeye.ophth.uiowa.edu/gonioscopy/cases/van-herick/van-herick-angle-depth-estimation.htm">University of Iowa: Van Herick angle depth estimation</a></li>
+      <li><a href="https://doi.org/10.1111/j.1444-0938.2011.00646.x">Leung et al. Light and viewing angle in the van Herick test. Clin Exp Optom 2012;95:72-7 (abstract)</a></li>
+      <li><a href="https://www.aao.org/disease-review/gonioscopic-grading-systems">AAO: Gonioscopic grading systems</a></li>
+      <li><a href="https://doi.org/10.1016/j.ajo.2018.07.026">Johnson et al. Van Herick compared with gonioscopy. Am J Ophthalmol 2018;195:63-71 (abstract)</a></li>
+      <li><a href="https://doi.org/10.1016/j.ogla.2022.04.003">Friedman et al. Attacks after dilation in angle-closure suspects. Ophthalmol Glaucoma 2022 (abstract)</a></li>
+      <li><a href="https://www.msdmanuals.com/professional/injuries-poisoning/eye-trauma/corneal-abrasions-and-corneal-foreign-bodies">MSD Manual: Corneal abrasions and corneal foreign bodies</a></li>
+      <li><a href="https://www.aafp.org/pubs/afp/issues/2013/0115/p114.html">American Family Physician 2013: Corneal abrasions</a></li>
+      <li><a href="https://www.statpearls.com/point-of-care/145085">StatPearls: slit lamp illumination techniques</a></li>
+      <li><a href="https://wp.optics.arizona.edu/visualopticslab/wp-content/uploads/sites/52/2021/08/Class02_21-Schematic-Eyes-Ametropia.pdf">University of Arizona Visual Optics Lab: Schematic eyes</a></li>
+      <li><a href="https://iu.pressbooks.pub/v680/?p=428">Indiana University, V680: Cataracts</a></li>
+      <li><a href="https://eyewiki.org/Cataract">EyeWiki (AAO): Cataract</a></li>
+    </ul>
+  </details>
+  <p class="no-print"><button type="button" id="print" class="secondary" hidden>Print</button></p>
+  <p class="small">For learning. Not medical advice, and not yet checked by a clinician. <a href="https://seanleels.com/">Sean Lee</a></p>
+</main>
+<script>var b = document.getElementById('print'); b.hidden = false; b.onclick = function () { print(); };</script>
+</body>
+</html>

@@ -4,6 +4,8 @@
   "purpose": "Focus deeper and tell where a cataract sits.",
   "minutes": 5,
   "updated": "Dec 2026",
+  "patient": "A 70-year-old says reading and night driving have become harder.",
+  "why": "Where a cataract sits in the lens is part of what you report.",
   "intro": "The lens sits behind the pupil, about 3.6 mm behind the front of the cornea, and is about 4 mm thick. A thin beam cuts through it in layers: capsule, cortex, then nucleus. On a real patient, examine the lens after the pupil is dilated.",
   "introSrc": [
     0,
@@ -29,7 +31,8 @@
       "src": [
         1,
         3
-      ]
+      ],
+      "goal": "Set the beam to slice the lens."
     },
     {
       "id": "mag",
@@ -47,7 +50,8 @@
         "magIndex": 1
       },
       "setup": true,
-      "basis": "simulator"
+      "basis": "simulator",
+      "goal": "Pick your magnification."
     },
     {
       "id": "front",
@@ -68,7 +72,8 @@
       "src": [
         3,
         0
-      ]
+      ],
+      "goal": "Focus the front of the lens."
     },
     {
       "id": "nucleus",
@@ -101,7 +106,8 @@
       "src": [
         3,
         4
-      ]
+      ],
+      "goal": "A new eye, with a cataract. See what color it is."
     },
     {
       "id": "type",
@@ -164,7 +170,8 @@
         5,
         1,
         4
-      ]
+      ],
+      "goal": "Another new eye. Light it from behind."
     },
     {
       "id": "where",

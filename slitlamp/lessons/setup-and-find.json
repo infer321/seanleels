@@ -4,6 +4,8 @@
   "purpose": "Get a sharp, centered view with the joystick.",
   "minutes": 3,
   "updated": "Dec 2026",
+  "patient": "A 30-year-old says their right eye has felt gritty since yesterday.",
+  "why": "You can't judge an eye you haven't found and focused on. Every exam starts here.",
   "intro": "At a real lamp, first set the eyepieces to zero or to your own prescription, and to the width of your eyes. Raise or lower the chin rest until the corner of the eye meets the line on the headrest. Here the patient is ready, but the lamp is pointing the wrong way.",
   "introSrc": [
     0,
@@ -38,7 +40,8 @@
       "src": [
         0,
         2
-      ]
+      ],
+      "goal": "Lower the power to find your way around."
     },
     {
       "id": "raise",
@@ -62,7 +65,8 @@
       "src": [
         0,
         1
-      ]
+      ],
+      "goal": "Bring the beam level with the pupil."
     },
     {
       "id": "center",
@@ -80,7 +84,8 @@
         "aimX": 0
       },
       "setup": true,
-      "basis": "simulator"
+      "basis": "simulator",
+      "goal": "Get the pupil in the middle."
     },
     {
       "id": "focus",
@@ -98,7 +103,8 @@
       "src": [
         0,
         1
-      ]
+      ],
+      "goal": "Make the cornea sharp."
     },
     {
       "id": "up",
@@ -123,7 +129,8 @@
       ],
       "src": [
         0
-      ]
+      ],
+      "goal": "Look closer, and keep the cornea sharp."
     },
     {
       "id": "eyepieces",
