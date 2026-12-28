@@ -557,3 +557,16 @@ page('when a lesson swaps the dial under the keyboard, the focus stays in the di
   assert.equal(await h.p.textContent('.dial-name'), 'Light arm');
   assert.equal(await h.p.evaluate(() => !!document.activeElement.closest('#dial')), true);
 }, { at: '#learn/optic-section' });
+
+page('the tutor is an on/off button, and an arrow points at the part its line is about', async (h) => {
+  const { p } = h;
+  const aimed = () => p.$$eval('.lever.is-target', (els) => els.map((e) => e.id));
+  assert.equal((await p.textContent('#coachSwitch')).trim(), 'Tutor on');
+  assert.deepEqual(await aimed(), ['lever-mag']);
+  assert.ok(await p.isVisible('#lever-mag .arrow'));
+  await p.click('#coachSwitch');
+  assert.equal((await p.textContent('#coachSwitch')).trim(), 'Tutor off');
+  assert.deepEqual(await aimed(), []);
+  await p.click('#coachSwitch');
+  assert.deepEqual(await aimed(), ['lever-mag']);
+}, { at: '#learn/optic-section' });

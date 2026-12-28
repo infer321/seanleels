@@ -5,7 +5,7 @@ import { createView, setPainter, setOverlay } from './view2d.js';
 import { createLife } from './life.js';
 import { createLamp } from './lamp.js';
 import { createMotion } from './motion.js';
-import { createLevers } from './levers.js';
+import { createLevers, pointAt } from './levers.js';
 import { load, save, clearAll } from './store.js';
 import { HOME, PLACES, address, pageTitle, startRouter } from './router.js';
 import { createTour } from './tour.js';
@@ -222,12 +222,17 @@ function bring(el) {
 
 /** The coach's line under the eye. A screen gives its words, or null where there is no coach. Lessons start with it on, Free practice with it off. */
 let coachText = null;
+let coachPart = null;
 const coachOn = (place) => load('coach', {})[place] ?? place === 'learn';
-function setCoach(text) {
+function setCoach(text, part = null) {
   coachText = text;
   const on = text !== null && coachOn(route.place);
   $('coachField').hidden = text === null;
-  $('coachSwitch').checked = on;
+  $('coachSwitch').setAttribute('aria-checked', String(on));
+  $('coachSwitch').querySelector('.state').textContent = on ? 'on' : 'off';
+  coachPart = part;
+  // The arrow on the lamp goes with the words
+  pointAt(on ? part : null);
   $('coach').hidden = !on;
   $('stage').classList.toggle('coached', on);
   const say = on ? text : '';
@@ -285,7 +290,7 @@ function createApi(route, view) {
     onSettle: own(onSettle),
     subscribeFlags: own(subscribeFlags),
     setNow: (patch) => live && setNow(patch),
-    setCoach: (text) => live && setCoach(text),
+    setCoach: (text, part) => live && setCoach(text, part),
     reveal: (node) => live && reveal(node),
     bring: (node) => live && bring(node),
     setTitle: (name) => live && setTitle(route, name),
@@ -493,9 +498,9 @@ bindControls();
 const view = bindView();
 const tour = createTour();
 let route = null;
-$('coachSwitch').addEventListener('change', (e) => {
-  save('coach', { ...load('coach', {}), [route.place]: e.target.checked });
-  setCoach(coachText);
+$('coachSwitch').addEventListener('click', () => {
+  save('coach', { ...load('coach', {}), [route.place]: !coachOn(route.place) });
+  setCoach(coachText, coachPart);
 });
 const closeHelp = bindHelp(tour, () => show(route, view));
 

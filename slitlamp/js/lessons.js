@@ -233,7 +233,8 @@ function showLesson(root, api, lesson, findings) {
     // The step's own test may not mind the light, but nobody can examine an eye they can't see
     const dim = api.get().brightness < 0.2 && !fixes?.some((f) => f.key === 'brightness') ? 'The light is too dim. Turn the brightness up.' : '';
     const say = noDye ? 'There is no dye in the eye. Put it in.' : dim ? dim : !fixes ? '' : fixes.length ? line(fixes[0], api.get(), progress.place()) : done;
-    api.setCoach(say && good + say);
+    const part = noDye ? null : dim ? 'brightness' : fixes?.length ? PART[fixes[0].key] : null;
+    api.setCoach(say && good + say, part);
   }
 
   /** Puts the signs this step needs on the eye. */
