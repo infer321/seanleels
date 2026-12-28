@@ -63,7 +63,10 @@ export function mount(root, api) {
 
   /** What the strip says: whether the sign can be seen right now. Judged when the controls stop. */
   function judge(feedback = '') {
-    api.setCoach(id ? adviseSign(id, api.get(), api.getFlags(), isVisible, howToSee(id)) : adviseHealthy(api.get()));
+    let part = null;
+    const hear = (p) => { part = p ?? null; };
+    const say = id ? adviseSign(id, api.get(), api.getFlags(), isVisible, howToSee(id), hear) : adviseHealthy(api.get(), hear);
+    api.setCoach(say, part);
     if (!id) {
       api.setNow({ count: '', text: 'Move any part of the lamp. Pick a sign to look for when you are ready.', hint: '', feedback });
       return;

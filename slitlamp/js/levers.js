@@ -55,6 +55,14 @@ const NEARBY = [];
 for (let x = -13; x <= 13; x++) for (let y = -13; y <= 13; y++) NEARBY.push([x * 11, y * 11]);
 NEARBY.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
 
+// The part the tutor's arrow points at. It can be asked for before the lamp is ready
+let target = null;
+let aimArrow = () => {};
+export function pointAt(name) {
+  target = name;
+  aimArrow();
+}
+
 /** Resolves with a function that draws the lamp. Rejects if 3D can't run here. */
 export async function createLevers({ getText }) {
   if (new URLSearchParams(location.search).has('flat')) throw new Error('3D lamp turned off');
@@ -85,7 +93,7 @@ export async function createLevers({ getText }) {
     el.setAttribute('aria-valuemin', LIMITS[l.key].min);
     el.setAttribute('aria-valuemax', LIMITS[l.key].max);
     if (l.name !== 'filter' && l.name !== 'joystick') el.setAttribute('aria-orientation', 'vertical');
-    el.innerHTML = '<span class="ring"></span><span class="tag-name"></span>';
+    el.innerHTML = '<span class="ring"></span><span class="tag-name"></span><svg class="arrow" viewBox="0 0 32 48" aria-hidden="true"><path d="M11 2h10v24h9L16 46 2 26h9z"/></svg>';
     el.querySelector('.tag-name').textContent = l.label;
     el.addEventListener('pointerdown', (e) => grab(l, e, el, lamp.spotHeight(l.name)));
     // The dial opens when the part is worked, not merely passed with Tab
@@ -99,6 +107,8 @@ export async function createLevers({ getText }) {
     $('levers').append(el);
     return { l, el };
   });
+  aimArrow = () => markers.forEach(({ l, el }) => el.classList.toggle('is-target', l.name === target));
+  aimArrow();
   const valueOf = (l) => (l.text ? l.text(get()[l.key]) : l.also && Math.abs(get()[l.also]) >= 0.05 ? `${getText(l.key)}, ${getText(l.also)}` : getText(l.key));
   subscribe((state) => {
     for (const { l, el } of markers) {
@@ -141,6 +151,9 @@ export async function createLevers({ getText }) {
     // Where the rings are, not only the parts: some rings had to move aside
     place();
     const spots = markers.flatMap((m) => [{ own: m.l === l, ...m.ring }, { own: m.l === l, ...lamp.spotAt(m.l.name) }]);
+    // Nor over the arrow that points at it
+    const aimed = markers.find((m) => m.l.name === target);
+    if (aimed) spots.push({ own: true, x: aimed.ring.x, y: aimed.ring.y - 48 });
     const covered = ([right, bottom]) => {
       const [x, y] = [right ? w - dw : 0, bottom ? h - dh : 0];
       return spots.reduce((n, s) => n + (s.x > x - 22 && s.x < x + dw + 22 && s.y > y - 22 && s.y < y + dh + 22 ? (s.own ? 100 : 1) : 0), 0);
@@ -237,6 +250,7 @@ export async function createLevers({ getText }) {
       m.el.style.setProperty('--off', `${off > 12 ? off.toFixed(1) : 0}px`);
       m.el.style.setProperty('--turn', `${Math.atan2(y0 - y, x0 - x).toFixed(3)}rad`);
       m.el.classList.toggle('to-left', x > w * 0.55);
+      m.el.classList.toggle('from-below', y < 72); // no room above, so the arrow comes up from under
     }
   }
 

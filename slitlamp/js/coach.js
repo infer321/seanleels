@@ -99,9 +99,10 @@ export function line(change, state, place = null) {
 }
 
 /** One line: the first thing to fix, `done` when nothing is, or '' when it has nothing true to say. */
-export function advise(state, target, passes, { place = null, done = '' } = {}) {
+export function advise(state, target, passes, { place = null, done = '', onFirst } = {}) {
   const list = changes(state, target, passes, place);
   if (!list) return '';
+  if (list.length) onFirst?.(PART[list[0].key]);
   return list.length ? line(list[0], state, place) : done;
 }
 
@@ -109,7 +110,8 @@ export function advise(state, target, passes, { place = null, done = '' } = {}) 
 
 const CENTERED = 1; // mm from the middle of the pupil that still counts as centered (a teaching default)
 
-export function adviseHealthy(state) {
+/** `onFirst` hears which part of the lamp the line is about, for the arrow. */
+export function adviseHealthy(state, onFirst) {
   const centered = { ...state, aimX: 0, aimY: 0 };
   // Whichever is nearer to where the focus is now: nobody has said which one to look at
   const f = focalDepth(state.focus);
@@ -123,7 +125,7 @@ export function adviseHealthy(state) {
     const at = focalDepth(s.focus);
     return s.brightness >= 0.2 && Math.abs(s.aimX) <= CENTERED && Math.abs(s.aimY) <= CENTERED && at >= min - 1e-9 && at <= max + 1e-9;
   };
-  return advise(state, { aimX: 0, aimY: 0, brightness: 1, focus: focusFor(centered, place) }, passes, { place, done: `Centered, and the ${SHARP[place]} is sharp.` });
+  return advise(state, { aimX: 0, aimY: 0, brightness: 1, focus: focusFor(centered, place) }, passes, { place, onFirst, done: `Centered, and the ${SHARP[place]} is sharp.` });
 }
 
 // Signs: in Free practice, and in the feedback after a case
@@ -137,9 +139,10 @@ export function changesForSign(id, state, flags, isVisible, how) {
   return withDye.dye !== !!flags.dye ? [{ key: 'dye' }, ...list] : list;
 }
 
-export function adviseSign(id, state, flags, isVisible, how) {
+export function adviseSign(id, state, flags, isVisible, how, onFirst) {
   const list = changesForSign(id, state, flags, isVisible, how);
   if (!list) return '';
+  if (list.length) onFirst?.(PART[list[0].key]); // dye is not a part of the lamp, so it gets no arrow
   if (!list.length) return 'Got it. It is in view.';
   return list[0].key === 'dye' ? 'There is no dye in the eye. Add fluorescein.' : line(list[0], state);
 }

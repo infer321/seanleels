@@ -169,7 +169,15 @@ h2 { font-family: var(--serif); font-weight: 500; font-size: var(--fs-h3); line-
 .caption { text-align: center; font-size: var(--fs-meta); color: var(--muted); font-variant-numeric: tabular-nums; min-height: 1.6em; }
 /* The coach: one line on what is off and which way to move. Room for two lines, so nothing shifts when it speaks */
 .coach { min-height: 3.2em; text-align: center; color: var(--heading); font-weight: 500; text-wrap: balance; }
-.coach-field { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap); font-size: var(--fs-meta); color: var(--heading); cursor: pointer; }
+.coach-field { display: inline-flex; align-items: center; }
+.coach-field[hidden] { display: none; }
+/* The tutor's switch: a bordered button with a track, filled when on */
+.tutor { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap); padding: 0 var(--space-3); background: transparent; border: 2px solid var(--heading); border-radius: var(--radius); color: var(--heading); font-size: var(--fs-meta); font-weight: 600; }
+.tutor .track { width: var(--space-6); height: var(--space-4); padding: 2px; border: 2px solid currentColor; border-radius: var(--radius); box-sizing: border-box; display: flex; }
+.tutor .track::after { content: ""; width: var(--space-2); background: currentColor; }
+.tutor[aria-checked="true"] { background: var(--heading); color: var(--bg); }
+.tutor[aria-checked="true"] .track { justify-content: flex-end; }
+@media (max-width: 374px) { .tutor { gap: var(--space-1); padding: 0 var(--space-1); white-space: nowrap; } .tutor .track { display: none; } }
 .view-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 var(--space-3); }
 .eye-name { font-size: var(--fs-meta); color: var(--heading); }
 .note { font-size: var(--fs-meta); color: var(--muted); max-width: var(--measure); }
@@ -223,6 +231,13 @@ a.quietbtn { display: inline-flex; align-items: center; text-decoration: none; }
 .lever .ring { position: relative; }
 .lever.is-needed .ring { background: var(--scene-accent); }
 .lever:hover .ring { border-color: var(--scene-accent); }
+/* The tutor's arrow. It holds still: only the controls move things */
+.lever .arrow { display: none; position: absolute; left: 50%; bottom: calc(50% + var(--space-3)); width: var(--space-6); height: var(--space-8); margin-left: calc(var(--space-6) / -2); fill: var(--scene-accent); stroke: var(--scene); stroke-width: 3; paint-order: stroke; pointer-events: none; }
+.lever.from-below .arrow { bottom: auto; top: calc(50% + var(--space-3)); transform: rotate(180deg); }
+.lever.is-target { z-index: 1; }
+.lever.is-target .arrow, .lever.is-target .tag-name { display: block; }
+.lever.is-target.is-open .tag-name { display: none; }
+.lever.is-target .ring { opacity: 1 !important; background: var(--scene-accent); }
 .lever .tag-name {
   display: none;
   position: absolute;
