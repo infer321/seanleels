@@ -27,6 +27,28 @@ export const DEFAULT_PARAMS = {
 };
 export const IDS = Object.keys(DEFAULT_PARAMS);
 
+/**
+ * A mild and a severe version of each sign; the usual one is DEFAULT_PARAMS. Grades follow the sign's own scale where it has one
+ * (SUN for cells and flare, thirds of the chamber for hyphema, van Herick). Every size in mm here is UNSOURCED.
+ */
+export const SEVERITY = {
+  abrasion: [{ size: 1.4 }, { size: 4.5 }],
+  foreignBody: [{ size: 0.3 }, { size: 0.8 }],
+  ulcer: [{ size: 1 }, { size: 3.5 }],
+  dendrite: [{ size: 2 }, { size: 5 }],
+  kp: [{ grade: 1 }, { grade: 3, type: 'muttonfat' }],
+  cells: [{ grade: 1 }, { grade: 4 }],
+  flare: [{ grade: 1 }, { grade: 4 }],
+  hypopyon: [{ size: 0.6 }, { size: 3 }],
+  hyphema: [{ grade: 1, size: 1.2 }, { grade: 3 }],
+  narrowAngle: [{ grade: 2 }, { grade: 1 }],
+  nuclear: [{ grade: 1 }, { grade: 4 }],
+  cortical: [{ grade: 1 }, { grade: 4 }],
+  psc: [{ size: 1.4 }, { size: 3.5 }],
+  pterygium: [{ size: 1 }, { size: 4 }],
+  injection: [{ grade: 1 }, { grade: 4 }],
+};
+
 export function paramsOf(id, found) {
   const p = { ...DEFAULT_PARAMS[id] };
   for (const [k, v] of Object.entries(found || {})) if (v !== undefined && v !== null) p[k] = v;

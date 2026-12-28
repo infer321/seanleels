@@ -48,7 +48,7 @@ export function subscribe(fn) {
 }
 
 // UI-only flags that are not controls (anatomy key, which lesson markers to show)
-let flags = { anatomyKey: false, markers: false, control: null, eye: 'OD', dye: false, findings: [] }; // control: the lever the current step needs
+let flags = { anatomyKey: false, markers: false, control: null, eye: 'OD', dye: false, findings: [], look: 0, everted: false }; // control: the lever the current step needs
 const flagListeners = new Set();
 export const getFlags = () => flags;
 export function setFlags(patch) {

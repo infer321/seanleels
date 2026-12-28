@@ -47,6 +47,10 @@ export const LIMITS = {
   aimX: { min: -6, max: 6, step: 0.1 }, // mm the joystick has moved the lamp to the examiner's right of the pupil center
   aimY: { min: -6, max: 6, step: 0.1 }, // mm above the pupil center
   filter: { min: 0, max: 3, step: 1 },
+  // Degrees the slit is turned from upright: above zero the top goes to the viewer's right (range and step UNSOURCED)
+  slitTurn: { min: -90, max: 90, step: 5 },
+  // Degrees the light is tipped to come from below (range and step UNSOURCED)
+  slitTilt: { min: 0, max: 20, step: 5 },
   brightness: { min: 0.1, max: 1, step: 0.05 },
 };
 
@@ -64,7 +68,7 @@ export const FILTERS = [
 /** The widest slit that counts as an optic section. The lesson and the caption both use it (UNSOURCED). */
 export const SECTION_MAX_WIDTH = 0.2;
 
-export const DEFAULTS = { slitWidth: 1.0, slitHeight: 2, illumAngle: 30, focus: 1.2, magIndex: 0, aimX: 0, aimY: 0, filter: 0, brightness: 1 };
+export const DEFAULTS = { slitWidth: 1.0, slitHeight: 2, illumAngle: 30, focus: 1.2, magIndex: 0, aimX: 0, aimY: 0, filter: 0, brightness: 1, slitTurn: 0, slitTilt: 0 };
 
 const BASE_SCALE = 24; // px per mm at 10x for a 480px field (the view rescales to its real size)
 const DEFOCUS_GAIN = 2.4; // px of blur per mm out of focus at 10x, for a 480px field (UNSOURCED)
@@ -162,6 +166,25 @@ export function beamCenter(depth, state, y = state.aimY || 0) {
   return (state.aimX || 0) + lateralShift(depth, state.illumAngle, off) - lateralShift(focalDepth(state.focus), state.illumAngle, aimOff(state));
 }
 
+/** How far a tipped beam has risen, in mm, by `depth` mm behind the apex. It crosses the view's middle where the focus is, as before. */
+export const liftAt = (depth, state) => (depth - focalDepth(state.focus)) * Math.tan((state.slitTilt || 0) * RAD);
+
+/** The point `along` mm up the slit and `across` mm to its right, at `depth`. A turned slit leans; the light still comes from the side. */
+export function beamPoint(along, across, depth, state) {
+  const a = (state.slitTurn || 0) * RAD;
+  const y = (state.aimY || 0) + along * Math.cos(a) - across * Math.sin(a);
+  return [beamCenter(depth, state, y) + along * Math.sin(a) + across * Math.cos(a), y + liftAt(depth, state)];
+}
+
+/** The reverse: where a point at `depth` sits against the slit. */
+export function inBeam(x, y, depth, state) {
+  const a = (state.slitTurn || 0) * RAD;
+  const flat = y - liftAt(depth, state);
+  const u = x - beamCenter(depth, state, flat);
+  const v = flat - (state.aimY || 0);
+  return { along: u * Math.sin(a) + v * Math.cos(a), across: u * Math.cos(a) - v * Math.sin(a) };
+}
+
 /** Gap between the front and back corneal surface lines in an optic section, in px. */
 export function sectionSeparationPx(angleDeg, mag, fieldPx = 480, thickness = EYE.corneaThickness) {
   return thickness * slopeIn(Math.abs(angleDeg), N_CORNEA) * scale(mag, fieldPx);
@@ -240,6 +263,12 @@ export function isOpticSection(state) {
 
 /** Does any of the beam land on the cornea? */
 export function hitsCornea(state) {
+  if (state.slitTurn) {
+    const depth = sag(Math.min(aimOff(state), EYE.irisRadius), EYE.corneaRadiusFront);
+    const h = state.slitHeight / 2;
+    return Array.from({ length: 33 }, (_, i) => beamPoint(-h + (i / 16) * h, 0, depth, state))
+      .some(([x, y]) => Math.hypot(x, y) - state.slitWidth / 2 < EYE.irisRadius);
+  }
   const y = Math.max(0, Math.abs(state.aimY || 0) - state.slitHeight / 2);
   const x = Math.max(0, Math.abs(beamCenter(sag(Math.min(aimOff(state), EYE.irisRadius), EYE.corneaRadiusFront), state)) - state.slitWidth / 2);
   return Math.hypot(x, y) < EYE.irisRadius;
@@ -255,6 +284,11 @@ export function viewModel(state, fieldPx = 480) {
     lightSide: Math.sign(state.illumAngle), // 1: light from the viewer's left
     // Where the mirror image of the lamp sits on the cornea: halfway between the light and the microscope
     reflexX: -EYE.corneaRadiusFront * Math.sin((state.illumAngle * RAD) / 2),
+    reflexY: -EYE.corneaRadiusFront * Math.sin(((state.slitTilt || 0) * RAD) / 2),
+    slitTurn: state.slitTurn || 0,
+    // The point of the lit slit at `along`/`across`, and the reverse
+    point: (along, across, depth) => beamPoint(along, across, depth, state),
+    local: (x, y, depth) => inBeam(x, y, depth, state),
     fieldMm: fieldPx / s,
     slitWidth: state.slitWidth,
     halfHeight: state.slitHeight / 2,

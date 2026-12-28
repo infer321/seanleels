@@ -1,5 +1,5 @@
 // Can the learner really see this sign with the lamp set like this? And how should the lamp be set? Pure functions.
-import { EYE, MAG_STEPS, magOf, focalDepth, dofHalf, beamCenter, fieldOfView, sag, clamp, lensBackAt } from '../optics.js';
+import { EYE, MAG_STEPS, magOf, focalDepth, dofHalf, beamCenter, inBeam, fieldOfView, sag, clamp, lensBackAt } from '../optics.js';
 import { paramsOf, eyePatch, nasalSide, hyphemaHeight, corneaFront, corneaBack, redReflex, RETRO_ANGLE, DILATED } from './model.js';
 
 const FOCUS_MARGIN = 0.1; // the same softness optics.inFocus lets through
@@ -11,8 +11,9 @@ const sharp = (state, depth, slack = 0) => Math.abs(depth - focalDepth(state.foc
 
 /** Does the beam, at this depth, cover a fair part of the sign, and is it inside the field of view? */
 function lit(state, { x, y, r, depth }) {
-  const dx = Math.abs(x - beamCenter(depth, state, y));
-  const dy = Math.abs(y - (state.aimY || 0));
+  const at = inBeam(x, y, depth, state);
+  const dx = Math.abs(at.across);
+  const dy = Math.abs(at.along);
   if (dx > state.slitWidth / 2 + r * 0.6 || dy > state.slitHeight / 2 + r * 0.6) return false;
   return Math.hypot(x - (state.aimX || 0), y - (state.aimY || 0)) <= fieldOfView(magOf(state)) / 2 + r * 0.3;
 }
@@ -123,7 +124,7 @@ export function isVisible(id, state, flags = {}) {
   return !!check(state, p, flags, eyeOf(id, p));
 }
 
-const base = { slitWidth: 1, slitHeight: 8, illumAngle: 40, focus: 0, magIndex: mag(10), aimX: 0, aimY: 0, filter: 0, brightness: 1 };
+const base = { slitWidth: 1, slitHeight: 8, illumAngle: 40, focus: 0, magIndex: mag(10), aimX: 0, aimY: 0, filter: 0, brightness: 1, slitTurn: 0, slitTilt: 0 };
 const focusOn = (depth) => EYE.corneaThickness / 2 - depth;
 const onCornea = (x, y) => focusOn(corneaFront(Math.hypot(x, y)) + EYE.corneaThickness / 2);
 

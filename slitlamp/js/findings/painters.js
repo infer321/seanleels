@@ -456,7 +456,6 @@ function cells(k, p) {
     // Convection: up near the warm iris, down near the cooler cornea
     let y = q.y + (q.u - 0.45) * 2 * DRIFT * t;
     y = ((((y + BOX.y) % (BOX.y * 2)) + BOX.y * 2) % (BOX.y * 2)) - BOX.y;
-    if (Math.abs(y - vm.aimY) > halfH) continue;
     const x = q.x + Math.sin(t * 0.13 + q.w) * 0.08;
     const off = Math.hypot(x, y);
     if (off > EYE.irisRadius - 0.6) continue;
@@ -464,7 +463,9 @@ function cells(k, p) {
     const to = off < EYE.pupilRadius ? lensFront(off) : irisDepth(off);
     const depth = from + (to - from) * q.u;
     const away = Math.abs(depth - focus);
-    if (away > REACH || Math.abs(x - vm.xAt(depth, y)) > halfW) continue;
+    if (away > REACH) continue;
+    const at = vm.local(x, y, depth);
+    if (Math.abs(at.across) > halfW || Math.abs(at.along) > halfH) continue;
     // Each cell is as sharp as its own depth allows; the layer adds its share of blur later
     const blur = Math.max(0, blurAt(depth, state, env.size) - own);
     const r = dot * q.r + blur * 0.35;

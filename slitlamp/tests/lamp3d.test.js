@@ -520,9 +520,9 @@ page('pushing the joystick straight up only focuses, even when the hand drifts a
 
 for (const [width, height] of [[390, 844], [375, 667]]) {
   for (const at of ['#learn', '#learn/optic-section', '#practice']) {
-    page(`at ${width} px, ${at} shows all eight levers, 44 px apart`, async (h) => {
+    page(`at ${width} px, ${at} shows all ten levers, 44 px apart`, async (h) => {
       const levers = await h.p.$$eval('.lever', (els) => els.map((e) => { const r = e.getBoundingClientRect(); return { id: e.id, hidden: 'hidden' in e.dataset, x: r.x, y: r.y }; }));
-      assert.equal(levers.length, 8);
+      assert.equal(levers.length, 10);
       for (const l of levers) assert.equal(l.hidden, false, l.id);
       for (const a of levers) for (const b of levers) if (a.id < b.id) assert.ok(Math.abs(a.x - b.x) >= 43.5 || Math.abs(a.y - b.y) >= 43.5, `${a.id} and ${b.id}`);
     }, { at, viewport: { width, height } });

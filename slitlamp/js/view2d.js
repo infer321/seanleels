@@ -1,6 +1,6 @@
 // Draws the view through the oculars on a canvas. This is an illustration (see DESIGN.md), so raw colors and blur are allowed here.
 import { EYE, viewModel, sag, magOf, focusPlace, hitsCornea, irisDepthAt, corneaBackAt, lensBackAt, lightGain, roomLight, SECTION_MAX_WIDTH, FILTERS } from './optics.js';
-import { eyeTextures, place, fissure, lidEdge, SKIN } from './eye-texture.js';
+import { eyeTextures, place, fissure, lidEdge } from './eye-texture.js';
 
 const COL = {
   field: '#000000',
@@ -71,6 +71,7 @@ export function createView(canvas, { onDescribe } = {}) {
   let size = 0;
   let dpr = 1;
   let last = null;
+  let life = { blink: 0, dx: 0, dy: 0 };
 
   function resize() {
     const rect = canvas.getBoundingClientRect();
@@ -87,13 +88,15 @@ export function createView(canvas, { onDescribe } = {}) {
   function draw(state, flags, goal) {
     last = [state, flags, goal];
     if (!size) return;
+    // The eye's own small movement is the same as the lamp shifting the other way
+    state = { ...state, aimX: state.aimX - life.dx, aimY: state.aimY - life.dy };
     const vm = viewModel(state, size);
     const s = vm.pxPerMm;
     // The eye holds still while the light moves. Only the joystick shifts it: aim right and the eye slides left
     const cx = size / 2 - vm.aimX * s;
     const cy = size / 2 + vm.aimY * s;
     setLight(state);
-    const art = eyeTextures(flags.eye);
+    const art = eyeTextures(flags.eye, flags.look);
     const X = (x) => cx + x * s;
     const Y = (y) => cy - y * s;
 
@@ -115,6 +118,7 @@ export function createView(canvas, { onDescribe } = {}) {
     eye.x.fillStyle = COL.field;
     eye.x.fillRect(0, 0, size, size);
     drawEye(eye.x, X, Y, s, state, art, size);
+    if (flags.everted) drawEverted(eye.x, X, Y, s, state);
     const env = { X, Y, s, vm, state, flags, EYE, size, rgba, layers: { eye: eye.x, cornea: cornea.x, lens: lens.x, deep: deep.x, aqueous: aqueous.x } };
     env.lit = (c, depthAt, paint) => {
       c.save();
@@ -133,6 +137,7 @@ export function createView(canvas, { onDescribe } = {}) {
     }
     drawBeam({ eye: eye.x, cornea: cornea.x, lens: lens.x, deep: deep.x }, X, Y, state, vm, flags, art);
     painter?.('light', env);
+    if (flags.everted) lightEverted(eye.x, X, Y, state, vm);
     for (const l of layers) {
       l.x.restore();
       l.x.globalCompositeOperation = 'source-over';
@@ -157,6 +162,10 @@ export function createView(canvas, { onDescribe } = {}) {
     drawBlurred(ctx, aqueous, canvas.width, 0);
     drawBlurred(ctx, cornea, canvas.width, cornea.blur);
     ctx.globalCompositeOperation = 'source-over';
+    if (life.blink > 0) {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawBlink(ctx, X, Y, s, state, art, life.blink);
+    }
     ctx.restore();
 
     // Labels sit on top, always sharp
@@ -172,12 +181,19 @@ export function createView(canvas, { onDescribe } = {}) {
     if (onDescribe) onDescribe(describe(goal, viewModel(goal, size), flags.plain));
   }
 
-  return { draw, resize };
+  /** Shows the eye mid-blink or a little off center (see life.js). */
+  function live(next) {
+    const same = next.blink === life.blink && next.dx === life.dx && next.dy === life.dy;
+    life = { ...next };
+    if (!same && last) draw(...last);
+  }
+
+  return { draw, resize, live };
 }
 
 function drawEye(c, X, Y, s, state, art, size) {
   const amb = roomLight(state);
-  c.fillStyle = SKIN;
+  c.fillStyle = art.skin;
   c.fillRect(0, 0, size, size);
   c.save();
   fissure(c, X, Y);
@@ -190,6 +206,72 @@ function drawEye(c, X, Y, s, state, art, size) {
   c.fillRect(0, 0, size, size);
 }
 
+/** The upper lid coming down over the opening. `amount` runs from 0 (open) to 1 (shut). */
+function drawBlink(c, X, Y, s, state, art, amount) {
+  c.save();
+  fissure(c, X, Y);
+  c.clip();
+  const edge = (x) => lidEdge(x, EYE.upperLid) + amount * (lidEdge(x, EYE.lowerLid) - lidEdge(x, EYE.upperLid));
+  const R = EYE.fissureHalfWidth;
+  c.beginPath();
+  c.moveTo(X(-R), Y(20));
+  for (let x = -R; x <= R; x += 0.5) c.lineTo(X(x), Y(edge(x)));
+  c.lineTo(X(R), Y(20));
+  c.closePath();
+  c.fillStyle = art.skin;
+  c.fill();
+  c.fillStyle = `rgba(0, 0, 0, ${1 - roomLight(state)})`;
+  c.fill();
+  c.beginPath();
+  for (let x = -R; x <= R; x += 0.5) c.lineTo(X(x), Y(edge(x)));
+  c.lineWidth = 0.35 * s;
+  c.strokeStyle = 'rgba(14, 9, 7, 0.85)';
+  c.stroke();
+  c.restore();
+}
+
+// The upper lid folded back to show its inner surface, above the lid margin (a sketch, by eye)
+function everted(c, X, Y) {
+  const top = EYE.upperLid;
+  c.beginPath();
+  c.moveTo(X(-11), Y(top + 0.2));
+  c.quadraticCurveTo(X(0), Y(top + 2), X(11), Y(top + 0.2));
+  c.bezierCurveTo(X(10), Y(top + 7), X(-10), Y(top + 7), X(-11), Y(top + 0.2));
+  c.closePath();
+}
+
+function drawEverted(c, X, Y, s, state) {
+  c.save();
+  everted(c, X, Y);
+  c.fillStyle = 'rgb(186, 98, 92)';
+  c.fill();
+  c.clip();
+  c.lineCap = 'round';
+  // The oil glands show through as pale upright lines, with fine vessels between them
+  for (let i = -9; i <= 9; i++) {
+    for (const [x, color, width] of [[i, 'rgba(232, 196, 140, 0.55)', 0.22], [i + 0.5, 'rgba(128, 36, 40, 0.6)', 0.09]]) {
+      c.strokeStyle = color;
+      c.lineWidth = width * s;
+      c.beginPath();
+      c.moveTo(X(x), Y(EYE.upperLid + 1.4));
+      c.quadraticCurveTo(X(x * 1.04 + 0.2), Y(EYE.upperLid + 2.8), X(x * 0.96), Y(EYE.upperLid + 4.6));
+      c.stroke();
+    }
+  }
+  c.fillStyle = `rgba(0, 0, 0, ${1 - roomLight(state)})`;
+  c.fillRect(0, 0, 1e4, 1e4);
+  c.restore();
+}
+
+/** The beam on the folded lid. */
+function lightEverted(c, X, Y, state, vm) {
+  c.save();
+  everted(c, X, Y);
+  c.clip();
+  strip(c, X, Y, () => EYE.limbusDepth, vm.aimY - vm.halfHeight, vm.aimY + vm.halfHeight, vm, rgba([236, 132, 118], 0.55), 1.5);
+  c.restore();
+}
+
 // One lit strip of the beam: the slit's footprint at a given depth, over a range of heights. `depthAt(y, side)`: side is -1 at
 // the strip's left edge and 1 at its right, for a surface that tilts across the beam.
 function strip(c, X, Y, depthAt, y0, y1, vm, color, minPx = 0) {
@@ -197,16 +279,15 @@ function strip(c, X, Y, depthAt, y0, y1, vm, color, minPx = 0) {
   const w = Math.max(vm.slitWidth, minPx / vm.pxPerMm);
   if (color) c.fillStyle = color;
   c.beginPath();
-  for (let i = 0; i <= N; i++) {
-    const y = y0 + ((y1 - y0) * i) / N;
-    const x = vm.xAt(depthAt(y, -1), y) - w / 2;
-    i === 0 ? c.moveTo(X(x), Y(y)) : c.lineTo(X(x), Y(y));
-  }
-  for (let i = N; i >= 0; i--) {
-    const y = y0 + ((y1 - y0) * i) / N;
-    const x = vm.xAt(depthAt(y, 1), y) + w / 2;
-    c.lineTo(X(x), Y(y));
-  }
+  const sin = Math.sin((vm.slitTurn * Math.PI) / 180);
+  const at = (i, side) => {
+    const along = y0 + ((y1 - y0) * i) / N - vm.aimY;
+    const depth = depthAt(vm.aimY + along * Math.sqrt(1 - sin * sin) - ((side * w) / 2) * sin, side);
+    const [x, y] = vm.point(along, (side * w) / 2, depth);
+    return [X(x), Y(y)];
+  };
+  for (let i = 0; i <= N; i++) i === 0 ? c.moveTo(...at(i, -1)) : c.lineTo(...at(i, -1));
+  for (let i = N; i >= 0; i--) c.lineTo(...at(i, 1));
   c.closePath();
   if (color) c.fill(); // no color: only the outline, to clip to
 }
@@ -360,11 +441,10 @@ function drawBeam(L, X, Y, state, vm, flags, art) {
  * side the light comes from, and it shows only when the beam covers that spot.
  */
 function drawReflex(c, X, Y, vm, front) {
-  const mid = vm.xAt(front(0), 0);
   const half = vm.slitWidth / 2;
-  const x = Math.min(mid + half, Math.max(mid - half, vm.reflexX));
-  const y = Math.min(vm.aimY + vm.halfHeight, Math.max(vm.aimY - vm.halfHeight, 0));
-  const miss = Math.hypot(x - vm.reflexX, y);
+  const to = vm.local(vm.reflexX, vm.reflexY, front(0));
+  const [x, y] = vm.point(Math.min(vm.halfHeight, Math.max(-vm.halfHeight, to.along)), Math.min(half, Math.max(-half, to.across)), front(0));
+  const miss = Math.hypot(x - vm.reflexX, y - vm.reflexY);
   const k = Math.exp(-((miss / 0.35) ** 2)); // the lamp has some width, so it fades out rather than snapping off (UNSOURCED)
   if (k < 0.02) return;
   const s = vm.pxPerMm;
@@ -433,7 +513,7 @@ function label(ctx, text, from, to, align, size) {
 }
 
 function drawKey(ctx, X, Y, state, vm, size) {
-  if (!hitsCornea(state)) return;
+  if (!hitsCornea(state) || state.slitTurn || state.slitTilt) return; // the labels assume an upright slit
   const p = anchors(X, Y, state, vm);
   ctx.font = '500 13px "IBM Plex Sans", system-ui, sans-serif';
   const { near, far, side } = columns(p, vm, 40);
@@ -462,7 +542,7 @@ function columns(p, vm, gap) {
 }
 
 function drawMarkers(ctx, X, Y, state, vm, size) {
-  if (!hitsCornea(state)) return;
+  if (!hitsCornea(state) || state.slitTurn || state.slitTilt) return;
   const p = anchors(X, Y, state, vm);
   ctx.font = '600 15px "IBM Plex Sans", system-ui, sans-serif';
   const { near, side } = columns(p, vm, 44);

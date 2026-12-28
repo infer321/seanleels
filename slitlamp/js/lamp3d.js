@@ -19,6 +19,8 @@ export const TURN = {
   mag: (i) => i * 72 * RAD,
   filter: (i) => (i - 1.5) * 24 * RAD,
   brightness: (b) => (frac('brightness', b) - 0.5) * 270 * RAD,
+  swivel: (deg) => deg * RAD,
+  incline: (deg) => deg * RAD,
   tilt: (focus) => focusLean(focus) * 20 * RAD,
   side: (mm) => -(mm / LIMITS.aimX.max) * 20 * RAD,
   twist: (mm) => -(mm / LIMITS.aimY.max) * 270 * RAD,
@@ -372,6 +374,18 @@ function buildLamp(m) {
   lever.position.set(0, 13.95, MIRROR);
   arm.add(lever);
   parts.lever = lever;
+  // The collar that turns the slit, with a white tick so the turn can be seen
+  const swivel = tag(new T.Group(), 'swivel');
+  swivel.add(drum(3, 0.7, m.steel, 0, 0, 0, 0.1), box(0.3, 0.72, 0.2, m.line, 0, 0, 3, 0.03));
+  swivel.position.set(0, 15.75, MIRROR);
+  arm.add(swivel);
+  parts.swivel = swivel;
+  // The peg that tips the light
+  const incline = tag(new T.Group(), 'incline');
+  incline.add(turned([[0.26, 0], [0.22, 2.2]], m.steel), mesh(new T.SphereGeometry(0.55, 24, 16), m.black, 0, 2.5, 0));
+  incline.position.set(-2.4, -16.4, 3.4);
+  arm.add(incline);
+  parts.incline = incline;
   // Lamp housing with cooling fins
   arm.add(drum(2.7, 1.6, m.paint, 0, 14.7, MIRROR, 0.25));
   for (let i = 0; i < 7; i++) arm.add(drum(i % 2 ? 2.35 : 2.8, 0.52, m.black, 0, 16.2 + i * 0.5, MIRROR, 0.1));
@@ -506,6 +520,8 @@ export function createLamp3D(canvas, { reduced, onRender }) {
     angle: spot(lightArm, 2.2, -7, 12.6),
     width: spot(lightArm, 4.1, -16.2, 12.4),
     height: spot(lightArm, 1.25, 9.2, MIRROR + 4),
+    swivel: spot(parts.swivel, -2.1, 0, 2.3),
+    incline: spot(parts.incline, 0, 2.5, 0.6),
     filter: spot(parts.lever, 0, 0, 5.4),
     mag: spot(parts.mag.parent, 5.5, 0.2, 19),
     brightness: spot(room, BRIGHT.x, -30, BRIGHT.z + 1.8),
@@ -562,6 +578,8 @@ export function createLamp3D(canvas, { reduced, onRender }) {
     parts.length.rotation.z = -TURN.height(state.slitHeight);
     parts.scale.rotation.y = -((state.slitHeight - 0.5) / 12) * Math.PI * 2;
     parts.lever.rotation.y = TURN.filter(state.filter);
+    parts.swivel.rotation.y = TURN.swivel(state.slitTurn);
+    parts.incline.rotation.x = TURN.incline(state.slitTilt);
     parts.mag.rotation.x = -TURN.mag(state.magIndex);
     parts.bright.rotation.y = -TURN.brightness(state.brightness);
 
@@ -579,19 +597,21 @@ export function createLamp3D(canvas, { reduced, onRender }) {
     const sw = state.slitWidth / 20;
     const sh = state.slitHeight / 20;
     const from = air.geometry.attributes.position;
+    const [cos, sin] = [Math.cos(state.slitTurn * RAD), Math.sin(state.slitTurn * RAD)];
     const corner = new T.Vector3();
     [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([u, v], n) => {
       corner.copy(F).addScaledVector(d, -MIRROR).addScaledVector(side, u * 0.36);
       from.setXYZ(n, corner.x, corner.y + v * 0.75, corner.z);
-      corner.copy(F).addScaledVector(side, u * Math.max(sw, 0.012));
-      from.setXYZ(n + 4, corner.x, corner.y + v * sh, corner.z);
+      corner.copy(F).addScaledVector(side, u * Math.max(sw, 0.012) * cos + v * sh * sin);
+      from.setXYZ(n + 4, corner.x, corner.y + v * sh * cos - u * Math.max(sw, 0.012) * sin, corner.z);
     });
     from.needsUpdate = true;
     const at = patch.geometry.attributes.position;
     const p = new T.Vector3();
     for (let j = 0, n = 0; j <= NV; j++) for (let k = 0; k <= NU; k++, n++) {
-      p.copy(F).addScaledVector(side, ((k / NU) * 2 - 1) * Math.max(sw, 0.012));
-      p.y += ((j / NV) * 2 - 1) * sh;
+      const [across, along] = [((k / NU) * 2 - 1) * Math.max(sw, 0.012), ((j / NV) * 2 - 1) * sh];
+      p.copy(F).addScaledVector(side, across * cos + along * sin);
+      p.y += along * cos - across * sin;
       let q = sphere(p, d, -RC, RC);
       if (!q || Math.hypot(q.x, q.y) > LIMB) q = sphere(p, d, GZ, GLOBE);
       lit[n] = q ? 1 : 0;
