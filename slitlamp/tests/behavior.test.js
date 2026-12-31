@@ -750,3 +750,36 @@ page('"This looks wrong" writes an email that says where the learner was, and no
   assert.match(href, /magIndex 2/);
   assert.equal(await h.p.textContent('#checkedBy'), 'no one yet');
 });
+
+
+page('the tutorial: Show me goes through the settings and back, a hand stops it, and the dial is kept', async (h) => {
+  const { p } = h;
+  await p.goto(p.url().replace(/#.*|$/, '#tutorial'));
+  await p.waitForSelector('#showDial.primary');
+  assert.equal(await p.isVisible('#coachSwitch'), false);
+  assert.equal(await p.locator('.step-state', { hasText: 'Tried' }).count(), 0);
+  const from = (await h.get()).slitWidth;
+  await p.click('#showDial');
+  assert.equal((await h.get()).slitWidth, 0.1);
+  assert.match(await p.textContent('#coach'), /^Thin/);
+  assert.equal(await p.textContent('#showDial'), 'Stop');
+  await p.waitForFunction(() => document.getElementById('coach').textContent.startsWith('Wide'));
+  await p.waitForFunction(() => document.getElementById('showDial').textContent === 'Show again');
+  assert.equal((await h.get()).slitWidth, from, 'it ends where it began');
+  assert.ok(await p.isVisible('#nextDial.primary'));
+  await p.click('#showDial');
+  await p.focus('#cWidth');
+  await p.keyboard.press('ArrowRight');
+  assert.equal(await p.textContent('#showDial'), 'Show again', 'a hand on the lamp stops it');
+  const held = (await h.get()).slitWidth;
+  await p.waitForTimeout(2200);
+  assert.equal((await h.get()).slitWidth, held);
+  await p.click('#nextDial');
+  await p.reload();
+  await p.waitForSelector('.dial-list [aria-current]');
+  assert.match(await p.textContent('#nowCount'), /Dial 2 of 11/);
+  await p.click('#places a[href="#learn"]');
+  await p.waitForSelector('.lesson-list');
+  assert.equal(await p.isVisible('#coach'), false);
+  assert.equal(await p.locator('.lever.is-target').count(), 0);
+}, { fresh: true });

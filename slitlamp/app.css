@@ -30,12 +30,13 @@ b { font-weight: 600; color: var(--heading); }
 .quiet { display: inline-flex; align-items: center; align-self: flex-start; min-height: var(--tap); font-size: var(--fs-meta); text-decoration: none; }
 .quiet:hover { text-decoration: underline; }
 .places-nav { display: none; }
-.js[data-open="all"] .places-nav { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); }
-/* Until the first lesson is done, one quiet button stands where the places will be */
+.js .places-nav { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); }
+/* Until the first lesson is done, only the Tutorial and Teaching mode show, with one quiet button for the rest */
+[data-open="first"] .places-nav a:nth-child(n + 3) { display: none; }
 #skipFirst { display: none; }
 [data-open="first"] #skipFirst { display: block; }
-[data-open="first"] #keyBtn, [data-exam] #keyBtn { display: none; }
-.places-nav a { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--muted); text-decoration: none; border-block: 2px solid transparent; }
+[data-open="first"] #keyBtn, [data-exam] #keyBtn, [data-place="tutorial"] #keyBtn, [data-place="tutorial"] #flipBtn { display: none; }
+.places-nav a { white-space: pre; display: inline-flex; align-items: center; min-height: var(--tap); color: var(--muted); text-decoration: none; border-block: 2px solid transparent; }
 .places-nav a:hover { color: var(--heading); border-bottom-color: var(--border-strong); }
 .places-nav a[aria-current] { color: var(--heading); font-weight: 500; border-bottom-color: var(--accent); }
 #helpBtn { display: none; }
@@ -46,7 +47,8 @@ b { font-weight: 600; color: var(--heading); }
   .top-row { display: contents; }
   #helpBtn { order: 4; }
   .title-row { order: 1; }
-  .places-nav, #skipFirst { order: 2; margin-left: auto; }
+  .places-nav, #skipFirst { order: 2; }
+  .places-nav { margin-left: auto; }
   .limit { order: 5; width: 100%; }
 }
 @media (min-width: 1536px) { .limit { order: 1; width: auto; } }
@@ -125,6 +127,12 @@ h2 { font-family: var(--serif); font-weight: 500; font-size: var(--fs-h3); line-
 @media (max-width: 959.98px) {
   .wrap { padding: var(--space-1) var(--space-4) var(--space-9); }
   h1 { font-size: var(--fs-h3); }
+  /* Shorter names, so all five places fit on one row */
+  .js .places-nav { display: inline-flex; gap: 0 var(--space-3); margin-right: var(--space-4); vertical-align: top; font-size: var(--fs-meta); }
+  [data-open="all"] .places-nav { margin-right: 0; }
+  .wide-word { display: none; }
+  .places-nav a[href="#practice"] { text-transform: capitalize; }
+  [data-open="first"] #skipFirst { display: inline-block; }
   .panel { padding: var(--space-4); }
   .sim { gap: var(--space-4); }
   .room { order: 1; }

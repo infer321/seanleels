@@ -4,7 +4,7 @@ const STEPS = [
   // The 3D lamp's width knob, or its slider when the 3D lamp is off
   { at: ['#scene:not([hidden]) #lever-width:not([data-hidden])', '#scene:not([hidden])', '#sliders'], text: 'Click a ring on the lamp to open that part’s dial, or drag it. Try the slit width.', flat: 'These sliders work the lamp. Try the slit width.' },
   { at: ['#now'], text: 'This strip tells you what to do next. It stays in sight on every screen.' },
-  { at: ['#places'], text: 'Learn has the lessons. Cases, Procedures and Free practice are here too.' },
+  { at: ['[data-open="all"] #places'], text: 'Tutorial shows each dial. Teaching mode has the lessons. Cases, Procedures and Free practice are here too.' },
 ];
 
 export function createTour() {

@@ -1,10 +1,12 @@
-// The address after the # says which screen is open: #learn, #learn/optic-section, #cases, #procedures/gonioscopy, #practice.
+// The address after the # says which screen is open: #tutorial, #learn, #learn/optic-section, #cases, #procedures/gonioscopy, #practice.
 export const PLACES = {
-  learn: 'Learn',
+  tutorial: 'Tutorial',
+  learn: 'Teaching mode',
   cases: 'Cases',
   procedures: 'Procedures',
   practice: 'Free practice',
 };
+export const ONE_SCREEN = ['tutorial', 'practice']; // no list, so no second part in the address
 export const HOME = 'learn';
 export const SITE = 'Slit Lamp Simulator';
 
@@ -16,7 +18,7 @@ export function parse(hash) {
   } catch {}
   if (!raw) return { place: HOME, id: null, known: true };
   const [place, id = null, ...rest] = raw.split('/');
-  const known = Object.hasOwn(PLACES, place) && !rest.length && (id === null || (place !== 'practice' && /^[\w-]+$/.test(id)));
+  const known = Object.hasOwn(PLACES, place) && !rest.length && (id === null || (!ONE_SCREEN.includes(place) && /^[\w-]+$/.test(id)));
   return known ? { place, id, known } : { place: HOME, id: null, known: false };
 }
 
