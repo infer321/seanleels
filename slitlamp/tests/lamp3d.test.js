@@ -519,7 +519,7 @@ page('pushing the joystick straight up only focuses, even when the hand drifts a
 });
 
 for (const [width, height] of [[390, 844], [375, 667]]) {
-  for (const at of ['#learn', '#learn/optic-section', '#practice']) {
+  for (const at of ['#tutorial', '#learn', '#learn/optic-section', '#practice']) {
     page(`at ${width} px, ${at} shows all ten levers, 44 px apart`, async (h) => {
       const levers = await h.p.$$eval('.lever', (els) => els.map((e) => { const r = e.getBoundingClientRect(); return { id: e.id, hidden: 'hidden' in e.dataset, x: r.x, y: r.y }; }));
       assert.equal(levers.length, 10);
@@ -570,3 +570,26 @@ page('the tutor is an on/off button, and an arrow points at the part its line is
   await p.click('#coachSwitch');
   assert.deepEqual(await aimed(), ['lever-mag']);
 }, { at: '#learn/optic-section' });
+
+page('the tutorial opens each dial in turn, points at its part, and says what the eye shows', async (h) => {
+  const { p } = h;
+  const aimed = () => p.$$eval('.lever.is-target', (els) => els.map((e) => e.id).join());
+  const under = () => p.textContent('#coach');
+  const seen = [];
+  for (let i = 0; i < 11; i++) {
+    assert.match(await p.textContent('#nowCount'), new RegExp(`Dial ${i + 1} of 11`));
+    const lines = new Set();
+    for (const b of await p.locator('.dial-list [aria-current] .dial-stops button').all()) {
+      await b.click();
+      assert.equal(await b.getAttribute('aria-pressed'), 'true');
+      lines.add(await under());
+    }
+    assert.ok(lines.size >= 2 && !lines.has(''), [...lines].join(' / '));
+    seen.push(await aimed());
+    await p.click('#nextDial');
+  }
+  assert.deepEqual([...new Set(seen)].sort(), (await p.$$eval('.lever', (els) => els.map((e) => e.id))).sort(), 'every part of the lamp has its turn');
+  assert.equal(await aimed(), '');
+  await p.click('#toTeaching');
+  await p.waitForFunction(() => document.title.startsWith('Teaching mode'));
+}, { at: '#tutorial' });

@@ -174,8 +174,9 @@ $('wrongLink').addEventListener('click', () => {
 
 // ---- Screens ----
 
-const MODULES = { learn: './lessons.js', cases: './cases.js', procedures: './procedures/index.js', practice: './practice.js' };
+const MODULES = { tutorial: './tutorial.js', learn: './lessons.js', cases: './cases.js', procedures: './procedures/index.js', practice: './practice.js' };
 const CHOOSE = {
+  tutorial: 'See what each dial does.',
   learn: 'Choose a lesson. Each one takes a few minutes.',
   cases: 'Choose a case. Find the sign, then say what it is.',
   procedures: 'Choose a procedure and go through it step by step.',
@@ -239,6 +240,14 @@ function setCoach(text, part = null) {
   if ($('coach').textContent !== say) $('coach').textContent = say;
 }
 
+/** A line under the eye that is always there, with its arrow: the Tutorial's. The Tutor has a switch; this has none. */
+function setLine(text, part = null) {
+  $('coach').hidden = text === null;
+  $('stage').classList.toggle('coached', text !== null);
+  pointAt(part);
+  if ($('coach').textContent !== (text ?? '')) $('coach').textContent = text ?? '';
+}
+
 function drawActions(actions) {
   const box = $('nowActions');
   const at = [...box.children].indexOf(document.activeElement);
@@ -291,6 +300,7 @@ function createApi(route, view) {
     subscribeFlags: own(subscribeFlags),
     setNow: (patch) => live && setNow(patch),
     setCoach: (text, part) => live && setCoach(text, part),
+    setLine: (text, part) => live && setLine(text, part),
     reveal: (node) => live && reveal(node),
     bring: (node) => live && bring(node),
     setTitle: (name) => live && setTitle(route, name),
@@ -342,10 +352,10 @@ async function show(route, view) {
   }
 
   // Someone who followed a link to a case has found the other places already
-  if (route.place !== HOME && !allOpen()) save('open', true);
+  if (!FIRST.includes(route.place) && !allOpen()) save('open', true);
   showPlaces();
   const name = route.id ? route.id.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase()) : PLACES[route.place];
-  document.documentElement.dataset.layout = route.id ? 'do' : 'choose';
+  document.documentElement.dataset.layout = route.id || route.place === 'tutorial' ? 'do' : 'choose';
   document.documentElement.dataset.place = route.place;
   document.querySelectorAll('#places a').forEach((a) => {
     if (a.getAttribute('href') === `#${route.place}`) a.setAttribute('aria-current', 'page');
@@ -426,6 +436,7 @@ function arrive(route) {
 
 // ---- The first visit ----
 
+const FIRST = ['tutorial', HOME]; // the two places a new learner sees
 /** Cases, procedures and free practice wait until the first lesson is done, or until the learner asks for them. Any work saved before counts too. */
 const allOpen = () => load('open') === true || Object.values(load('lessons', {}) || {}).some((l) => l?.done) || ['cases', 'procedures'].some((k) => Object.keys(load(k, {}) || {}).length > 0);
 
@@ -435,13 +446,15 @@ function showPlaces() {
   // A case with something missed comes back a few days later
   const due = Object.values(load('cases', {}) || {}).filter((r) => isDue(r)).length;
   document.querySelector('#places a[href="#cases"]').textContent = due ? `Cases, ${due} to review` : 'Cases';
-  if (!!getFlags().plain === all) setFlags({ plain: !all });
+  // Plain words under the eye until then, and always in the Tutorial
+  const plain = !all || route?.place === 'tutorial';
+  if (!!getFlags().plain !== plain) setFlags({ plain });
 }
 
 $('skipFirst').addEventListener('click', () => {
   save('open', true);
   showPlaces();
-  document.querySelector('#places a').focus();
+  document.querySelector('#places a[aria-current]').focus();
 });
 
 /** The bare address opens a lesson, not a list: the one left half done, or the next one. */

@@ -19,8 +19,9 @@ test('addresses: every place, one item, and anything unknown', () => {
   for (const bad of ['#nope', '#practice/x', '#cases/a/b', '#cases/<b>', '#%', '#constructor', '#toString']) {
     assert.deepEqual(parse(bad), { place: 'learn', id: null, known: false }, bad);
   }
-  for (const a of ['#learn', '#cases/c1', '#practice']) assert.equal(address(parse(a)), a);
-  assert.equal(pageTitle({ place: 'learn', id: null }), 'Learn · Slit Lamp Simulator');
+  assert.equal(parse('#tutorial/width').known, false);
+  for (const a of ['#tutorial', '#learn', '#cases/c1', '#practice']) assert.equal(address(parse(a)), a);
+  assert.equal(pageTitle({ place: 'learn', id: null }), 'Teaching mode · Slit Lamp Simulator');
   assert.equal(pageTitle({ place: 'cases', id: 'x' }, 'Red eye'), 'Red eye · Cases · Slit Lamp Simulator');
 });
 
@@ -119,7 +120,7 @@ function page(name, fn, { hash = '#learn', setup, fresh = false, ...options } = 
 }
 
 page('the list of lessons, with the lamp and the view on the page', async ({ p, title }) => {
-  await title('Learn · Slit Lamp Simulator');
+  await title('Teaching mode · Slit Lamp Simulator');
   await p.waitForSelector('.item');
   assert.equal(await p.getAttribute('#places a[href="#learn"]', 'aria-current'), 'page');
   assert.equal(await p.locator('#places [aria-current]').count(), 1);
@@ -129,9 +130,9 @@ page('the list of lessons, with the lamp and the view on the page', async ({ p, 
   assert.match(await p.textContent('.badge'), /Work in progress/);
 });
 
-page('the four places change the panel, the title and the focus, and never the instrument', async ({ p, title, focused }) => {
+page('the five places change the panel, the title and the focus, and never the instrument', async ({ p, title, focused }) => {
   await p.evaluate(() => { window.__same = [ocular, lamp]; });
-  for (const [hash, name] of [['cases', 'Cases'], ['procedures', 'Procedures'], ['practice', 'Free practice'], ['learn', 'Learn']]) {
+  for (const [hash, name] of [['cases', 'Cases'], ['procedures', 'Procedures'], ['practice', 'Free practice'], ['learn', 'Teaching mode'], ['tutorial', 'Tutorial']]) {
     await p.click(`#places a[href="#${hash}"]`);
     await title(`${name} · Slit`);
     assert.equal(await focused(), 'screenTitle');
@@ -142,16 +143,16 @@ page('the four places change the panel, the title and the focus, and never the i
 });
 
 page('the back button goes back one screen, and each one closes before the next opens', async ({ p, title }) => {
-  await title('Learn');
+  await title('Teaching mode');
   await p.click('.item a');
-  await title('About one · Learn');
+  await title('About one · Teaching mode');
   assert.equal(await p.textContent('#screenTitle'), 'About one');
   await p.click('#places a[href="#cases"]');
   await p.waitForSelector('.item a[href="#cases/one"]');
   await p.goBack();
-  await title('About one · Learn');
+  await title('About one · Teaching mode');
   await p.goBack();
-  await title('Learn');
+  await title('Teaching mode');
   await p.waitForSelector('.item');
   assert.deepEqual(await p.evaluate(() => window.__log.filter((x) => !x.startsWith('settle'))), [
     'mount learn', 'destroy learn', 'mount learn one', 'destroy learn one', 'mount cases', 'destroy cases', 'mount learn one', 'destroy learn one', 'mount learn',
@@ -159,21 +160,21 @@ page('the back button goes back one screen, and each one closes before the next 
 });
 
 page('an unknown address goes to the lessons, and back does not return to it', async ({ p, title }) => {
-  await title('Learn');
+  await title('Teaching mode');
   assert.equal(new URL(p.url()).hash, '#learn');
   await p.evaluate(() => { location.hash = '#practice'; });
   await title('Free practice');
   await p.evaluate(() => { location.hash = '#rubbish/x/y'; });
-  await title('Learn');
+  await title('Teaching mode');
   assert.equal(new URL(p.url()).hash, '#learn');
   await p.goBack();
   await title('Free practice');
 }, { hash: '#nothing-here' });
 
 page('an address with no such lesson shows the list, and says so in the address and the title', async ({ p, title }) => {
-  await title('Learn · Slit');
+  await title('Teaching mode · Slit');
   assert.equal(new URL(p.url()).hash, '#learn');
-  assert.equal(await p.textContent('#screenTitle'), 'Learn');
+  assert.equal(await p.textContent('#screenTitle'), 'Teaching mode');
   assert.equal(await p.isVisible('#backLink'), false);
 }, { hash: '#learn/missing' });
 
@@ -339,12 +340,14 @@ page('the tour never blocks: the page works under it, and a lesson closes it', a
   assert.equal(await p.isVisible('#tour'), false);
 }, { viewport: { width: 390, height: 844 } });
 
-// The first visit
+// The first visit: only the Tutorial and Teaching mode show
+const CASES = '#places a[href="#cases"]';
 page('a first visit opens step 1 of the first lesson, and nothing else asks for attention', async ({ p, title, state }) => {
   await title('About setup-and-find');
   assert.equal(new URL(p.url()).hash, '#learn/setup-and-find');
   await p.waitForSelector('#showMe');
-  for (const s of ['#places', '#tour', '#keyBtn']) assert.equal(await p.isVisible(s), false, s);
+  for (const s of ['#places a[href="#cases"]', '#places a[href="#practice"]', '#tour', '#keyBtn']) assert.equal(await p.isVisible(s), false, s);
+  assert.ok(await p.isVisible('#places a[href="#tutorial"]'));
   assert.ok(await p.isVisible('#skipFirst'));
   assert.equal((await state()).flags.plain, true);
 }, { hash: '', fresh: true });
@@ -352,27 +355,27 @@ page('a first visit opens step 1 of the first lesson, and nothing else asks for 
 page('skipping shows every place, keeps the focus, and is remembered', async ({ p, focused, state }) => {
   await p.focus('#skipFirst');
   await p.keyboard.press('Enter');
-  assert.ok(await p.isVisible('#places'));
+  assert.ok(await p.isVisible(CASES));
   assert.equal(await p.isVisible('#skipFirst'), false);
   assert.equal(await p.evaluate(() => document.activeElement.getAttribute('href')), '#learn');
   assert.equal((await state()).flags.plain, false);
   await p.goto(`${base}?flat&again`);
   await p.waitForSelector('#showMe');
-  assert.ok(await p.isVisible('#places'));
+  assert.ok(await p.isVisible(CASES));
 }, { hash: '', fresh: true });
 
 page('finishing the first lesson shows every place at once', async ({ p }) => {
-  assert.equal(await p.isVisible('#places'), false);
+  assert.equal(await p.isVisible(CASES), false);
   await p.click('#showMe');
-  assert.ok(await p.isVisible('#places'));
+  assert.ok(await p.isVisible(CASES));
 }, { hash: '', fresh: true });
 
 page('a link to a case still works on a first visit, and the places stay after it', async ({ p, title }) => {
   await title('About one · Cases');
-  assert.ok(await p.isVisible('#places'));
+  assert.ok(await p.isVisible(CASES));
   await p.click('#places a[href="#learn"]');
   await p.waitForSelector('.item');
-  assert.ok(await p.isVisible('#places'));
+  assert.ok(await p.isVisible(CASES));
 }, { hash: '#cases/one', fresh: true });
 
 for (const [name, key, value, at] of [
@@ -382,13 +385,13 @@ for (const [name, key, value, at] of [
   page(`coming back opens ${name}, with every place there`, async ({ p }) => {
     await p.waitForSelector('#showMe');
     assert.equal(new URL(p.url()).hash, at);
-    assert.equal(await p.isVisible('#places'), key === 'lessons');
+    assert.equal(await p.isVisible(CASES), key === 'lessons');
   }, { hash: '', fresh: true, setup: ({ p }) => p.addInitScript(([k, v]) => localStorage.setItem(`slitlamp:${k}`, JSON.stringify(v)), [key, value]) });
 }
 
 page('work saved before this rule counts: earlier cases show every place', async ({ p }) => {
   await p.waitForSelector('#showMe');
-  assert.ok(await p.isVisible('#places'));
+  assert.ok(await p.isVisible(CASES));
 }, { hash: '', fresh: true, setup: ({ p }) => p.addInitScript(() => localStorage.setItem('slitlamp:cases', '{"case-1":{"status":"solved"}}')) });
 
 for (const [width, height] of [[1440, 900], [1280, 720], [1920, 1080], [1024, 768]]) {
