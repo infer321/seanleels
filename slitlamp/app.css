@@ -36,7 +36,7 @@ b { font-weight: 600; color: var(--heading); }
 #skipFirst { display: none; }
 [data-open="first"] #skipFirst { display: block; }
 [data-open="first"] #keyBtn, [data-exam] #keyBtn, [data-place="tutorial"] #keyBtn, [data-place="tutorial"] #flipBtn { display: none; }
-.places-nav a { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--muted); text-decoration: none; border-block: 2px solid transparent; }
+.places-nav a { white-space: pre; display: inline-flex; align-items: center; min-height: var(--tap); color: var(--muted); text-decoration: none; border-block: 2px solid transparent; }
 .places-nav a:hover { color: var(--heading); border-bottom-color: var(--border-strong); }
 .places-nav a[aria-current] { color: var(--heading); font-weight: 500; border-bottom-color: var(--accent); }
 #helpBtn { display: none; }

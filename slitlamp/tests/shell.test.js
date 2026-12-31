@@ -138,6 +138,8 @@ page('the five places change the panel, the title and the focus, and never the i
     assert.equal(await focused(), 'screenTitle');
     assert.equal(await p.textContent('#screenTitle'), name);
     assert.equal(await p.textContent('#places [aria-current]'), name);
+    // As drawn: a flex link drops the space between its words
+    assert.equal(await p.$eval('#places [aria-current]', (e) => getComputedStyle(e).whiteSpace), 'pre');
   }
   assert.ok(await p.evaluate(() => window.__same[0] === ocular && window.__same[1] === lamp));
 });
