@@ -1,4 +1,4 @@
-// Teaching mode (#learn): the list of lessons, or one lesson. The rules for passing a step are in lesson-core.js.
+// Learn the exam (#learn): the list of lessons, or one lesson. The rules for passing a step are in lesson-core.js.
 import { PART, changes, line } from './coach.js';
 import { ORDER, createProgress, failure, grade, isQuestion, nextUndone, sceneAt } from './lesson-core.js';
 

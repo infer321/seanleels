@@ -47,8 +47,8 @@ function page(name, fn, { setup, at = '#practice', ...options } = {}) {
     await p.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
     if (setup) await p.addInitScript(setup);
     await p.goto(base + at);
-    await p.waitForSelector('#ocular');
-    if (!setup) await p.waitForSelector('#lever-mag');
+    await p.waitForSelector('#ocular', { state: 'attached' });
+    if (!setup) await p.waitForSelector('#lever-mag', { state: 'attached' });
     await p.evaluate(() => document.getElementById('scene').scrollIntoView({ block: 'end' }));
     await p.waitForTimeout(200);
     const get = () => p.evaluate(async () => ({ ...(await import('/slitlamp/js/state.js')).get() }));
@@ -591,5 +591,17 @@ page('the tutorial opens each dial in turn, points at its part, and says what th
   assert.deepEqual([...new Set(seen)].sort(), (await p.$$eval('.lever', (els) => els.map((e) => e.id))).sort(), 'every part of the lamp has its turn');
   assert.equal(await aimed(), '');
   await p.click('#toTeaching');
-  await p.waitForFunction(() => document.title.startsWith('Teaching mode'));
+  await p.waitForFunction(() => document.title.startsWith('Learn the exam'));
 }, { at: '#tutorial' });
+
+page('from the start menu on a phone, the lamp comes up drawn, at the top of the page', async (h) => {
+  const { p } = h;
+  await p.click('.start-go >> nth=1');
+  await p.click('#places a[href="#tutorial"]');
+  await p.click('h1 a');
+  await p.click('.start-go >> nth=0');
+  await p.waitForTimeout(900);
+  assert.equal(await p.evaluate(() => scrollY), 0);
+  const size = await p.$eval('#lamp3d', (c) => [c.width, c.height, c.clientWidth, c.clientHeight]);
+  assert.ok(size.every((n) => n > 200), size.join());
+}, { at: '#start', viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });

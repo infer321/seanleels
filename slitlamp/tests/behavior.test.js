@@ -386,6 +386,7 @@ page('dragging stays with the hand', async (h) => {
 }, MOVING);
 
 page('nothing is drawn while the controls are still', async (h) => {
+  await h.p.click('#stillBtn'); // the patient's eye jumps every few seconds, which is drawn
   await h.p.waitForTimeout(1200);
   const calls = await h.p.evaluate(async () => {
     let n = 0;

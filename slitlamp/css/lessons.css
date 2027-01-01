@@ -1,4 +1,4 @@
-/* Teaching mode and the Tutorial: only what app.css does not already have. The step list, quiz, buttons and figure are styled there. */
+/* Learn the lamp, Learn the exam and the start menu: only what app.css does not already have. The step list, quiz, buttons and figure are styled there. */
 .lesson-item { flex-direction: column; align-items: stretch; flex-wrap: nowrap; }
 .lesson-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .lesson-link { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 500; }
@@ -9,7 +9,7 @@
 .lesson-labels { font-family: var(--sans); }
 .lesson-exam { align-self: flex-start; }
 
-/* The Tutorial: a row for each dial, and the open one has buttons for its settings */
+/* Learn the lamp: a row for each dial, and the open one has buttons for its settings */
 .dial-list .step { padding: var(--space-1) 0; gap: 0; }
 .dial-list .step-head { align-items: center; }
 .dial-name-btn { flex: 1; min-height: var(--tap); padding: 0; background: none; border: 0; color: var(--text); text-align: left; cursor: pointer; }
@@ -20,3 +20,17 @@
 .dial-stops { display: flex; flex-wrap: wrap; gap: var(--space-2); padding-top: var(--space-2); }
 .dial-stops .secondary { padding-inline: var(--space-3); }
 .dial-stops [aria-pressed="true"] { border: 2px solid var(--heading); }
+
+/* The start menu stands alone: no lamp and no eye until one is chosen */
+.js[data-place="start"] .sim { display: block; }
+[data-place="start"] :is(.stage, .room, .sliders, #skipFirst), [data-place="start"][data-open="first"] .places-nav { display: none !important; }
+.start-choices { max-width: 960px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--space-4); }
+.start-choice { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-6); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.start-choice h3 { font-size: var(--fs-h2); font-weight: 400; }
+.start-go { display: inline-flex; align-items: center; align-self: flex-start; margin-top: auto; text-decoration: none; }
+.start-go.primary:hover { color: var(--on-accent); }
+@media (max-width: 959.98px) { .js[data-place="start"] .screen { margin-top: var(--space-4); } }
+.start-choice .meta { padding-bottom: var(--space-3); }
+[data-place="start"][data-open="first"] #helpBtn { margin-left: auto; }
+.start-more { padding-top: var(--space-2); color: var(--muted); }
+.start-more a { display: inline-flex; align-items: center; min-height: var(--tap); }

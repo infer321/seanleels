@@ -174,8 +174,9 @@ $('wrongLink').addEventListener('click', () => {
 
 // ---- Screens ----
 
-const MODULES = { tutorial: './tutorial.js', learn: './lessons.js', cases: './cases.js', procedures: './procedures/index.js', practice: './practice.js' };
+const MODULES = { start: './start.js', tutorial: './tutorial.js', learn: './lessons.js', cases: './cases.js', procedures: './procedures/index.js', practice: './practice.js' };
 const CHOOSE = {
+  start: 'What do you want to learn?',
   tutorial: 'See what each dial does.',
   learn: 'Choose a lesson. Each one takes a few minutes.',
   cases: 'Choose a case. Find the sign, then say what it is.',
@@ -240,7 +241,7 @@ function setCoach(text, part = null) {
   if ($('coach').textContent !== say) $('coach').textContent = say;
 }
 
-/** A line under the eye that is always there, with its arrow: the Tutorial's. The Tutor has a switch; this has none. */
+/** A line under the eye that is always there, with its arrow: for Learn the lamp. The Tutor has a switch; this has none. */
 function setLine(text, part = null) {
   $('coach').hidden = text === null;
   $('stage').classList.toggle('coached', text !== null);
@@ -424,7 +425,8 @@ async function show(route, view) {
 }
 
 /** After a change of place: scrolls so the part to use next is in sight. */
-function arrive(route) {
+function arrive(route, fromStart) {
+  if (fromStart) return scrollTo(0, 0);
   const top = document.querySelector('.sim').getBoundingClientRect().top + scrollY;
   if (scrollY > top) scrollTo(0, top);
   if (!route.id) {
@@ -436,7 +438,7 @@ function arrive(route) {
 
 // ---- The first visit ----
 
-const FIRST = ['tutorial', HOME]; // the two places a new learner sees
+const FIRST = ['start', 'tutorial', HOME]; // what a new learner sees
 /** Cases, procedures and free practice wait until the first lesson is done, or until the learner asks for them. Any work saved before counts too. */
 const allOpen = () => load('open') === true || Object.values(load('lessons', {}) || {}).some((l) => l?.done) || ['cases', 'procedures'].some((k) => Object.keys(load(k, {}) || {}).length > 0);
 
@@ -446,7 +448,7 @@ function showPlaces() {
   // A case with something missed comes back a few days later
   const due = Object.values(load('cases', {}) || {}).filter((r) => isDue(r)).length;
   document.querySelector('#places a[href="#cases"]').textContent = due ? `Cases, ${due} to review` : 'Cases';
-  // Plain words under the eye until then, and always in the Tutorial
+  // Plain words under the eye until then, and always in Learn the lamp
   const plain = !all || route?.place === 'tutorial';
   if (!!getFlags().plain !== plain) setFlags({ plain });
 }
@@ -457,11 +459,17 @@ $('skipFirst').addEventListener('click', () => {
   document.querySelector('#places a[aria-current]').focus();
 });
 
-/** The bare address opens a lesson, not a list: the one left half done, or the next one. */
+/** The bare address opens the start menu. Someone who has begun goes back to where they were. */
 function startAddress() {
   if (location.hash.replace(/^#\/?/, '')) return;
+  const done = load('lessons', {}) || {};
   const left = load('lesson')?.id;
-  const id = ORDER.includes(left) ? left : nextUndone(load('lessons', {}));
+  if (!ORDER.includes(left) && !Object.values(done).some((l) => l?.done)) {
+    const at = load('tutorial', null)?.at;
+    history.replaceState(null, '', address({ place: at ? 'tutorial' : 'start' }));
+    return;
+  }
+  const id = ORDER.includes(left) ? left : nextUndone(done);
   if (id) history.replaceState(null, '', address({ place: HOME, id }));
 }
 
@@ -525,17 +533,22 @@ document.querySelector('.skip-link').addEventListener('click', (e) => {
 
 startAddress();
 startRouter((next, first) => {
+  const fromStart = route?.place === 'start';
   route = next;
   closeHelp();
   if (next.id) tour.end();
   const mine = visit + 1;
   const since = performance.now();
+  // Leaving the menu, the lamp and the eye appear above it. The browser must not scroll to keep its place
+  const html = document.documentElement;
+  if (fromStart) html.style.overflowAnchor = 'none';
   const opened = show(next, view);
   if (first) return;
   $('screenTitle').focus({ preventScroll: true });
-  arrive(next);
+  arrive(next, fromStart);
   // The strip and the panel change size as the screen fills in, so check once more, unless it was slow and the learner has moved on
   opened.then(() => {
+    if (fromStart) return requestAnimationFrame(() => requestAnimationFrame(() => { html.style.overflowAnchor = ''; }));
     if (mine === visit && performance.now() - since < 1500) requestAnimationFrame(() => requestAnimationFrame(() => arrive(route)));
   });
 });

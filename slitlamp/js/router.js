@@ -1,12 +1,13 @@
-// The address after the # says which screen is open: #tutorial, #learn, #learn/optic-section, #cases, #procedures/gonioscopy, #practice.
+// The address after the # says which screen is open: #start, #tutorial, #learn, #learn/optic-section, #cases, #procedures/gonioscopy, #practice.
 export const PLACES = {
-  tutorial: 'Tutorial',
-  learn: 'Teaching mode',
+  start: 'Start',
+  tutorial: 'Learn the lamp',
+  learn: 'Learn the exam',
   cases: 'Cases',
   procedures: 'Procedures',
   practice: 'Free practice',
 };
-export const ONE_SCREEN = ['tutorial', 'practice']; // no list, so no second part in the address
+export const ONE_SCREEN = ['start', 'tutorial', 'practice']; // no list, so no second part in the address
 export const HOME = 'learn';
 export const SITE = 'Slit Lamp Simulator';
 
