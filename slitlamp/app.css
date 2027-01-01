@@ -31,7 +31,7 @@ b { font-weight: 600; color: var(--heading); }
 .quiet:hover { text-decoration: underline; }
 .places-nav { display: none; }
 .js .places-nav { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); }
-/* Until the first lesson is done, only the Tutorial and Teaching mode show, with one quiet button for the rest */
+/* Until the first lesson is done, only Learn the lamp and Learn the exam show, with one quiet button for the rest */
 [data-open="first"] .places-nav a:nth-child(n + 3) { display: none; }
 #skipFirst { display: none; }
 [data-open="first"] #skipFirst { display: block; }
@@ -53,6 +53,8 @@ b { font-weight: 600; color: var(--heading); }
 }
 @media (min-width: 1536px) { .limit { order: 1; width: auto; } }
 h1 { font-family: var(--serif); font-weight: 400; font-size: var(--fs-h2); line-height: 1.2; color: var(--heading); }
+h1 a { color: inherit; text-decoration: none; }
+h1 a:hover { color: inherit; text-decoration: underline; }
 h3 { font-family: var(--serif); font-weight: 500; font-size: var(--fs-ui); line-height: 1.3; color: var(--heading); }
 h2 { font-family: var(--serif); font-weight: 500; font-size: var(--fs-h3); line-height: 1.25; color: var(--heading); }
 .badge {
@@ -131,7 +133,7 @@ h2 { font-family: var(--serif); font-weight: 500; font-size: var(--fs-h3); line-
   .js .places-nav { display: inline-flex; gap: 0 var(--space-3); margin-right: var(--space-4); vertical-align: top; font-size: var(--fs-meta); }
   [data-open="all"] .places-nav { margin-right: 0; }
   .wide-word { display: none; }
-  .places-nav a[href="#practice"] { text-transform: capitalize; }
+  .places-nav a:is([href="#practice"], [href="#tutorial"], [href="#learn"]) { text-transform: capitalize; }
   [data-open="first"] #skipFirst { display: inline-block; }
   .panel { padding: var(--space-4); }
   .sim { gap: var(--space-4); }

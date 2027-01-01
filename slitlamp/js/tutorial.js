@@ -1,4 +1,4 @@
-// The Tutorial: every dial on the lamp, one at a time, and what each does to the view. Nothing to pass, no terms to know.
+// Learn the lamp (#tutorial): every dial on the lamp, one at a time, and what each does to the view. Nothing to pass, no terms to know.
 import { inFocus, focalDepth } from './optics.js';
 import { focusFor } from './coach.js';
 
@@ -100,7 +100,7 @@ export function mount(root, api) {
     return { li: el('li', { className: 'step' }, el('div', { className: 'step-head' }, name, state), more), name, state, more, stops };
   });
   root.replaceChildren(
-    el('h2', { textContent: 'Tutorial' }),
+    el('h2', { textContent: 'Learn the lamp' }),
     el('ol', { className: 'steps dial-list' }, ...rows.map((r) => r.li)),
     el('p', { className: 'note', textContent: 'The eye is healthy and drawn by a simple model. How far the slit turn and tilt go is a guess with no source.' }),
   );
@@ -131,8 +131,8 @@ export function mount(root, api) {
       r.state.textContent = n === i ? 'Now' : known.has(DIALS[n].key) ? 'Tried' : '';
     });
     if (!d) {
-      api.setNow({ count: '', text: 'That is every dial on the lamp.', hint: 'Next, Teaching mode shows you how to use them together to examine an eye.', feedback: '', actions: [
-        { label: 'Go to Teaching mode', id: 'toTeaching', primary: true, onClick: () => { location.hash = '#learn'; } },
+      api.setNow({ count: '', text: 'That is every dial on the lamp.', hint: 'Next, use them together to examine an eye.', feedback: '', actions: [
+        { label: 'Learn the exam', id: 'toTeaching', primary: true, onClick: () => { location.hash = '#learn'; } },
         { label: 'Start again', id: 'tutorialAgain', onClick: () => go(0) },
       ] });
       return;
